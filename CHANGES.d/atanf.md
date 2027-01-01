@@ -171,3 +171,10 @@ Tested against MPFR, on the output of `tools/emit1.py`: the programs of `atan2f_
 `mathri_atan2f_p0_rows`, 3.8·10^7 checks in the modes they run in, special words, subnormals and near-diagonal pairs included, 0 wrong (`atan2pif_cr` in scalar code, whose
 program is another, apart: 1.2·10^6 pairs); `_in` in the four modes, both ends, 6.0·10^6 checks, 0 wrong; and the SPMD versions of all these but the scalar
 `atan2pif_cr` on 4, 8 and 16 lanes against the scalar ones, bit for bit (AVX2; but for `_in`, AVX-512 too). `mathri-emit --check` passes.
+
+A full print by `mathri-emit` into a scratch directory succeeded, changed only files of these four functions and the shared lists, and linked
+with its 14220 public names. Without FMA the assembly of these functions is the same but for `mathri_atan2f_p0_any`, now a work version alone. **The repository's
+tests (`tools/check_c.py`) were not run** on them: the `ONLY=` pattern given matched no function, and the session ended there.
+
+Tried and dropped: the SPMD `atanf_cr` and `atanpif_cr` as `atan2(|x|, 1)` on the rows; by the estimates throughput on the M4 would be worse at 8 and 16 lanes
+(6.2 to 6.4 against 5.3 to 5.7).
