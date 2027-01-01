@@ -58,7 +58,7 @@ theorem acospiR_tiny {X : ℝ} (h : |X| ≤ 1 / 2 ^ 55) :
   linarith only [hb, hu]
 
 /-- `acospi` off its domain. -/
-private theorem acp64F_nan : ArcNaN64 (acp64F fm) := by
+theorem acp64F_nan : ArcNaN64 (acp64F fm) := by
   intro x hx
   unfold acp64F; rw [sp64_absW]
   have h1 : ¬ ExecFloat.Binary.toNatBits x % 2 ^ 63 < wOne64 + 1 := fun h => hx (sp64_dom h)

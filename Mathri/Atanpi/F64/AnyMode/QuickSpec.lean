@@ -163,16 +163,18 @@ theorem acqF_spec {m : Mode} (hm : IvDir m) {x : Binary64} (hx : Fin64 x) (h1 : 
     rw [zpow_zero, one_mul] at k
     exact ⟨(of_decodes (w := wHalf64) (q := 1 / 2) (by decide +kernel)).1, k⟩
 
-/-- A program of `acospi` within `2^p` ulp, `p ≥ 0`, with `acqFn` in the directed modes below `1`. -/
-theorem acq_alt {f : Fn1D} {p : ℤ} (hp : 0 ≤ p) (hf : AcospiSpec64 f.run p) (name poly : String)
-    (m : Mode) (hm : m.InC) : AcospiSpec64 (f.runAlt64 (acqFn name poly) wArHi m) p := by
+/-- A program of `acospi` within `2^p` ulp, `p ≥ 0`, with one that computes `acqF` in the directed modes below
+`1`. -/
+theorem acq_alt {f g : Fn1D} {p : ℤ} (hp : 0 ≤ p) (hf : AcospiSpec64 f.run p)
+    (hg : ∀ (m : Mode) {x : Binary64}, (absW x).toNat < 0x3ff0000000000000 → g.runM m x = acqF m x)
+    (m : Mode) (hm : m.InC) : AcospiSpec64 (f.runAlt64 g wArHi m) p := by
   obtain ⟨h1, h2⟩ := hf
-  have key : ∀ x, f.runAlt64 (acqFn name poly) wArHi m x = f.run x ∨
-      (alt64Cond wArHi x ∧ IvDir m ∧ f.runAlt64 (acqFn name poly) wArHi m x = acqF m x) := by
+  have key : ∀ x, f.runAlt64 g wArHi m x = f.run x ∨
+      (alt64Cond wArHi x ∧ IvDir m ∧ f.runAlt64 g wArHi m x = acqF m x) := by
     intro x
     unfold Fn1D.runAlt64
     split_ifs with h
-    · exact .inr ⟨h.2, hm.resolve_left h.1, acqFn_runM _ _ _ h.2⟩
+    · exact .inr ⟨h.2, hm.resolve_left h.1, hg m h.2⟩
     · exact .inl rfl
   refine ⟨fun x hx hx1 => ?_, fun x hx => ?_⟩
   · rcases key x with h | ⟨hc, hd, h⟩ <;> rw [h]
@@ -188,6 +190,12 @@ theorem acq_alt {f : Fn1D} {p : ℤ} (hp : 0 ≤ p) (hf : AcospiSpec64 f.run p) 
 def acqAlt (c : CertifiedAcospi) (hp : 0 ≤ c.p) (name poly thm : String) : AltMode64 :=
   ⟨acospi, fun g => fun | .cr => AcospiSpec64CR g | .p n => AcospiSpec64 g n,
     fun _ a => by cases a <;> exact Iff.rfl, ofAcospi c, acqFn name poly, wArHi,
-    fun m hm => acq_alt hp c.sound name poly m hm, thm⟩
+    fun m hm => acq_alt hp c.sound (acqFn_runM name poly) m hm, thm⟩
+
+/-- The same with the program for scalar code. -/
+def acqSAlt (c : CertifiedAcospi) (hp : 0 ≤ c.p) (name poly thm : String) : AltMode64 :=
+  ⟨acospi, fun g => fun | .cr => AcospiSpec64CR g | .p n => AcospiSpec64 g n,
+    fun _ a => by cases a <;> exact Iff.rfl, ofAcospi c, acqSFn name poly, wArHi,
+    fun m hm => acq_alt hp c.sound (acqSFn_runM name poly) m hm, thm⟩
 
 end Mathri.Atanpi.F64.AnyMode
