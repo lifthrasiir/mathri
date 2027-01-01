@@ -65,11 +65,7 @@ def scOut (gs gc : Fn1) : Exp [.u32, .f32] (.tup [.f32, .f32]) :=
       (scCold gs gc (v# 1))
       (.ite (.expect (.ult (.isub (v# 0) (.word 1#32)) (.word 0x7fffff#32)) false)
         (scCold gs gc (v# 1))
-        (.note (.rem "A tiny x: x*pi and 1. 0, and |x| >= 2^24, an even integer: the zero with the sign of x and 1.") <|
-         .let_ "tiny" (.rnd (.prim near24P (.tcons (.mul64 (.ext (v# 1)) (.f64 wPCPi)) .tnil)))
-        (.let_ "big" (.ofBits (.and (.bits (v# 2)) (.word 0x80000000#32)))
-          (.tcons (.ite (.ult (.isub (v# 2) (.word 1#32)) (.word (0x31000000#32 - 1#32))) (v# 1) (v# 0))
-            (.tcons (.f32 0x3f800000) .tnil))))))
+        (.tcons (arLastIR .sin true) (.tcons (.f32 0x3f800000) .tnil))))
     (scCold gs gc (v# 1))
 
 /-- The program over a fast path. -/
@@ -137,8 +133,9 @@ theorem scAnyFn_runM (name : String) :
           else if (axW x - 1#32).toNat < (0x7fffff#32).toNat then gc.runM m x
           else ExecFloat.Binary.ofNatBits 0x3f800000
         else gc.runM m x, ()) := by
+    have e := arLastIR_evalM m .sin true x
     unfold scOut scCold arOut
-    simp only [Exp.evalM, Env.get, Fn1.cold, Env.pushT, decide_eq_true_eq, Bool.true_and, ite_true, hiOf, arLo]
+    simp only [Exp.evalM, e, Env.get, Fn1.cold, Env.pushT, decide_eq_true_eq, Bool.true_and, ite_true, hiOf, arLo]
     split_ifs <;> rfl
   have w : ∀ arm : Exp [.u32, .f32] (.tup [.f32, .f32]),
       (scWhole arm gs gc).evalM m (fun w => ExecFloat.Binary.ofNatBits w) (.cons x .nil) =

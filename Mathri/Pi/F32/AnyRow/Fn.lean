@@ -11,7 +11,8 @@
 `near` rounds to nearest whatever the mode (`Mathri.F32.nearF`): elsewhere the rounding of `x + C` is in the
 mode, and `|r|` could be twice as large. In round-to-nearest the sum does (`Rd.rn`), and saves a few cycles of
 latency. `r = 0` and the few other inputs run a cold program `g`. The tiny and the large inputs share one arm,
-and a select: on inputs of every magnitude a branch between them would be taken at random.
+and a select: on inputs of every magnitude a branch between them would be taken at random. `sinpi` and `tanpi`
+select the factor of `π`, `x` or the zero with its sign: the product of a large `x` would raise an overflow.
 
 `_p0` rounds the kernel's value to 24 bits to nearest (`Mathri.F32.near24`) before the conversion, which is then
 exact: a directed rounding of an approximation can miss the function's two neighbours.
@@ -169,30 +170,29 @@ def arG (fn : PiFn) (d : Rd) (k : Ker) (p0 : Bool) (exc : Option Exc) (hi : BitV
 
 /-! ## The program -/
 
-/-- `arTinyV`, on `[ax, x]`. -/
-def arTinyIR : PiFn → Exp [.u32, .f32] .f64
-  | .cos => .f64 wPCCos1
-  | _ => .mul64 (.ext (v# 1)) (.f64 wPCPi)
-
-/-- `arBig`, on `[tiny, ax, x]`. -/
-def arBigIR : PiFn → Exp [.f32, .u32, .f32] .f32
-  | .cos => .f32 0x3f800000
-  | _ => .ofBits (.and (.bits (v# 2)) (.word 0x80000000#32))
+/-- The tiny and the large inputs, on `[ax, x]`. -/
+def arLastIR (fn : PiFn) (p0 : Bool) : Exp [.u32, .f32] .f32 :=
+  let rnd {Γ : List Ty} (e : Exp Γ .f64) : Exp Γ .f32 := .rnd (if p0 then .prim near24P (.tcons e .tnil) else e)
+  match fn with
+  | .cos =>
+    .note (.rem "A tiny x: just below 1, and 1 at 0. |x| >= 2^24, an even integer: 1.") <|
+    .ite (.ult (.isub (v# 0) (.word 1#32)) (.word (arLo fn - 1#32))) (rnd (.f64 wPCCos1)) (.f32 0x3f800000)
+  | _ =>
+    .note (.rem "A tiny x: x*pi. 0, and |x| >= 2^24, an even integer: the zero with the sign of x, by the") <|
+    .note (.rem "same product, which cannot overflow.") <|
+    .let_ "zero" (.ofBits (.and (.bits (v# 1)) (.word 0x80000000#32)))
+    (.let_ "y" (.ite (.ult (.isub (v# 1) (.word 1#32)) (.word (arLo fn - 1#32))) (v# 2) (v# 0))
+      (rnd (.mul64 (.ext (v# 0)) (.f64 wPCPi))))
 
 /-- `arOut`, on `[ax, x]`. -/
 def arOutIR (fn : PiFn) (p0 : Bool) (hi : BitVec 32) (g : Fn1) (cold : String) : Exp [.u32, .f32] .f32 :=
-  let last : Exp [.u32, .f32] .f32 :=
-    .note (.rem (if fn = .cos then "A tiny x: just below 1, and 1 at 0. |x| >= 2^24, an even integer: 1."
-      else "A tiny x: x*pi. 0, and |x| >= 2^24, an even integer: the zero with the sign of x.")) <|
-    .let_ "tiny" (.rnd (if p0 then .prim near24P (.tcons (arTinyIR fn) .tnil) else arTinyIR fn))
-    (.let_ "big" (arBigIR fn)
-      (.ite (.ult (.isub (v# 2) (.word 1#32)) (.word (arLo fn - 1#32))) (v# 1) (v# 0)))
   .ite (.expect (.ult (v# 0) (.word 0x7f800000#32)) true)
     (.ite (.expect (.ult (.isub (v# 0) (.word hi)) (.word (0x4b800000#32 - hi))) false)
       (g.cold cold (v# 1))
       (if p0 then
-        .ite (.expect (.ult (.isub (v# 0) (.word 1#32)) (.word 0x7fffff#32)) false) (g.cold cold (v# 1)) last
-      else last))
+        .ite (.expect (.ult (.isub (v# 0) (.word 1#32)) (.word 0x7fffff#32)) false) (g.cold cold (v# 1))
+          (arLastIR fn p0)
+      else arLastIR fn p0))
     (g.cold cold (v# 1))
 
 /-- `s` at the magnitude words of `exc`, else `e`. -/
@@ -215,18 +215,34 @@ def arIR (fn : PiFn) (d : Rd) (k : Ker) (p0 : Bool) (exc : Option Exc) (hi : Bit
 
 variable (m : Mode) (g : Fn1) (cold : String)
 
+/-- The zero times `π`, rounded, is the zero. -/
+private theorem arZero (p0 : Bool) (x : Binary32) :
+    rndM m (if p0 then near24 (arTinyV .sin m (arBig .sin x)) else arTinyV .sin m (arBig .sin x)) = arBig .sin x := by
+  have h : wordF x &&& 0x80000000#32 = 0#32 ∨ wordF x &&& 0x80000000#32 = 0x80000000#32 := by
+    have e := F32.sign_mask32 (wordF x).toNat (wordF x).isLt
+    rw [BitVec.ofNat_toNat, BitVec.setWidth_eq] at e
+    rw [e]
+    split_ifs <;> simp
+  unfold arBig
+  rcases h with h | h <;> rw [h] <;> cases m <;> cases p0 <;> decide +kernel
+
+theorem arLastIR_evalM (fn : PiFn) (p0 : Bool) (x : Binary32) :
+    (arLastIR fn p0).evalM m (fun w => ExecFloat.Binary.ofNatBits w) (.cons (axW x) (.cons x .nil)) =
+      if (axW x - 1#32).toNat < (arLo fn - 1#32).toNat then
+        rndM m (if p0 then near24 (arTinyV fn m x) else arTinyV fn m x)
+      else arBig fn x := by
+  have z := arZero m p0 x
+  cases fn <;> cases p0 <;>
+    simp only [arLastIR, Exp.evalM, Env.get, decide_eq_true_eq, ite_true, Bool.false_eq_true, ite_false] at z ⊢ <;>
+    split_ifs <;> first | rfl | exact z
+
 private theorem arOutIR_evalM (fn : PiFn) (p0 : Bool) (hi : BitVec 32) (x : Binary32) :
     (arOutIR fn p0 hi g cold).evalM m (fun w => ExecFloat.Binary.ofNatBits w) (.cons (axW x) (.cons x .nil)) =
       arOut fn m p0 hi (g.runM m) x := by
-  have e : (arTinyIR fn).evalM m (fun w => ExecFloat.Binary.ofNatBits w) (.cons (axW x) (.cons x .nil)) =
-      arTinyV fn m x := by cases fn <;> rfl
-  have b : ∀ t, (arBigIR fn).evalM m (fun w => ExecFloat.Binary.ofNatBits w) (.cons t (.cons (axW x) (.cons x .nil))) =
-      arBig fn x := by intro t; cases fn <;> rfl
-  cases p0
-  · simp only [arOutIR, Exp.evalM, Env.get, decide_eq_true_eq, arOut, e, b, Bool.false_eq_true, ite_false,
-      Bool.false_and]
-    rfl
-  · simp only [arOutIR, Exp.evalM, Env.get, decide_eq_true_eq, arOut, e, b, ite_true, Bool.true_and]
+  have e := arLastIR_evalM m fn p0 x
+  cases p0 <;>
+    simp only [arOutIR, Exp.evalM, Env.get, decide_eq_true_eq, arOut, e, Bool.false_eq_true, ite_false,
+      Bool.false_and, ite_true, Bool.true_and] <;>
     rfl
 
 private theorem arExcIR_evalM {Γ : List Ty} (m : Mode) (ax : Exp Γ .u32) (s e : Exp Γ .f32) (ev : Nat → Binary32)
