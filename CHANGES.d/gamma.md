@@ -15,7 +15,7 @@ All "before" and "after" numbers are estimates of `tools/m4est.py` and `tools/ze
 * `Mathri/Special/Digamma/Spec.lean`: a deprecated name.
 * `Mathri/Tgamma/F64/AnyMode/NoFma/{Fn,Inst}.lean`, `Mathri/Registry/AnyNoFma.lean`, `Mathri/Registry.lean`, `docs/tgamma.md`: the program of `tgamma_p0` and `tgamma_p3` for the directed modes also returns NaN for `x <= -2^52`, as a `TryModeN`.
 * `Mathri/Special/Digamma/F64/AnyMode/*.lean` (new), `Mathri/Registry/Special/Digamma.lean`, `docs/digamma.md`: a program of the binary64 `digamma` for the directed modes, by the recurrence `psi(x + 3) - 1/x - 1/(x + 1) - 1/(x + 2)` and the same table.
-* `Mathri/Special/Trigamma/F64/AnyMode/*.lean` (new), `Mathri/Special/Trigamma/F64/Row.lean`, `Mathri/Registry/Special/Trigamma64.lean`, `docs/trigamma.md`: a program of the binary64 `trigamma` for the directed modes, in scalar code on the M4.
+* `Mathri/Special/Trigamma/F64/AnyMode/*.lean` (new), `Mathri/Special/Trigamma/F64/Row.lean`: a proved program of the binary64 `trigamma` for the directed modes, **not registered**: the library's `trigamma_p0` is unchanged.
 * `Mathri/Registry/AnyNoFma.lean`: `lgamma_p0`, `lgamma_cr` and `lgamma_in` with FMA run their program of the directed modes on 1, 2, 4 and 8 lanes on the M4, and on 4 and 8 elsewhere. Not tested against MPFR on these lanes.
 
 ## Cells
@@ -65,8 +65,6 @@ All "before" and "after" numbers are estimates of `tools/m4est.py` and `tools/ze
 | digamma_p0a:4 | thr | log | RD | 70.1 | 43.3 | 60.2 | 45.7 | 42.31 / — |
 | digamma_p0a:8 | thr | typical | RD | 51.4 | 39.8 | 34.2 | 32.2 | 46.13 / — |
 | digamma_p0a:8 | thr | log | RD | 54.1 | 38.2 | 50.3 | 34.1 | 42.31 / — |
-| trigamma_p0:1 | lat | typical | RD | 170.3 | 88.0 | as before | as before | — / — |
-| trigamma_p0:1 | thr | typical | RD | 166.2 | 24.0 | as before | as before | 78.7 / — |
 | lgamma_p0:8 | thr | typical | RD | 46.9 | 32.3 | 28.9 | 29.1 | — / — |
 | lgamma_p0:8 | thr | log | RD | 56.7 | 22.5 | 37.2 | 17.8 | 38.94 / — |
 | lgamma_in:2 | thr | log | RD | 195.4 | 32.4 | as before | as before | 77.87 / — |
@@ -82,6 +80,7 @@ RU and RZ run the same program as RD.
 * `tgamma_p0`, `tgamma_p3`, M4, log-uniform, directed modes: 1.08 (latency) and 1.10 (throughput) in scalar code by the estimate. The estimates of the 2, 4 and 8 lanes are of the new program alone, without the 5% of the log-uniform arguments that it leaves to the program of round-to-nearest. The old cells of 2 lanes on the 9700X measure 49 cycles where the estimate is 29 and 48.
 * `digamma_p0a:2`, M4, log-uniform, directed modes: 1.11 by the estimate. 4% of these arguments (`2^4` to `2^70`, `-2^52` to `-2`, below `2^-990`) still change the mode.
 * `digamma_p0a:1`, 9700X, directed modes: the estimate of the latency is 4-11% above the old one, of the throughput between -16% and +12%. The docs measure 92 and 89 cycles for the old throughput, where the estimate is 55 and 70: a change of the mode costs more there than the estimate has.
-* `trigamma_p0:2`, M4, throughput, typical, directed modes: 1.13 stays. The new program would give 19.5 cycles there, but it leaves `x < 2^-480` and `x >= 16` undecided, three quarters of the log-uniform arguments, which would then cost 20% more on vectors. With `1/x` and `1/x^2` on the mantissa of `x` it could run on all lanes.
+* `trigamma_p0:1` and `:2`, M4, throughput, typical, directed modes: 1.74 and 1.13 stay. The new program is estimated at 88.0 / 24.0 cycles in scalar code (170.3 / 166.2 now), but `check_ext.py trigamma64` failed with FMA when scalar code and vectors ran different programs: 183 of 5,053,320 results differed in the last place between widths. It must run at every width or at none, and on vectors it slows the log-uniform inputs until it also covers `x < 2^-480` and `x >= 16`.
+* **To check**: for the same reason `tgamma_p0`, `tgamma_p3` and `lgamma_p0` may differ in the last place between widths on processors other than the M4, where only some widths run the new programs. They did so before too, on other widths. To undo it, narrow the `Reach` in `Mathri/Registry/AnyNoFma.lean`.
 * `lgamma`: the estimates after are of the new program alone, without the log-uniform arguments it leaves undecided. `lgamma_cr` on vectors was not estimated. On four lanes of the 9700X the typical estimate rises (`lgamma_p0` 37.6 to 42.3, `lgamma_in` 37.0 to 51.1; the docs measure 40 and 50 for the old ones). `lgamma_p0:1` and `lgamma_cr:1`, `:2` on the 9700X stay: a change of the mode is cheaper there. `lgamma_cr` in round-to-nearest stays.
 * `zetaf`, `betaf`, `lbetaf`, `rgamma_p2`, `gamma_p_p3:8`, `tgamma_cr`, `tgamma_in`: not started, for lack of time. `tgamma_cr` and `tgamma_in` need a program that can also return NaN for the negative integers in the directed modes.

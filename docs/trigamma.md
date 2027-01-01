@@ -28,10 +28,6 @@ Measured as in [timings.md](timings.md). Black dots are the programs of Mathri, 
 * Between `2^-30` and `1` the two pairs are added by TwoSum. The table's pair is within `2^-53` of `ψ₁(1 + x)`, which is at most `4/9` of the sum.
 * In the scaled range the result is scaled back by one multiplication, which rounds only where the result is beyond the finite range.
 
-### Outside round-to-nearest
-
-On the Apple M4, where a change of the mode costs more than the function itself, scalar code first tries a program of the caller's mode (`Mathri/Special/Trigamma/F64/AnyMode/Fn.lean`) for `2^-480 ≤ x < 16`. It is `ψ₁(x + 1) + 1/x²` below 1 and `ψ₁(x)` above, without a branch, by the same table with the kernel of the rows of `erf` for any mode (`Mathri.Erf.rowKerM`); the sum is made by TwoSum, and its last rounding is `Mathri.F64.fixDD`. Other `x`, and vectors, take the program above in round-to-nearest.
-
 ## The proof
 
 There is no axiom.
