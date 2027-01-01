@@ -185,6 +185,7 @@ public import Mathri.Sin.F32.PH
 public import Mathri.Sin.F64.CR.AccTableData
 public import Mathri.Sin.F64.CR.LinKernel
 public import Mathri.Sin.F64.PH
+public import Mathri.Sin.F64.AnyMode.PhfData
 public import Mathri.Sin.F64.TableData
 public import Mathri.Sinh.F32.CR.CellPoly.GenSinh
 public import Mathri.Sinh.F32.CR.CellPoly.GenSinhFma
@@ -594,6 +595,8 @@ def sinTables : List (String × List Nat) :=
   tab "sin_sincos" Mathri.Sin.F64.TableData.T.ws ++
   -- sin(i*pi/128) scaled by 2^224, i = 0..64, 8 limbs of 32 bits each
   tab "sin_acc_quarter" Mathri.Sin.c64TL ++
+  -- `128/π` in rows of four doubles for the Payne–Hanek of the SPMD versions
+  tab "sin_inv_pi_rows" Mathri.Sin.phfT ++
   -- 32-bit limbs of 2^1162/pi, least significant first (Payne-Hanek)
   tab "sin_inv_pi_limbs" Mathri.Sin.d1PB ++
   -- the same limbs, two in a word: word i holds the limbs i and i + 1
