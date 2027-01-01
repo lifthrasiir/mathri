@@ -15,6 +15,7 @@ module
 
 public import Mathri.Special.Cotpi.F32.Any
 public import Mathri.Special.Cotpi.F32.Fn
+public import Mathri.F32.Dual
 public import Mathri.Pi.F32.AnyRow.Shell
 import Mathri.Pi.F32.AnyRow.P0Spec
 import Mathri.Pi.F32.CR.CellPoly.Common
@@ -87,7 +88,8 @@ def rowIR : Exp [.f32] .f32 :=
 def rowFn : Fn1 := ⟨"mathri_cotpif_p0", rowIR⟩
 
 /-- On lanes: the program without tables in round-to-nearest, the rows elsewhere. -/
-def laneFn : Fn1 := ⟨"mathri_cotpif_p0", .ite (.expect .isRn true) (cFn true "mathri_cotpif_p0").body (wholeIR (armIR (.any 7 2) e24))⟩
+def laneFn : Fn1 := F32.dualFn "mathri_cotpif_p0" (cFn true "mathri_cotpif_p0")
+  ⟨"mathri_cotpif_p0", wholeIR (armIR (.any 7 2) e24)⟩
 
 /-! ## The model -/
 
@@ -502,21 +504,14 @@ def any : AnyMode32 where
   anyMode := rowFn_spec
   theorem_ := "Mathri.Special.Cotpi.F32.P0.Row.rowFn_spec"
 
-private theorem laneFn_runM (m : Mode) :
-    laneFn.runM m = if m = .nearest then (cFn true "mathri_cotpif_p0").run else rowFn.runM m := by
-  funext x
-  by_cases h : m = .nearest
-  · rw [ite_eq_left h, ← Fn1.runM_nearest]
-    subst h; rfl
-  · rw [ite_eq_right h]
-    unfold laneFn rowFn rowIR Fn1.runM
-    simp only [Exp.evalM, h, decide_false, Bool.false_eq_true, ite_false]
-
 theorem laneFn_spec (m : Mode) : Spec32 (laneFn.runM m) 0 := by
-  rw [laneFn_runM]
-  split_ifs
-  · exact cFn_spec true _
-  · exact rowFn_spec m
+  refine F32.dualFn_spec (fun _ f => Spec32 f 0) _ (cFn_spec true _) (fun m h => ?_) m
+  have e : (Fn1.mk "mathri_cotpif_p0" (wholeIR (armIR (.any 7 2) e24))).runM m = rowFn.runM m := by
+    funext x
+    unfold rowFn rowIR Fn1.runM
+    simp only [Exp.evalM, h, decide_false, Bool.false_eq_true, ite_false]
+  rw [e]
+  exact rowFn_spec m
 
 def lanes : Certified32 where
   fn := laneFn
