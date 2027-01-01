@@ -39,7 +39,7 @@ from estlib import HALF_PI, TIMINGS, Program, Tree, domains, parse_domain, input
 
 ZIG = 'zig' if shutil.which('zig') else f'{shlex.quote(sys.executable)} -m ziglang'
 CC = shlex.split(m4cyc.CC.replace('zig', ZIG, 1))
-FLAGS = shlex.split(m4cyc.CFLAGS) + ['-std=c99', '-Wno-psabi', '-DMATHRI_IMPLS=1']
+FLAGS = shlex.split(m4cyc.CFLAGS) + ['-std=c99', '-Wno-psabi', '-DMATHRI_IMPLS=1', '-DMATHRI_M4=1']
 
 
 def tree(c=None, fma=True):
