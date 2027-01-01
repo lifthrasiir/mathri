@@ -17,6 +17,7 @@ module
 
 public import Mathri.Pi.F64.AnyMode.TauKernel
 public import Mathri.Pi.F64.AnyMode.NoFma.In
+public import Mathri.Pi.F64.TauEnd
 import all Mathri.Pi.F64.AnyMode.NoFma.Fn
 import all Mathri.Pi.F64.AnyMode.NoFma.In
 import Mathri.IR.LinMode
@@ -207,30 +208,6 @@ noncomputable def tauOut (m : Mode) (x h l : Binary64) : Binary64 :=
   else ExecFloat.Binary.fma (piNfSlowV .tan x (ubDD m (ExecFloat.Binary.mul h (ExecFloat.Binary.ofNatBits wTauE) m) h l))
     (ExecFloat.Binary.ofNatBits wTauNudge)
     (piNfSlowV .tan x (ubDD m (ExecFloat.Binary.mul h (ExecFloat.Binary.ofNatBits wTauE) m) h l)) m
-
-/-- The low part of `π` less `2^-97`. -/
-def wTauLo : Nat := 0x3ca1a62633145b07
-
-/-- The low part of `π` plus `2^-97`. -/
-def wTauHi : Nat := 0x3ca1a62633145d07
-
-/-- `2^-901`: the scaled product below. -/
-def wTauScaled : BitVec 64 := 0x07a0000000000000#64
-
-/-- `a·(π_h + l)` rounded in the mode. -/
-noncomputable def tauProd (m : Mode) (w : Nat) (a : Binary64) : Binary64 :=
-  ExecFloat.Binary.fma a (ExecFloat.Binary.ofNatBits wAnPIh) (ExecFloat.Binary.mul a (ExecFloat.Binary.ofNatBits w) m) m
-
-/-- `πa` rounded in the mode, or NaN. -/
-noncomputable def tauEnd (m : Mode) (a : Binary64) : Binary64 :=
-  if BitVec.ofNat 64 (ExecFloat.Binary.toNatBits (tauProd m wTauLo a)) =
-      BitVec.ofNat 64 (ExecFloat.Binary.toNatBits (tauProd m wTauHi a)) then tauProd m wTauLo a
-  else ExecFloat.Binary.ofNatBits (0x7ff8000000000000#64).toNat
-
-/-- `x` where it is tiny, else a zero with its sign. -/
-def tauEndArg (x : Binary64) : Binary64 :=
-  ExecFloat.Binary.ofNatBits (if alt64Cond wAnPiTiny x then BitVec.ofNat 64 (ExecFloat.Binary.toNatBits x)
-    else BitVec.ofNat 64 (ExecFloat.Binary.toNatBits x) &&& 0x8000000000000000#64).toNat
 
 /-- `tan(πx)` rounded in the mode, or NaN. -/
 noncomputable def tanpiTauCR (ws : List (BitVec 64)) (m : Mode) (x : Binary64) : Binary64 :=

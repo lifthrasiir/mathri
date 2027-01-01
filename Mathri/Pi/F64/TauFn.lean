@@ -51,7 +51,7 @@ private theorem tan_at {α : Type} {R : Binary64 → BitVec 32 → Binary64 → 
 
 /-- The program of one double. -/
 def tauFn (rest : Exp [.u32, .f64, .f64, .u64, .u64, .f64] .f64) (slow : Fn1D)
-    (sname name : String) : Fn1D := ⟨name, rowShellIR ppExactTanIR rest sname slow.body⟩
+    (sname name : String) (hint : Inline := .cold) : Fn1D := ⟨name, rowShellIR ppExactTanIR rest sname slow.body hint⟩
 
 /-- **The accuracy of the rest and of `slow` is the program's.** -/
 theorem tauFn_spec {rest : Exp [.u32, .f64, .f64, .u64, .u64, .f64] .f64}
@@ -60,12 +60,12 @@ theorem tauFn_spec {rest : Exp [.u32, .f64, .f64, .u64, .u64, .f64] .f64}
       rest.evalP (fun w => ExecFloat.Binary.ofNatBits w)
         (.cons i (.cons t (.cons kf (.cons ax (.cons ux (.cons x .nil)))))) = R x i t)
     (hR : TanGood R (Acc64 p)) {slow : Fn1D} (hs : PiSpec64 .tan slow.run p)
-    (sname name : String) : PiSpec64 .tan (tauFn rest slow sname name).run p := by
+    (sname name : String) (hint : Inline := .cold) : PiSpec64 .tan (tauFn rest slow sname name hint).run p := by
   have key := fun x => rowShell_out (ex := ppExactTanIR) (rest := rest) (V := ppExactTan) (R := R)
-    (fun i t kf ax ux x => ⟨ppExactTanIR_eval i t kf ax ux x, hr i t kf ax ux x⟩) sname slow.body x
-  change ∀ x, (tauFn rest slow sname name).run x = slow.run x ∨ _ at key
-  have run : ∀ {x y : Binary64}, (rowShellIR ppExactTanIR rest sname slow.body).evalP
-      (fun w => ExecFloat.Binary.ofNatBits w) (.cons x .nil) = y → (tauFn rest slow sname name).run x = y := fun h => h
+    (fun i t kf ax ux x => ⟨ppExactTanIR_eval i t kf ax ux x, hr i t kf ax ux x⟩) sname slow.body x (hint := hint)
+  change ∀ x, (tauFn rest slow sname name hint).run x = slow.run x ∨ _ at key
+  have run : ∀ {x y : Binary64}, (rowShellIR ppExactTanIR rest sname slow.body hint).evalP
+      (fun w => ExecFloat.Binary.ofNatBits w) (.cons x .nil) = y → (tauFn rest slow sname name hint).run x = y := fun h => h
   refine ⟨fun x hx hn => ?_, fun x hx n hn => ?_, fun x hx n hn => ?_, fun x hnf => ?_⟩
   · rcases key x with h | ⟨-, i, K, t, -, -, -, -, -, ⟨n, h2⟩, -⟩ | ⟨-, hlo, -, hn2, i, K, t, a1, a2, a3, a4, a5, h⟩
     · rw [h]; exact hs.1 x hx hn
@@ -279,15 +279,15 @@ private theorem TauOK.prod {y : Binary64 × Binary64 × Binary64} {v : ℝ} (h :
 /-! ## `p0` -/
 
 /-- The faithful program. -/
-def tauP0Fn (ws : List (BitVec 64)) (slow : Fn1D) (sname name : String) : Fn1D :=
-  tauFn (tauRestIR ws (.fma64 (v# 1) (v# 0) (v# 2))) slow sname name
+def tauP0Fn (ws : List (BitVec 64)) (slow : Fn1D) (sname name : String) (hint : Inline := .cold) : Fn1D :=
+  tauFn (tauRestIR ws (.fma64 (v# 1) (v# 0) (v# 2))) slow sname name hint
 
 theorem tauP0Fn_spec (hok : T.ok = true)
     (hcr : d1TabCR T.qs Mathri.Sin.F64.CR.AccTableData.c64T = true) (hw : tabRot T.ws = true)
-    {slow : Fn1D} (hs : PiSpec64 .tan slow.run (some 0)) (sname name : String) :
-    PiSpec64 .tan (tauP0Fn T.ws slow sname name).run (some 0) := by
+    {slow : Fn1D} (hs : PiSpec64 .tan slow.run (some 0)) (sname name : String) (hint : Inline := .cold) :
+    PiSpec64 .tan (tauP0Fn T.ws slow sname name hint).run (some 0) := by
   refine tauFn_spec (R := fun _ i t => ExecFloat.Binary.fma (tauKer T.ws i t).2.1 (tauKer T.ws i t).2.2 (tauKer T.ws i t).1)
-    (fun i t kf ax ux x => by rw [tauRestIR_eval]; rfl) ?_ hs sname name
+    (fun i t kf ax ux x => by rw [tauRestIR_eval]; rfl) ?_ hs sname name hint
   intro x t i K v hx hn hvd hi ft ht hz hv h0 h1
   have H := tau_ok hok hcr hw hi ft ht hz hv h0 h1
   dsimp only
@@ -324,9 +324,10 @@ def tauSel (y : Binary64 × Binary64 × Binary64) (s : Binary64) : Binary64 :=
     ExecFloat.Binary.fma y.2.1 y.2.2 y.1
   else s
 
-/-- The correctly rounded program. -/
-def tauCRFn (ws : List (BitVec 64)) (slow : Fn1D) (sname name : String) : Fn1D :=
-  tauFn (tauRestIR ws (tauSelIR sname slow.body)) slow sname name
+/-- The correctly rounded program: `slow` where the rounding test fails, `far` outside `2^-60 ≤ |x| < 2^43`. -/
+def tauCRFn (ws : List (BitVec 64)) (slow : Fn1D) (sname : String) (far : Fn1D) (fname name : String)
+    (hint : Inline := .cold) : Fn1D :=
+  tauFn (tauRestIR ws (tauSelIR sname slow.body)) far fname name hint
 
 private theorem wtauE_val : Fin64 (ExecFloat.Binary.ofNatBits wtauE : Binary64) ∧
     val (ExecFloat.Binary.ofNatBits wtauE : Binary64) = 68 / 2 ^ 69 := by
@@ -335,12 +336,13 @@ private theorem wtauE_val : Fin64 (ExecFloat.Binary.ofNatBits wtauE : Binary64) 
 
 theorem tauCRFn_spec (hok : T.ok = true)
     (hcr : d1TabCR T.qs Mathri.Sin.F64.CR.AccTableData.c64T = true) (hw : tabRot T.ws = true)
-    {slow : Fn1D} (hs : PiSpec64 .tan slow.run none) (sname name : String) :
-    PiSpec64 .tan (tauCRFn T.ws slow sname name).run none := by
+    {slow : Fn1D} (hs : PiSpec64 .tan slow.run none) (sname : String) {far : Fn1D}
+    (hf : PiSpec64 .tan far.run none) (fname name : String) (hint : Inline := .cold) :
+    PiSpec64 .tan (tauCRFn T.ws slow sname far fname name hint).run none := by
   refine tauFn_spec (R := fun x i t => tauSel (tauKer T.ws i t) (slow.run x))
     (fun i t kf ax ux x => by
       rw [tauRestIR_eval]
-      simp only [tauSelIR, Exp.evalP, Env.get, qkSlow_eval, decide_eq_true_eq]; rfl) ?_ hs sname name
+      simp only [tauSelIR, Exp.evalP, Env.get, qkSlow_eval, decide_eq_true_eq]; rfl) ?_ hf fname name hint
   intro x t i K v hx hn hvd hi ft ht hz hv h0 h1
   have H := tau_ok hok hcr hw hi ft ht hz hv h0 h1
   dsimp only

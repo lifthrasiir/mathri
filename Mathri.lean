@@ -4367,6 +4367,8 @@ public import Mathri.Pi.F64.RowShell
 public import Mathri.Pi.F64.Rows
 public import Mathri.Pi.F64.RowsData
 public import Mathri.Pi.F64.Spec
+public import Mathri.Pi.F64.TauEnd
+public import Mathri.Pi.F64.TauEnds
 public import Mathri.Pi.F64.TauFn
 public import Mathri.Pi.F64.TauKernel
 public import Mathri.Pi.F64.TauQuot
