@@ -22,7 +22,7 @@ def nfcRow (m : Mode) (T : List (BitVec 64)) (am : BitVec 64) (x : Binary64) :
     Binary64 × Binary64 × Binary64 :=
   let z := sub64M m (f64w am.toNat) (sub64M m (f64w (nfJ am + BitVec.ofNat 64 rwM).toNat) (f64w rwM))
   let r := (nfJ am).setWidth 32 <<< 4
-  let p := rowKerM m (rowW T r (rcR x r)) z (nfcZs x z)
+  let p := rowKerM false m (rowW T r (rcR x r)) z (nfcZs x z)
   (p.1, p.2, nfK m (f64w (rwAt T (rcR x r) 12)))
 
 /-- The NaN of the undecided ends. -/

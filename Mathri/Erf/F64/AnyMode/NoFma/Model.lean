@@ -45,15 +45,15 @@ theorem endsVIR_evalM (m : Mode)
     split_ifs <;> rfl
   · simp only [h1, false_and, ite_false, show (0#64).toNat = 0 from rfl, Nat.not_lt_zero]
 
-theorem nfRowIR_evalM (m : Mode) (T : List (BitVec 64)) (am : BitVec 64) (ρ : Env Γ) :
-    (nfRowIR T).evalM m (fun w => ExecFloat.Binary.ofNatBits w) (.cons am ρ) =
-      ((nfRow m T am).1, (nfRow m T am).2.1, (nfRow m T am).2.2, ()) := by
+theorem nfRowIR_evalM (f : Bool) (m : Mode) (T : List (BitVec 64)) (am : BitVec 64) (ρ : Env Γ) :
+    (nfRowIR f T).evalM m (fun w => ExecFloat.Binary.ofNatBits w) (.cons am ρ) =
+      ((nfRow f m T am).1, (nfRow f m T am).2.1, (nfRow f m T am).2.2, ()) := by
   have hj : ∀ (e : Env (.u64 :: Γ)), e = .cons am ρ →
       (nfJIR (Γ := Γ)).evalM m (fun w => ExecFloat.Binary.ofNatBits w) e = nfJ am := by
     rintro e rfl
     simp only [nfJIR, nfJ, Exp.evalM, Env.get, decide_eq_true_eq]
     rfl
-  simp only [nfRowIR, Exp.evalM, Env.get, hj _ rfl, rowKerMIR_evalM, rwIR]
+  simp only [nfRowIR, nfRowOf, Exp.evalM, Env.get, hj _ rfl, rowKerMIR_evalM, rwIR]
   rfl
 
 /-- The sign of `x` as `±1`. -/
@@ -61,16 +61,16 @@ def nfOne (x : Binary64) : Binary64 :=
   ExecFloat.Binary.ofNatBits (bits64 x &&& 0x8000000000000000#64 ||| 0x3ff0000000000000#64).toNat
 
 /-- `erf_cr`'s fast path, as a function. -/
-noncomputable def nfDirM (m : Mode) (T : List (BitVec 64)) (x : Binary64) : Binary64 :=
+noncomputable def nfDirM (f : Bool) (m : Mode) (T : List (BitVec 64)) (x : Binary64) : Binary64 :=
   let ax := bits64 x &&& 0x7fffffffffffffff#64
   if (ax - BitVec.ofNat 64 wTiny64).toNat < wBig64 - wTiny64 then
-    zivDDN m (nfRow m T ax).2.2 (a64Sgn (nfRow m T ax).1 x) (a64Sgn (nfRow m T ax).2.1 x)
+    zivDDN m (nfRow f m T ax).2.2 (a64Sgn (nfRow f m T ax).1 x) (a64Sgn (nfRow f m T ax).2.1 x)
   else if ax.toNat < wTiny64 then
     ExecFloat.Binary.mul (zivDDN m (f64w nfEt) (nfTiny m x).1 (nfTiny m x).2) (nfIk ax) m
   else stepM m false (nfOne x)
 
-theorem erfNfDirFn_runM (m : Mode) (T : List (BitVec 64)) (name : String) (x : Binary64) :
-    (erfNfDirFn T name).runM m x = nfDirM m T x := by
+theorem erfNfDirFn_runM (f : Bool) (m : Mode) (T : List (BitVec 64)) (name : String) (x : Binary64) :
+    (erfNfDirFn f T name).runM m x = nfDirM f m T x := by
   unfold Fn1D.runM erfNfDirFn nfDirM
   simp only [erfNfDirIR, Exp.evalM, Env.get, decide_eq_true_eq]
   have e1 : (BitVec.ofNat 64 (wBig64 - wTiny64)).toNat = wBig64 - wTiny64 := rfl
@@ -106,12 +106,12 @@ noncomputable def nfTinyEnds (m : Mode) (x : Binary64) : Binary64 × Binary64 :=
   (ExecFloat.Binary.mul p.1 (nfIk ax) m, ExecFloat.Binary.mul p.2 (nfIk ax) m)
 
 /-- `erf_in` in the mode `m`, as a function. -/
-noncomputable def nfInM (m : Mode) (T : List (BitVec 64)) (x : Binary64) : Binary64 × Binary64 :=
+noncomputable def nfInM (f : Bool) (m : Mode) (T : List (BitVec 64)) (x : Binary64) : Binary64 × Binary64 :=
   let ax := bits64 x &&& 0x7fffffffffffffff#64
   if ax.toNat < 0x7ff0000000000000 then
     if ax.toNat < wBig64 then
       if (ax - BitVec.ofNat 64 wTiny64).toNat < wBig64 - wTiny64 then
-        oddEnds x (endsDD m (nfRow m T ax).2.2 (nfRow m T ax).1 (nfRow m T ax).2.1 (nfAcc 0#64 x))
+        oddEnds x (endsDD m (nfRow f m T ax).2.2 (nfRow f m T ax).1 (nfRow f m T ax).2.1 (nfAcc 0#64 x))
       else if ax.toNat < nfMin then
         if ax = 0#64 then (x, x) else nfAcc (bits64 x &&& 0x8000000000000000#64) x
       else nfTinyEnds m x
@@ -130,8 +130,8 @@ private theorem call_eval {Γ : List Ty} (m : Mode) (x : Exp Γ .f64) (ρ : Env 
   rw [eaNR_eq _ h]
   exact eaNBody_evalM m _ _ h
 
-theorem erfNfInFn_runM (m : Mode) (T : List (BitVec 64)) (name : String) (x : Binary64) :
-    (erfNfInFn T name).runM m x = nfInM m T x := by
+theorem erfNfInFn_runM (f : Bool) (m : Mode) (T : List (BitVec 64)) (name : String) (x : Binary64) :
+    (erfNfInFn f T name).runM m x = nfInM f m T x := by
   unfold Fn1DI.runM erfNfInFn nfInM
   have e0 : (0x7ff0000000000000#64).toNat = 0x7ff0000000000000 := rfl
   have e1 : (BitVec.ofNat 64 (wBig64 - wTiny64)).toNat = wBig64 - wTiny64 := rfl
@@ -156,9 +156,9 @@ theorem erfNfInFn_runM (m : Mode) (T : List (BitVec 64)) (name : String) (x : Bi
     have hs := endsVIR_evalM (Γ := [.u64, .u64, .u64, .f64]) m
       (.note (.rem "Undecided: the accurate path.") <|
         .let_ "n" (accNCall eaNBody (v# 10)) <| .let_ "sg" (.word 0#64) cellInIR)
-      (nfRow m T (bits64 x &&& 0x7fffffffffffffff#64)).2.2
-      (nfRow m T (bits64 x &&& 0x7fffffffffffffff#64)).1
-      (nfRow m T (bits64 x &&& 0x7fffffffffffffff#64)).2.1
+      (nfRow f m T (bits64 x &&& 0x7fffffffffffffff#64)).2.2
+      (nfRow f m T (bits64 x &&& 0x7fffffffffffffff#64)).1
+      (nfRow f m T (bits64 x &&& 0x7fffffffffffffff#64)).2.1
       (.cons (bits64 x &&& 0x7fffffffffffffff#64) (.cons (bits64 x &&& 0x7fffffffffffffff#64)
         (.cons (bits64 x) (.cons x .nil)))) (nfAcc 0#64 x) (fun d ub lb w => by
           simp only [Exp.evalM]
@@ -167,10 +167,10 @@ theorem erfNfInFn_runM (m : Mode) (T : List (BitVec 64)) (name : String) (x : Bi
     simp only [show ∀ y : Binary64, BitVec.ofNat 64 (ExecFloat.Binary.toNatBits y) = bits64 y from fun _ => rfl,
       Env.pushT]
     erw [hs]
-    generalize endsDD m (nfRow m T (bits64 x &&& 0x7fffffffffffffff#64)).2.2 (nfRow m T
-      (bits64 x &&& 0x7fffffffffffffff#64)).1 (nfRow m T (bits64 x &&& 0x7fffffffffffffff#64)).2.1
+    generalize endsDD m (nfRow f m T (bits64 x &&& 0x7fffffffffffffff#64)).2.2 (nfRow f m T
+      (bits64 x &&& 0x7fffffffffffffff#64)).1 (nfRow f m T (bits64 x &&& 0x7fffffffffffffff#64)).2.1
       (nfAcc 0#64 x) = D
-    generalize nfRow m T (bits64 x &&& 0x7fffffffffffffff#64) = R
+    generalize nfRow f m T (bits64 x &&& 0x7fffffffffffffff#64) = R
     have key : ∀ (ρ : Env [.f64, .f64, .f64, .f64, .f64, .u64, .u64, .u64, .f64])
         (a b : Var [.f64, .f64, .f64, .f64, .f64, .u64, .u64, .u64, .f64] .f64),
         ρ.get (.succ (.succ (.succ (.succ (.succ (.succ (.succ .zero))))))) = bits64 x →

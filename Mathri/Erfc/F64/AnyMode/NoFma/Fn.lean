@@ -43,7 +43,7 @@ def nfcRowIR (T : List (BitVec 64)) : Exp (.u64 :: .u64 :: .u64 :: .u64 :: Γ) (
   .let_ "zs" (.ofBits64 (.xor (.bits64 (v# 0))
     (.xor (.and (v# 8) (.word 0x8000000000000000#64)) (.word 0x8000000000000000#64)))) <|
   -- [zs, z, rp, r, z, j, am, m, ax, ux, x]
-  .unpack (names := ["h", "l"]) (rowKerMIR T) <|
+  .unpack (names := ["h", "l"]) (rowKerMIR false T) <|
   .tcons (v# 1) (.tcons (v# 0) (.tcons (.add64 (.mul64 (.sub64 (rwIR T (v# 4) 12) (.f64 0x3ff0000000000000))
     (.f64 nfEk)) (.f64 nfE0)) .tnil))
 

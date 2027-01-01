@@ -18,7 +18,7 @@ open Mathri.Erf Mathri.Real Mathri.F64 Mathri.IR
 def nfcRowOK (σ : ℚ) (ws : List ℕ) (wc : ℕ) (s0 eP : ℚ) : Bool :=
   decide (ws.length = 12) && isFinW (ws.getD 10 0) && isFinW (ws.getD 11 0) && isFinW wc &&
     decide (1 ≤ dq wc) && decide (dq wc ≤ 7 / 6) && decide (0 ≤ nfB wc) && decide (nfW wc ≤ 1 / 2 ^ 55) &&
-    match nfKerB rowCfg rowZ rowZ ws 0 with
+    match nfKerB false rowCfg rowZ rowZ ws 0 with
     | none => false
     | some (Er, Lm) =>
       let lo := |1 + σ * s0| - pabs (rowPoly ws) (1 / 32) - eP
