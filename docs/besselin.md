@@ -73,19 +73,28 @@ There is no `_cr` or `_in` version: the hard cases have not been searched.
     a < 31     f_n(a) = e^(-a)·I_n(a)/a^n by a polynomial of degree 6 about the center of a's row
     a ≥ 31     √a·e^(-a)·I_n(a) by a polynomial of degree 5 in 1/a
 
+`i2f` has a program of its own around that kernel (`Mathri/Special/BesselIn/F32/P0/Near2.lean`), with `t = (x/2)²`:
+
+    2^-13 ≤ a < 2     t·P(t), seven terms of the power series of I₂
+    2 ≤ a < 96        a²·f₂(a)·e^a, as above
+    otherwise         x²/8 below 2^-13; +∞ or NaN from 96 on
+
+The series needs no table and no exponential. The last line is one pass without a branch: on a logarithmic scale most inputs are there,
+on either side.
+
 The rows divide `[1, 32)` in eighths of each binade of `1 + a`, so that the top bits of `1 + a` give the row and one table
 serves the small arguments as well. `f_n` decreases slowly and has no zero, so that nothing cancels: `i0ef` is `f₀(a)`, `i1ef`
-is `x·f₁(a)` and `i2f` is `a²·f₂(a)·e^a`. In particular `I₂ = I₀ - (2/x)·I₁`, which cancels for small `x`, is not used. The
+is `x·f₁(a)` and `i2f` from `2` on is `a²·f₂(a)·e^a`. In particular `I₂ = I₀ - (2/x)·I₁`, which cancels for small `x`, is not used. The
 scaled functions call no exponential. One rounding to binary32 ends each program.
 
 #### Outside round-to-nearest
 
 `mathri_i0ef_p0`, `mathri_i1ef_p0` and `mathri_i2f_p0` run `mathri_i0ef_p0_any`, `mathri_i1ef_p0_any` and
 `mathri_i2f_p0_any` there, without a change of the rounding mode (`Mathri/Special/BesselIn/F32/P0/Any.lean`): the same
-kernel in binary64 in the caller's mode, and the rounding to binary32 on the words of the binary64, to nearest in every
-mode. `i2f` gives `+∞` where the binary64 reaches the largest finite binary32, and `i1ef` and `i2f` return at once at
-`±0`, so that no underflow is raised there. They are within an ulp in all modes, with no axiom (`i0_specM`,
-`i1_specM`, `i2_specM`).
+kernels in binary64 in the caller's mode, times `1 ± 2^-25` against the direction of the mode, and the hardware's conversion to
+binary32 ([besselk.md](besselk.md#outside-round-to-nearest)). `i1ef` has the sign of `x` in that factor. `i2f` gives `+∞` where the
+binary64 reaches the largest finite binary32, and `i1ef` returns at once at `±0`. They are within an ulp in all modes, with no axiom
+(`i0_specM`, `i1_specM`, `i2_specM`).
 
 ### binary64
 

@@ -37,6 +37,9 @@ static void i2f_2(void) {
   EXT1S(32, mathri_i2f_p0, ref_i2, 30.5, 31.5, 10000);
   EXT1S(32, mathri_i2f_p0, ref_i2, 91, 97, 20000); /* the overflow */
   EXT1S(32, mathri_i2f_p0, ref_i2, 0x1p-75, 0x1p-60, 20000); /* the underflow */
+  EXT1S(32, mathri_i2f_p0, ref_i2, -0x1p-12, -0x1p-14, 10000); /* where x^2/8 ends */
+  EXT1S(32, mathri_i2f_p0, ref_i2, 1.99, 2.01, 10000);
+  EXT1S(32, mathri_i2f_p0, ref_i2, -MAX32, MAX32, 20000);
   EXT_BITS(mathri_i2f_p0(0.0f), 0.0);
   EXT_BITS(mathri_i2f_p0(-0.0f), 0.0);
   EXT_BITS(mathri_i2f_p0(INFINITY), INFINITY);
