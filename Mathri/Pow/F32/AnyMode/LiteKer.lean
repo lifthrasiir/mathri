@@ -92,7 +92,7 @@ def endIR (d : Tier) {Γ : List Ty} : Exp (.f64 :: Γ) .f32 :=
   (.let_ "n" (.bits64 (v# 0))
   (.let_ "r" (.sub64 (v# 2) (.sub64 (v# 1) (.f64 wSH44)))
   (.let_ "T" (.ofBits64 (.iadd (.shl (v# 1) 44)
-    (.table "powE" eTab (.trunc (.shl (.and (v# 1) (.word 255#64)) 1)))))
+    (.table "" eTab (.trunc (.shl (.and (v# 1) (.word 255#64)) 1)))))
   (.let_ "E" (.fma64 (v# 0) (.mul64 (v# 1) (pIR d (v# 1))) (v# 0))
   (.note (.rem "0 or +inf unless t is between -150 and 128") <|
   .let_ "far" (.ofBits64 (.ite (.lt64 (v# 5) (.f64 0)) (.word 0#64) (.word 0x7ff0000000000000#64)))
