@@ -10,6 +10,7 @@ public import Mathri.Exp2.F64.AnyMode.NoFma.Inst
 public import Mathri.Exp.F64.AnyMode.NoFma.Inst
 public import Mathri.Exp10.F64.AnyMode.NoFma.Inst
 public import Mathri.Exp.F64.AnyMode.Deg4
+public import Mathri.Exp2.F64.AnyMode.Bias
 public import Mathri.Exp2.F64.AnyMode.Deg4Inst
 public import Mathri.Exp10.F64.AnyMode.Deg4
 import Mathri.F64.Bits
@@ -256,7 +257,8 @@ theorem four_le (v : ℝ) : (2 : ℝ) ^ (4 : ℤ) * ulp v ≤ 2 ^ (30 : ℤ) * u
 /-- The FMA point programs of the three exponential families. -/
 def entries : List Window64 :=
   [expWindow Mathri.Exp.F64.QuickInst.p0 (by decide) "mathri_exp_p0_any",
-    expWindow Mathri.Exp.F64.QuickInst.p1 (by decide) "mathri_exp_p1_any",
+    expWindowP Mathri.Exp.F64.QuickInst.p1 (by decide) (Mathri.Exp2.Bias.expP1 "mathri_exp_p1_any")
+      (fun m _ _ hx h => Mathri.Exp2.Bias.expP1_spec _ m hx h) "mathri_exp_p1_any",
     expWindowP Mathri.Exp.F64.QuickInst.p4 (by decide) (Mathri.Exp.F64.AnyMode.Deg4.deg4 "mathri_exp_p4_any")
       (fun m _ _ hx h => Mathri.Exp.F64.AnyMode.Deg4.deg4_spec _ m hx (h.trans (by norm_num))) "mathri_exp_p4_any",
     expWindowP Mathri.Exp.F64.QuickInst.p30 (by decide) (Mathri.Exp.F64.AnyMode.Deg4.deg4 "mathri_exp_p30_any")
@@ -264,7 +266,8 @@ def entries : List Window64 :=
     expWindowP Mathri.Exp.F64.QuickInst.p49 (by decide) (Mathri.Exp2.Deg4.schFn Mathri.Exp.wSchAE "mathri_exp_p49_any")
       (fun m _ _ hx h => Mathri.Exp.F64.AnyMode.Deg4.sch_spec _ m hx (h.trans (by norm_num))) "mathri_exp_p49_any",
     exp2Window Mathri.Exp2.F64.QuickInst.p0 (by decide) "mathri_exp2_p0_any",
-    exp2Window Mathri.Exp2.F64.QuickInst.p1 (by decide) "mathri_exp2_p1_any",
+    exp2WindowP Mathri.Exp2.F64.QuickInst.p1 (by decide) (Mathri.Exp2.Bias.exp2P1 "mathri_exp2_p1_any")
+      (fun m _ _ hx h => Mathri.Exp2.Bias.exp2P1_spec _ m hx h) "mathri_exp2_p1_any",
     exp2WindowP Mathri.Exp2.F64.QuickInst.p4 (by decide) (Mathri.Exp2.F64.AnyMode.Deg4Inst.deg4 "mathri_exp2_p4_any")
       (fun m _ _ hx h => Mathri.Exp2.F64.AnyMode.Deg4Inst.deg4_spec _ m hx (h.trans (by norm_num))) "mathri_exp2_p4_any",
     exp2WindowP Mathri.Exp2.F64.QuickInst.p30 (by decide) (Mathri.Exp2.F64.AnyMode.Deg4Inst.deg4 "mathri_exp2_p30_any")
@@ -272,7 +275,8 @@ def entries : List Window64 :=
     exp2WindowP Mathri.Exp2.F64.QuickInst.p49 (by decide) (Mathri.Exp2.Deg4.schFn Mathri.Exp2.wSchA2 "mathri_exp2_p49_any")
       (fun m _ _ hx h => Mathri.Exp2.F64.AnyMode.Deg4Inst.sch_spec _ m hx (h.trans (by norm_num))) "mathri_exp2_p49_any",
     exp10Window Mathri.Exp10.F64.QuickInst.p0 (by decide) "mathri_exp10_p0_any",
-    exp10Window Mathri.Exp10.F64.QuickInst.p1 (by decide) "mathri_exp10_p1_any",
+    exp10WindowP Mathri.Exp10.F64.QuickInst.p1 (by decide) (Mathri.Exp2.Bias.exp10P1 "mathri_exp10_p1_any")
+      (fun m _ _ hx h => Mathri.Exp2.Bias.exp10P1_spec _ m hx h) "mathri_exp10_p1_any",
     exp10WindowP Mathri.Exp10.F64.QuickInst.p4 (by decide) (Mathri.Exp10.F64.AnyMode.Deg4.deg4 "mathri_exp10_p4_any")
       (fun m _ _ hx h => Mathri.Exp10.F64.AnyMode.Deg4.deg4_spec _ m hx (h.trans (by norm_num))) "mathri_exp10_p4_any",
     exp10WindowP Mathri.Exp10.F64.QuickInst.p30 (by decide) (Mathri.Exp10.F64.AnyMode.Deg4.deg4 "mathri_exp10_p30_any")

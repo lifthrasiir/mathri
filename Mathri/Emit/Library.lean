@@ -1140,6 +1140,12 @@ def alt64Code (n : String) (a : Alt64Ref) (L : Option Nat) (c : Code) (use : Use
         | .window .., none => some s!"MATHRI_RM_WINDOW64_END({f})"
         | .window lo b _, some L => some s!"MATHRI_RM_WINDOW64V({f}, {gname}, {hex lo}, {hex b}, {L})"
         | .below b, some L => some s!"MATHRI_RM_ALT64V({f}, {gname}, {hex b}, {L})"
+        -- the program itself says which arguments it covers
+        | .range 0#64 0xffffffffffffffff#64, L? =>
+          let v := if L?.isSome then "V" else ""
+          let l := (L?.map (s!", {·}")).getD ""
+          some <| if apart then s!"MATHRI_RM_ALTDIR64{v}A({f}, {gname}{l})"
+            else s!"MATHRI_RM_ALTDIR64{v}({f}, {gname}, 0, {hex 0xffffffffffffffff#64}{l})"
         | .range lo b, none => some s!"MATHRI_RM_ALTDIR64{if apart then "E" else ""}({f}, {gname}, {hex lo}, {hex b})"
         | .range lo b, some L => some s!"MATHRI_RM_ALTDIR64V{if apart then "E" else ""}({f}, {gname}, {hex lo}, {hex b}, {L})"
         | .notNaN, none => some s!"MATHRI_RM_TRY({ty}, {f'}, ({params}), ({args}), {gname}, ({gargs}))"
