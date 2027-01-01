@@ -77,7 +77,7 @@ private theorem smallQ_near {z : Binary64} (gz : Fin64 z) (hz : |val z| ≤ 1 / 
   obtain ⟨fS, eS, bS⟩ := rn_mul gz gz hz hz (by norm_num)
   obtain ⟨fa5, e5, ba5⟩ := rn_fma fS f5 f3 bS b5 b3 (by norm_num)
   obtain ⟨fQ, eQ, -⟩ := rn_fma fS fa5 fK bS ba5 bK (by norm_num)
-  obtain ⟨hq, hqb⟩ := zq_poly i0 i1 hz h3 h5 hK eS e5 eQ
+  obtain ⟨hq, hqb⟩ := zq_poly i0 i1 hz h3 h5 hK (zq_rn eS) (zq_rn e5) (zq_rn eQ)
   exact ⟨fQ, hqb, hq⟩
 
 /-- The end: `RN(z·Q + h)`, from an error `d` of `z·Q + h`. -/
