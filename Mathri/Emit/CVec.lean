@@ -1045,6 +1045,13 @@ static inline MATHRI_UNUSED MATHRI_ALWAYS_INLINE {t} mv_gather_u{w}x{L}(const {c
 "
       o := o ++ s!"{f} {t} mv_div_{e}x{L}({t} a, {t} b) \{ return a / b; }\n"
     o := o ++ s!"{f} mv_f32x{L} mv_abs_f32x{L}(mv_f32x{L} a) \{ return (mv_f32x{L})((mathri_u32x{L})a & 0x7fffffffu); }\n"
+    -- the primitive `Mathri.F64.rnePrim`
+    o := o ++ s!"{f} mv_f64x{L} mv_rne64_x{L}(mv_f64x{L} a) \{
+  mv_f64x{L} r = a;
+  for (int i = 0; i < {L}; i++) r[i] = mathri_rne64(a[i]);
+  return r;
+}
+"
     for e in ["u32", "u64"] do
       let t := s!"mv_{e}x{L}"
       for (n, opr) in [("and", "&"), ("or", "|"), ("xor", "^")] do

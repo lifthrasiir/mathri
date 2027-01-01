@@ -1378,6 +1378,29 @@ static inline MATHRI_ALWAYS_INLINE double mathri_opq64(double a) {
   return a;
 }
 
+/* x rounded to an integer, ties to even, in every rounding mode (Mathri/F64/RoundInt.lean): by the
+   instruction that names its rounding, else on the word of x. */
+static inline MATHRI_ALWAYS_INLINE double mathri_rne64(double x) {
+#if defined(__aarch64__) && !defined(__SOFTFP__)
+  double r;
+  __asm__("frintn %d0, %d1" : "=w"(r) : "w"(x));
+  return r;
+#elif defined(__SSE4_1__)
+  const __m128d v = _mm_set_sd(x);
+  return _mm_cvtsd_f64(_mm_round_sd(v, v, _MM_FROUND_TO_NEAREST_INT | _MM_FROUND_NO_EXC));
+#else
+  const uint64_t u = mathri_bits64(x), s = u & UINT64_C(0x8000000000000000);
+  const unsigned e = (unsigned)(u >> 52) & 2047;
+  if (e >= 1075) return x;
+  if (e < 1022) return mathri_double(s);
+  const unsigned k = 1075 - e;
+  const uint64_t m = (u & UINT64_C(0xfffffffffffff)) | UINT64_C(0x10000000000000);
+  const uint64_t h = UINT64_C(1) << (k - 1), r = m & (2 * h - 1);
+  const uint64_t n = (m >> k) + (r > h || (r == h && ((m >> k) & 1)));
+  return mathri_double(mathri_bits64((double)n) | s);
+#endif
+}
+
 /* The high 64 bits of the 128-bit product of a and b (IR `umulhi` on 64-bit words): one
    instruction where the compiler has 128-bit integers (umulh on AArch64, mul on x86-64), else the
    product of the 32-bit halves. */
