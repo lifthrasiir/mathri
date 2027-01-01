@@ -16,13 +16,16 @@
 * `Mathri/Atanpi/F64/ArcFn.lean`: `quickAcospiSIR`, the shell without selects of the operands.
 * `Mathri/Atanpi/F64/AnyMode/QuickFn.lean`, `QuickSpec.lean`, `QuickInst.lean`: `acospi_p0S`, `acospi_p2S`, `acospi_p26S`, the scalar programs in that shell (`altModes64On`, 1 lane).
 * `Mathri/Atanpi/F64/CR/RowGen.lean`: without `acospi_cr`; `acos_spec` is no longer private. `P0/AcosSpec.lean`: `acp64F_nan` is no longer private.
+* `Mathri/Atanpi/F64/CR/AsinTinyFn.lean`, `AsinTinySpec.lean`, `AsinQuick.lean`: new; `asinpi_cr` in round-to-nearest with the inputs below `2^-32` inline, those with a subnormal result too, scalar and SPMD.
+* `Mathri/Atan/F64/CR/RowSpec.lean`: the first stage of `asin` from `2^-40` up (`asinRk_arm`); the programs of `asin` are as before.
+* `Mathri/Atanpi/F64/CR/RowGen.lean`, `QuickInst.lean`, `Trivial.lean`: without the programs of `asinpi` that this replaces.
 * `Mathri.lean`: the new modules.
 * `docs/asinpi.md`, `docs/acospi.md`: the directed modes.
 
 ## Timings
 
 Estimates (`tools/m4est.py`, `tools/zen5est.py`, `--mode RD`) before and after, cycles per element; the libraries measured (`docs/timings/libm.tsv`, RD).
-"After" is of the program of the caller's mode alone, without the test of the mode in front of it (1 to 2 cycles). The program does the same work in RD, RU and RZ; only RD was estimated. The rows of RN are of the program in round-to-nearest.
+"After" is of the program of the caller's mode alone, without the test of the mode in front of it (1 to 2 cycles). The program does the same work in RD, RU and RZ; only RD was estimated. The rows of RN are of the program in round-to-nearest. The estimates of `asinpi_cr` there before this change are far below the measured times on log-uniform inputs (11.1 and 10.70 against 17.5 and 24.46 cycles), as its slow path costs more than the estimate says; so the gain is larger than the table shows, and on the 9700X the table does not show it.
 That of `_cr` is without the cold path too, which 1.6% of the typical inputs of `asinpi` and 0.8% of those of `acospi` take, and the 5% of the log-uniform inputs of `asinpi` below `2^-1018`; the "before" columns include the cold path of the program then.
 
 | program:lanes | metric | domain | mode | M4 before | M4 after | 9700X before | 9700X after | best libm M4 / 9700X |
@@ -117,10 +120,20 @@ That of `_cr` is without the cold path too, which 1.6% of the typical inputs of 
 | acospi_cr:4 | throughput | log | RN | 5.7 | 4.8 | 10.16 | 8.55 | 5.98 pxfm / 7.89 pxfm |
 | acospi_cr:8 | throughput | typical | RN | 10.5 | 10.9 | 6.42 | 6.44 | 16.16 pxfm / 25.01 pxfm |
 | acospi_cr:8 | throughput | log | RN | 6.0 | 4.9 | 7.04 | 6.59 | 5.98 pxfm / 7.89 pxfm |
+| asinpi_cr:1 | latency | typical | RN | 55.2 | 55.2 | 71.6 | 71.6 | 64.76 pxfm / 71.01 pxfm |
+| asinpi_cr:1 | latency | log | RN | 21.6 | 15.7 | 18.5 | 17.7 | 27.80 core-math / 32.29 core-math |
+| asinpi_cr:1 | throughput | typical | RN | 14.4 | 14.4 | 28.58 | 28.58 | 15.64 pxfm / 24.03 pxfm |
+| asinpi_cr:1 | throughput | log | RN | 11.1 | 6.1 | 10.70 | 11.42 | 7.82 pxfm / 15.15 pxfm |
+| asinpi_cr:2 | throughput | typical | RN | 10.3 | 10.4 | 21.83 | 21.83 | 15.64 pxfm / 24.03 pxfm |
+| asinpi_cr:2 | throughput | log | RN | 12.5 | 5.7 | 12.42 | 13.43 | 7.82 pxfm / 15.15 pxfm |
+| asinpi_cr:4 | throughput | typical | RN | 10.2 | 10.5 | 12.14 | 12.18 | 15.64 pxfm / 24.03 pxfm |
+| asinpi_cr:4 | throughput | log | RN | 12.0 | 5.5 | 8.90 | 10.47 | 7.82 pxfm / 15.15 pxfm |
+| asinpi_cr:8 | throughput | typical | RN | 10.5 | 10.7 | 7.35 | 7.34 | 15.64 pxfm / 24.03 pxfm |
+| asinpi_cr:8 | throughput | log | RN | 11.6 | 6.3 | 9.43 | 7.20 | 7.82 pxfm / 15.15 pxfm |
 
 ## Left
 
 * `acospi_cr:1` in round-to-nearest, typical throughput on the 9700X: 27.55 estimated against 25.01 (pxfm), 1.10.
-* `asinpi_cr` in round-to-nearest, log-uniform throughput: the inputs below `2^-950` take the slow path.
+* `asinpi_cr:1` in round-to-nearest, typical throughput on the 9700X: 28.58 estimated against 24.03 (pxfm): the kernel, not touched.
 * `asinpi_cr` in the directed modes below `2^-1018`: a change of the mode.
 * `asinpi_in` and `acospi_in`.

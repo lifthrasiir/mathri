@@ -1093,6 +1093,7 @@ public import Mathri.Atanpi.F64.CR.AcosQuick
 public import Mathri.Atanpi.F64.CR.AcosSpec
 public import Mathri.Atanpi.F64.CR.AsinFn
 public import Mathri.Atanpi.F64.CR.AsinGen
+public import Mathri.Atanpi.F64.CR.AsinQuick
 public import Mathri.Atanpi.F64.CR.AsinSpec
 public import Mathri.Atanpi.F64.CR.Atan2Fails
 public import Mathri.Atanpi.F64.CR.Atan2Fn
