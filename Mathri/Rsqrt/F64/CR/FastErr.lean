@@ -357,17 +357,4 @@ theorem rn_of_err {p tl : Binary64} {y : ℝ} (fp : Fin64 p) (ft : Fin64 tl)
     rw [abs_le]; constructor <;> linarith only [e1'.1, e1'.2, hy0, y2, this])
   exact ⟨ff, by rw [add_val ff, hs]⟩
 
-/-- **The fast path rounds correctly to nearest** when its test passes. -/
-theorem fast_rn {x : Binary64} (fx : Fin64 x) (h1 : (2 : ℝ) ^ (-900 : ℤ) ≤ val x)
-    (h2 : val x ≤ 2 ^ (1000 : ℤ)) (hc : ¬ fCold (fTl x)) :
-    Fin64 (fP x + fTl x) ∧
-      val (fP x + fTl x) = Model.roundAt fmt (rsqrtR (val x)) := by
-  obtain ⟨fp, ft, e1, e2, e3⟩ := fast_err fx h1 h2
-  obtain ⟨a1, a2⟩ := root_range h1 h2
-  have ha0 : 0 < Real.sqrt (val x) := (two_zpow_pos _).trans_le a1
-  refine rn_of_err fp ft ?_ ?_ e1 e2 e3 hc
-  · rw [rsqrtR, zpow_neg]; exact inv_anti₀ ha0 a2
-  · rw [rsqrtR, show (450 : ℤ) = - -450 by norm_num, zpow_neg _ (-450)]
-    exact inv_anti₀ (two_zpow_pos _) a1
-
 end Mathri.Rsqrt.F64
