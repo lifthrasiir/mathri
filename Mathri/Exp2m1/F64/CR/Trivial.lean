@@ -1,6 +1,6 @@
 /-
 The trivial results of the binary64 `exp2m1`, correctly rounded, by the rounding test of
-`Mathri.IR.Exp.quickLin` in front of the slow path:
+`Mathri.F64.quickEnds` in front of the slow path:
 
 * `2^-950 ≤ |x| < 2^-64`: `x·log 2`, where both roundings agree;
 * `x ≥ 1024`: `2^600·2^600`, `+∞`;
@@ -9,6 +9,7 @@ The trivial results of the binary64 `exp2m1`, correctly rounded, by the rounding
 module
 
 public import Mathri.F64.QuickLin
+public import Mathri.F64.QuickEnds
 public import Mathri.Exp2m1.Spec
 import Mathri.Exp2m1.F64.CR.Spec
 import Mathri.F64.Class
@@ -128,11 +129,14 @@ theorem exp2m1Lin_at {x : Binary64} (h : LinTakes exp2m1Lin x) :
       refine ⟨m.1, m.2.trans ?_⟩
       rw [roundAt_e2_lo (by linarith only [hB])]; norm_num
 
+theorem exp2m1Ends_ok : EndsOk exp2m1Lin wInf64 wMOne64 :=
+  ⟨by decide, by decide, by decide, by decide, by decide, by decide +kernel, by decide +kernel, by decide +kernel, by decide +kernel⟩
+
 /-- **A correctly rounded `exp2m1` stays one** with the block in front of its slow path. -/
 theorem exp2m1Lin_sound {f : Fn1D} (name : String) (h : Exp2m1Spec64CR f.run) :
-    Exp2m1Spec64CR (f.quickLin exp2m1Lin name).run := by
-  have key := quickLin_run f exp2m1Lin_ok name
-  have nt : ∀ x, ¬ Fin64 x ∨ val x = 0 → (f.quickLin exp2m1Lin name).run x = f.run x := by
+    Exp2m1Spec64CR (quickEndsFn exp2m1Lin wInf64 wMOne64 name f).run := by
+  have key := quickEnds_run exp2m1Ends_ok name f
+  have nt : ∀ x, ¬ Fin64 x ∨ val x = 0 → (quickEndsFn exp2m1Lin wInf64 wMOne64 name f).run x = f.run x := by
     intro x hx
     refine (key x).resolve_right fun c => ?_
     have r := exp2m1Lin_at c.1
