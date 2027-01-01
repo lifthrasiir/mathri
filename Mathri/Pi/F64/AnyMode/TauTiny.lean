@@ -1,0 +1,300 @@
+/-
+The tiny arguments of the rounded `tanpi` with FMA in any mode (`Mathri.Pi.tauTinyR`): below `2^-60` the
+double-double `π·x·2^560` is rounded in the mode, or the result is NaN, without a TMD axiom.
+`Mathri.Pi.F64.AnyMode.NoFma.Tiny` with one `fma` for the low part.
+-/
+module
+
+public import Mathri.Pi.F64.AnyMode.TauFn
+public import Mathri.Pi.F64.AnyMode.NoFma.Tiny
+import Mathri.F64.Word
+import Mathri.F64.Abs
+import Mathri.F64.Scale
+import Mathri.F64.ModeZiv
+import Mathri.F64.ModeDD
+import Mathri.F64.EFT
+
+@[expose] public section
+
+namespace Mathri.Pi
+
+open Mathri.IR Mathri.Sin Mathri.Tan Mathri.F64 FloatLib.Floats
+  FloatLib.Floats.Formats.BinaryInterchange
+
+set_option maxRecDepth 20000
+set_option exponentiation.threshold 2000
+
+/-- The double-double `π·x·2^560` of a tiny `x`, near `F(πx)·2^560`. -/
+private theorem tau_tinyDD (m : Mode) (w : ℕ) {e : ℝ} (hE : Fin64 (ExecFloat.Binary.ofNatBits w : Binary64))
+    (hv : val (ExecFloat.Binary.ofNatBits w : Binary64) = e) (he1 : e ≤ 1 / 2 ^ 54)
+    (he : 1 / 2 ^ 63 ≤ e) {F : ℝ → ℝ} (hneg : ∀ y, F (-y) = -F y)
+    (hF : ∀ y : ℝ, 0 < y → y ≤ 1 / 2 ^ 55 → |F y - y| ≤ y * y ^ 2) {x : Binary64} (hx : Fin64 x)
+    (hlo : 2 ^ (-1022 : ℤ) ≤ |val x|) (hhi : |val x| < 1 / 2 ^ 60) :
+    NearDD (ExecFloat.Binary.ofNatBits w) (piTinyH m (piUp m x)) (tauTinyL m (piUp m x))
+      (F (Real.pi * val x) * 2 ^ (560 : ℤ)) e (1 / 2 ^ 90) ∧
+      2 ^ (-1022 : ℤ) ≤ |F (Real.pi * val x)| ∧ |F (Real.pi * val x)| ≤ 1 := by
+  have hpi3 := Real.pi_gt_three
+  have hpi4 := Real.pi_le_four
+  have hpi0 := Real.pi_pos
+  have x0 : val x ≠ 0 := abs_pos.1 ((two_zpow_pos (-1022)).trans_le hlo)
+  set y := Real.pi * val x with hy
+  have y0 : y ≠ 0 := mul_ne_zero hpi0.ne' x0
+  have ya : |y| = Real.pi * |val x| := by rw [hy, abs_mul, abs_of_pos hpi0]
+  have y55 : |y| ≤ 1 / 2 ^ 55 := by
+    rw [ya]
+    exact (mul_le_mul hpi4 hhi.le (abs_nonneg _) (by norm_num)).trans (by norm_num)
+  have ylo : 3 * |val x| ≤ |y| := by
+    rw [ya]; exact mul_le_mul_of_nonneg_right hpi3.le (abs_nonneg _)
+  have Fy := pnf_tiny_fn hneg hF y0 y55
+  have F1 := abs_sub_abs_le_abs_sub y (F y)
+  rw [abs_sub_comm] at F1
+  have F2 := abs_sub_abs_le_abs_sub (F y) y
+  have Flo : 2 * |val x| ≤ |F y| := by
+    have h1 := abs_nonneg (val x)
+    linarith only [F1, Fy, ylo, h1]
+  have Fhi : |F y| ≤ 2 * |y| := by linarith only [F2, Fy, abs_nonneg y]
+  -- the scaled argument
+  set X := piUp m x with hX
+  have c512 := of_decodes (w := wPiNfUp) (q := 2 ^ 560) (by decide +kernel)
+  push_cast at c512
+  have xg : OnGrid (val x * 2 ^ 560) := by
+    obtain ⟨M, k, hM, hMb, hk⟩ := onGrid_val hx
+    exact ⟨M, k + 560, by rw [hM, zpow_add₀ (by norm_num), mul_assoc,
+      show (2 : ℝ) ^ (560 : ℤ) = 2 ^ 560 by norm_cast], hMb, by omega⟩
+  have xb : |val x * 2 ^ 560| ≤ 2 ^ 500 := by
+    rw [abs_mul, abs_of_pos (by positivity : (0 : ℝ) < 2 ^ 560)]
+    exact (mul_le_mul_of_nonneg_right hhi.le (by positivity)).trans (by norm_num)
+  have big : (2 : ℝ) ^ 600 ≤ 2 ^ (1023 : ℤ) := by
+    rw [show (2 : ℝ) ^ 600 = 2 ^ (600 : ℤ) by norm_cast]
+    exact zpow_le_zpow_right₀ (by norm_num) (by norm_num)
+  have p500 : (2 : ℝ) ^ 500 ≤ 2 ^ 600 := pow_le_pow_right₀ (by norm_num) (by norm_num)
+  obtain ⟨fX, vX⟩ := mulM_spec m hx c512.1 (by rw [c512.2]; exact xb.trans (p500.trans big))
+  rw [c512.2, roundAtM_of_onGrid m xg] at vX
+  change Fin64 X at fX
+  change val X = val x * 2 ^ 560 at vX
+  have Xlo : 1 / 2 ^ 462 ≤ |val X| := by
+    rw [vX, abs_mul, abs_of_pos (by positivity : (0 : ℝ) < 2 ^ 560)]
+    have := mul_le_mul_of_nonneg_right hlo (by positivity : (0 : ℝ) ≤ 2 ^ 560)
+    refine le_trans (le_of_eq ?_) this
+    rw [show (-1022 : ℤ) = -((1022 : ℕ) : ℤ) by norm_num, zpow_neg, zpow_natCast,
+      show (1022 : ℕ) = 462 + 560 by norm_num, pow_add]
+    field_simp
+  have Xhi : |val X| ≤ 2 ^ 500 := by rw [vX]; exact xb
+  have X0 : 0 < |val X| := lt_of_lt_of_le (by positivity) Xlo
+  -- the product
+  obtain ⟨⟨fh, vh⟩, ⟨fg, vg⟩⟩ :
+      (Fin64 (ExecFloat.Binary.ofNatBits wAnPIh : Binary64) ∧
+        val (ExecFloat.Binary.ofNatBits wAnPIh : Binary64) = 884279719003555 / 2 ^ 48) ∧
+      (Fin64 (ExecFloat.Binary.ofNatBits wAnPIl : Binary64) ∧
+        val (ExecFloat.Binary.ofNatBits wAnPIl : Binary64) = 4967757600021511 / 2 ^ 105) := by
+    have a := of_decodes (w := wAnPIh) (q := 884279719003555 / 2 ^ 48) (by decide +kernel)
+    have b := of_decodes (w := wAnPIl) (q := 4967757600021511 / 2 ^ 105) (by decide +kernel)
+    push_cast at a b
+    exact ⟨a, b⟩
+  have H4 : |(884279719003555 / 2 ^ 48 : ℝ)| ≤ 4 := by rw [abs_of_pos (by positivity)]; norm_num
+  have G4 : |(4967757600021511 / 2 ^ 105 : ℝ)| ≤ 1 / 2 ^ 52 := by
+    rw [abs_of_pos (by positivity)]; norm_num
+  have XH : |val X * (884279719003555 / 2 ^ 48)| ≤ |val X| * 4 := by
+    rw [abs_mul]; exact mul_le_mul_of_nonneg_left H4 (abs_nonneg _)
+  have XG : |val X * (4967757600021511 / 2 ^ 105)| ≤ |val X| * (1 / 2 ^ 52) := by
+    rw [abs_mul]; exact mul_le_mul_of_nonneg_left G4 (abs_nonneg _)
+  have X4 : |val X| * 4 ≤ 2 ^ 600 :=
+    (mul_le_mul_of_nonneg_right Xhi (by norm_num)).trans (by
+      rw [show (4 : ℝ) = 2 ^ 2 by norm_num, ← pow_add]
+      exact pow_le_pow_right₀ (by norm_num) (by norm_num))
+  have η0 : 2 * η ≤ 1 / 2 ^ 110 * |val X| := by
+    have h1 : 2 * η ≤ 1 / 2 ^ 110 * (1 / 2 ^ 462) := by unfold η; norm_num
+    exact h1.trans (mul_le_mul_of_nonneg_left Xlo (by positivity))
+  have uu : 2 * u = 1 / 2 ^ 52 := by norm_num [u]
+  obtain ⟨f1, v1⟩ := mulM_spec m fX fh (by rw [vh]; exact XH.trans (X4.trans big))
+  rw [vh] at v1
+  have e1 := roundAtM_err m (val X * (884279719003555 / 2 ^ 48))
+  rw [← v1, uu] at e1
+  have low : ∀ {z : ℝ}, 1 / 2 ^ 462 ≤ |z| → (2 : ℝ) ^ (-484 : ℤ) ≤ |z| := fun h => by
+    refine le_trans ?_ h
+    rw [show (1 : ℝ) / 2 ^ 462 = 2 ^ (-462 : ℤ) by rw [zpow_neg]; norm_num]
+    exact zpow_le_zpow_right₀ (by norm_num) (by norm_num)
+  have p500 : ∀ {z : ℝ}, z ≤ 2 ^ 500 → z ≤ 2 ^ (500 : ℤ) := fun h => by
+    refine h.trans ?_
+    rw [show (2 : ℝ) ^ 500 = 2 ^ (500 : ℤ) by norm_cast]
+  obtain ⟨-, f2, v2⟩ := peM_spec m true fX fh (.inr (low Xlo)) (p500 Xhi)
+    (.inr (low (by rw [vh, abs_of_pos (by positivity)]; norm_num)))
+    (p500 (by rw [vh, abs_of_pos (by positivity)]; norm_num))
+  rw [vh] at v2
+  change Fin64 (piTinyH m X) at f1
+  change val (piTinyH m X) = _ at v1
+  change |val (piTinyH m X) - val X * (884279719003555 / 2 ^ 48)| ≤ _ at e1
+  change Fin64 (peM m true X (ExecFloat.Binary.ofNatBits wAnPIh) (piTinyH m X)) at f2
+  change val (peM m true X (ExecFloat.Binary.ofNatBits wAnPIh) (piTinyH m X)) =
+    val X * (884279719003555 / 2 ^ 48) - val (piTinyH m X) at v2
+  set th := piTinyH m X with hth
+  set er := peM m true X (ExecFloat.Binary.ofNatBits wAnPIh) th with her
+  have erb : |val er| ≤ 1 / 2 ^ 49 * |val X| := by
+    rw [v2, abs_sub_comm]
+    have h1 := abs_nonneg (val X)
+    linarith only [e1, XH, η0, h1]
+  have pe : |val X * (4967757600021511 / 2 ^ 105) + val er| ≤ 1 / 2 ^ 48 * |val X| := by
+    have := abs_add_le (val X * (4967757600021511 / 2 ^ 105)) (val er)
+    have h1 := abs_nonneg (val X)
+    linarith only [this, XG, erb, h1]
+  obtain ⟨f4, v4⟩ := fmaM_val m fX fg f2 (by
+    rw [vg]
+    refine pe.trans (le_trans ?_ (X4.trans big))
+    rw [mul_comm]; exact mul_le_mul_of_nonneg_left (by norm_num) (abs_nonneg _))
+  rw [vg] at v4
+  have e4 := roundAtM_err m (val X * (4967757600021511 / 2 ^ 105) + val er)
+  rw [← v4, uu] at e4
+  have etl : tauTinyL m X = ExecFloat.Binary.fma X (ExecFloat.Binary.ofNatBits wAnPIl) er m := rfl
+  rw [← etl] at f4 e4
+  set tl := tauTinyL m X with htl
+  have tlb : |val tl| ≤ 1 / 2 ^ 47 * |val X| := by
+    have := abs_sub_abs_le_abs_sub (val tl) (val X * (4967757600021511 / 2 ^ 105) + val er)
+    have h1 := abs_nonneg (val X)
+    linarith only [this, e4, pe, η0, h1]
+  have split := pi_split
+  have sum : |val th + val tl - Real.pi * val X| ≤ 1 / 2 ^ 98 * |val X| := by
+    have id : val th + val tl - Real.pi * val X =
+        (val tl - (val X * (4967757600021511 / 2 ^ 105) + val er)) -
+          val X * (Real.pi - (884279719003555 / 2 ^ 48 + 4967757600021511 / 2 ^ 105)) := by
+      rw [v2]; ring
+    have h3 : |val X * (Real.pi - (884279719003555 / 2 ^ 48 + 4967757600021511 / 2 ^ 105))| ≤
+        |val X| * (1 / 2 ^ 100) := by
+      rw [abs_mul]; exact mul_le_mul_of_nonneg_left split (abs_nonneg _)
+    rw [id]
+    refine (abs_sub _ _).trans ?_
+    have h1 := abs_nonneg (val X)
+    linarith only [h3, e4, pe, XG, η0, h1]
+  have S : (2 : ℝ) ^ (560 : ℤ) = 2 ^ 560 := by norm_cast
+  have S0 : (0 : ℝ) < 2 ^ (560 : ℤ) := two_zpow_pos _
+  have va : |F y * 2 ^ (560 : ℤ)| = |F y| * 2 ^ 560 := by rw [abs_mul, abs_of_pos S0, S]
+  have Xa : |val X| = |val x| * 2 ^ 560 := by
+    rw [vX, abs_mul, abs_of_pos (by positivity : (0 : ℝ) < 2 ^ 560)]
+  have vlo : 2 * |val X| ≤ |F y * 2 ^ (560 : ℤ)| := by
+    rw [va, Xa, ← mul_assoc]
+    exact mul_le_mul_of_nonneg_right Flo (by positivity)
+  have piX : Real.pi * val X = y * 2 ^ (560 : ℤ) := by rw [vX, hy, S]; ring
+  have dv : |Real.pi * val X - F y * 2 ^ (560 : ℤ)| ≤ 1 / 2 ^ 97 * |val X| := by
+    rw [piX, ← sub_mul, abs_mul, abs_of_pos S0, abs_sub_comm, S, Xa]
+    have h1 : |F y - y| ≤ 1 / 2 ^ 97 * |val x| := by
+      refine Fy.trans ?_
+      have h2 : |y| ≤ 4 * |val x| := by
+        rw [ya]; exact mul_le_mul_of_nonneg_right hpi4 (abs_nonneg _)
+      have h3 := abs_nonneg (val x)
+      linarith only [h2, h3]
+    rw [← mul_assoc]
+    exact mul_le_mul_of_nonneg_right h1 (by positivity)
+  have err : |val th + val tl - F y * 2 ^ (560 : ℤ)| ≤ 1 / 2 ^ 96 * |val X| := by
+    have := abs_sub_le (val th + val tl) (Real.pi * val X) (F y * 2 ^ (560 : ℤ))
+    have h1 := abs_nonneg (val X)
+    exact this.trans ((add_le_add sum dv).trans (by
+      rw [← add_mul]; exact mul_le_mul_of_nonneg_right (by norm_num) h1))
+  have F1022 : 2 ^ (-1022 : ℤ) ≤ |F y| := by
+    have h1 := abs_nonneg (val x)
+    linarith only [hlo, Flo, h1]
+  have F1' : |F y| ≤ 1 := by linarith only [Fhi, y55]
+  refine ⟨⟨f1, f4, hE, hv, he1, by positivity, ?_, ?_, ?_, ?_, ?_⟩, F1022, F1'⟩
+  · have : (1 : ℝ) / 2 ^ 90 + 36 / 2 ^ 69 ≤ 998 / 1000 * (1 / 2 ^ 63) := by norm_num
+    exact this.trans (mul_le_mul_of_nonneg_left he (by norm_num))
+  · refine err.trans (le_trans ?_ (mul_le_mul_of_nonneg_left vlo (by positivity)))
+    rw [← mul_assoc]
+    exact mul_le_mul_of_nonneg_right (by norm_num) (abs_nonneg _)
+  · refine tlb.trans (le_trans ?_ (mul_le_mul_of_nonneg_left vlo (by positivity)))
+    rw [← mul_assoc]
+    exact mul_le_mul_of_nonneg_right (by norm_num) (abs_nonneg _)
+  · rw [va]
+    have h1 := mul_le_mul_of_nonneg_right F1022 (by positivity : (0 : ℝ) ≤ 2 ^ 560)
+    refine le_trans ?_ h1
+    rw [show (-900 : ℤ) = -((900 : ℕ) : ℤ) by norm_num,
+      show (-1022 : ℤ) = -((1022 : ℕ) : ℤ) by norm_num, zpow_neg, zpow_neg, zpow_natCast,
+      zpow_natCast, show (1022 : ℕ) = 462 + 560 by norm_num, pow_add, mul_inv, mul_assoc,
+      inv_mul_cancel₀ (by positivity), mul_one]
+    exact inv_anti₀ (by positivity) (pow_le_pow_right₀ (by norm_num) (by norm_num))
+  · rw [va]
+    refine (mul_le_mul_of_nonneg_right F1' (by positivity)).trans ?_
+    rw [one_mul, show (2 : ℝ) ^ 560 = 2 ^ (560 : ℤ) by norm_cast]
+    exact zpow_le_zpow_right₀ (by norm_num) (by norm_num)
+
+/-- **The tiny arguments**, rounded in the mode or NaN. -/
+theorem tau_tinyR {m : Mode} {w : ℕ} {e : ℝ}
+    (hE : Fin64 (ExecFloat.Binary.ofNatBits w : Binary64))
+    (hv : val (ExecFloat.Binary.ofNatBits w : Binary64) = e) (he1 : e ≤ 1 / 2 ^ 54)
+    (he : 1 / 2 ^ 63 ≤ e) {F : ℝ → ℝ} (hneg : ∀ y, F (-y) = -F y)
+    (hF : ∀ y : ℝ, 0 < y → y ≤ 1 / 2 ^ 55 → |F y - y| ≤ y * y ^ 2) {x : Binary64} (hx : Fin64 x)
+    (hlo : 2 ^ (-1022 : ℤ) ≤ |val x|) (hhi : |val x| < 1 / 2 ^ 60) :
+    tauTinyR m w x = ExecFloat.Binary.ofNatBits (0x7ff8000000000000#64).toNat ∨
+      IsRound m (F (Real.pi * val x)) (tauTinyR m w x) := by
+  obtain ⟨H, F1022, F1⟩ := tau_tinyDD m w hE hv he1 he hneg hF hx hlo hhi
+  have c := of_decodes (w := wPiNfDown) (q := (2 ^ 560)⁻¹) (by decide +kernel)
+  push_cast at c
+  unfold tauTinyR
+  rcases zivDDN_spec m H with h | h <;> [left; right]
+  · rw [h]
+    cases m <;> decide +kernel
+  set r := zivDDN m (ExecFloat.Binary.ofNatBits w) (piTinyH m (piUp m x)) (tauTinyL m (piUp m x))
+  set v := F (Real.pi * val x) with hvd
+  have S0 : (0 : ℝ) < 2 ^ (560 : ℤ) := two_zpow_pos _
+  have m1022 : ∀ {z : ℝ}, 2 ^ (-1022 : ℤ) ≤ |z| → (2 : ℝ) ^ (-1022 : ℤ) ≤ |z| := fun h =>
+    (zpow_le_zpow_right₀ (by norm_num) (by norm_num)).trans h
+  have lift : |v| ≤ |v * 2 ^ (560 : ℤ)| := by
+    rw [abs_mul, abs_of_pos S0]
+    exact le_mul_of_one_le_right (abs_nonneg _) (one_le_zpow₀ (by norm_num) (by norm_num))
+  have sc : Model.roundAt fmt v m = Model.roundAt fmt (v * 2 ^ (560 : ℤ)) m * 2 ^ (-560 : ℤ) := by
+    rw [roundAtM_mul_two_zpow m 560 (m1022 F1022) (m1022 (F1022.trans lift)), mul_assoc,
+      ← zpow_add₀ (by norm_num), show (560 : ℤ) + -560 = 0 by norm_num, zpow_zero, mul_one]
+  have g1 : OnGrid (1 : ℝ) := by simpa using onGrid_of_int 1 0 (by norm_num) (by norm_num)
+  have gm1 : OnGrid (-1 : ℝ) := onGrid_neg g1
+  have vb : |Model.roundAt fmt v m| ≤ 1 :=
+    abs_le.2 (roundAtM_between m gm1 g1 (abs_le.1 F1).1 (abs_le.1 F1).2)
+  have e2 : Model.roundAt fmt (v * 2 ^ (560 : ℤ)) m = Model.roundAt fmt v m * 2 ^ (560 : ℤ) :=
+    roundAtM_mul_two_zpow m 560 (m1022 F1022) (m1022 (F1022.trans lift))
+  have big : |Model.roundAt fmt (v * 2 ^ (560 : ℤ)) m| ≤ maxR := by
+    rw [e2, abs_mul, abs_of_pos S0]
+    refine (mul_le_mul_of_nonneg_right vb S0.le).trans ?_
+    rw [one_mul, maxR, posMax_eq]
+    have h1 : (2 : ℝ) ^ (560 : ℤ) ≤ 2 ^ (971 : ℤ) :=
+      zpow_le_zpow_right₀ (by norm_num) (by norm_num)
+    have h2 := two_zpow_pos (971 : ℤ)
+    linarith only [h1, h2]
+  unfold IsRound at h
+  rw [ite_eq_left big] at h
+  obtain ⟨fr, vr, -⟩ := h
+  have pv : val r * val (ExecFloat.Binary.ofNatBits wPiNfDown : Binary64) =
+      Model.roundAt fmt v m := by
+    rw [vr, c.2, sc, show (2 : ℝ) ^ (-560 : ℤ) = (2 ^ 560)⁻¹ by rw [zpow_neg]; norm_cast]
+  have le1 : (1 : ℝ) ≤ 2 ^ (1023 : ℤ) := one_le_zpow₀ (by norm_num) (by norm_num)
+  obtain ⟨fo, vo⟩ := mulM_spec m fr c.1 (by rw [pv]; exact vb.trans le1)
+  rw [pv] at vo
+  have low : (2 : ℝ) ^ (-1022 : ℤ) ≤ |Model.roundAt fmt v m| := by
+    have g1022 : OnGrid ((2 : ℝ) ^ (-1022 : ℤ)) := by
+      simpa using onGrid_of_int 1 (-1022) (by norm_num) (by norm_num)
+    rcases le_total 0 v with hv0 | hv0
+    · rw [abs_of_nonneg hv0] at F1022 F1
+      exact le_trans (roundAtM_between m g1022 g1 F1022 F1).1 (le_abs_self _)
+    · rw [abs_of_nonpos hv0] at F1022 F1
+      have := (roundAtM_between m gm1 (onGrid_neg g1022) (z := v) (by linarith only [F1])
+        (by linarith only [F1022])).2
+      exact le_trans (le_neg.1 this) (neg_le_abs _)
+  -- the value is on the grid: it is a large enough binary64 scaled down
+  have again : Model.roundAt fmt (Model.roundAt fmt v m) m = Model.roundAt fmt v m := by
+    refine roundAtM_of_onGrid m ?_
+    have vr' : val r = Model.roundAt fmt v m * 2 ^ (560 : ℤ) := by rw [vr, e2]
+    obtain ⟨M, k, hM, hMb, -⟩ := onGrid_val fr
+    have rv : Model.roundAt fmt v m = M * 2 ^ (k - 560) := by
+      rw [zpow_sub₀ (by norm_num), ← mul_div_assoc, ← hM, vr', mul_div_cancel_right₀ _ S0.ne']
+    refine ⟨M, k - 560, rv, hMb, ?_⟩
+    have hb : (2 : ℝ) ^ (-1022 : ℤ) < 2 ^ (53 + (k - 560)) := by
+      refine low.trans_lt ?_
+      rw [rv, abs_mul, abs_of_pos (two_zpow_pos _), zpow_add₀ (by norm_num : (2 : ℝ) ≠ 0)]
+      refine mul_lt_mul_of_pos_right ?_ (two_zpow_pos _)
+      exact_mod_cast hMb
+    have := (zpow_lt_zpow_iff_right₀ (by norm_num : (1 : ℝ) < 2)).1 hb
+    omega
+  rw [again] at vo
+  unfold IsRound
+  rw [ite_eq_left (vb.trans pnf_one_le_maxR)]
+  refine ⟨fo, vo, fun h0 => absurd h0 ?_⟩
+  intro h0
+  rw [h0, abs_zero] at low
+  exact absurd low (not_le.2 (two_zpow_pos _))
+
+end Mathri.Pi
