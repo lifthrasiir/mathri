@@ -7,7 +7,7 @@ The `cr` fast paths of the binary64 `log`, `log2` and `log10` in the caller's mo
 module
 
 public import Mathri.Log.F64.AnyMode.CrKer
-public import Mathri.Log.F64.CR.FastLn
+public import Mathri.Log.F64.CR.FastKer
 import Mathri.Log.F64.CR.FastSpec
 public import Mathri.F64.Directed
 import Mathri.Log2.F64.P1.Spec
@@ -27,7 +27,7 @@ open Mathri.IR Mathri.F64 Mathri.Log2 FloatLib.Floats FloatLib.Floats.Formats.Bi
 set_option exponentiation.threshold 2000
 
 /-- The front in the mode `m` against the round-to-nearest one. -/
-private theorem lcr_vals (m : Mode) {P : LFWords} {L : ℝ} {x : Binary64} {k : ℤ} {r : ℝ}
+theorem lcr_vals (m : Mode) {P : LFWords} {L : ℝ} {x : Binary64} {k : ℤ} {r : ℝ}
     (h : LFRed P L x k r) :
     Fin64 (lcrV m P x) ∧ val (lcrV m P x) = val (lfV P x) ∧
       Fin64 (lcrS m P x) ∧ val (lcrS m P x) = val (lfS P x) ∧
@@ -373,6 +373,72 @@ theorem lcrLg_front (m : Mode) {P : LFWords} {L : ℝ} (hP : LFAll P L) {x : Bin
   have a4 := abs_add_le (val a - (val tl + val mm)) (val mm - (val v * c0l + val lo))
   have hlo0 := abs_nonneg (val lo)
   linarith only [a1, a2, a3, a4, ea.1, em.1, d3, hlo, d5, hlom, m1, m2, m0, hlo0, v00]
+
+/-- `v²` against `|s + t|`, closer than `LCRFront.hvM`. -/
+theorem lcrFront_hvM (m : Mode) {e : Bool} {P : LFWords} {L : ℝ} (hP : LFAll P L)
+    (he : e = true → L = 1) {x : Binary64} (hx : Fin64 x) (hn : 2 ^ (-1022 : ℤ) ≤ val x)
+    (h1 : val x ≠ 1) (hM0 : 1 / 2 ^ 60 ≤ |val (lcrS m P x) + val (lcrT m e P (lcrV m P x))|) :
+    val (lcrV m P x) * val (lcrV m P x) ≤
+      |val (lcrS m P x) + val (lcrT m e P (lcrV m P x))| * L / 44 := by
+  have F := lfFront hP he hx hn h1
+  obtain ⟨⟨_, _, _, _, c0h, c0l, hI⟩, -⟩ := hP
+  obtain ⟨k, r, h⟩ := lfRed_spec hI hx hn
+  obtain ⟨fv, vv, fs, vs, -, -⟩ := lcr_vals m h
+  obtain ⟨hL1, hL2, -, -, -, -, -, -, -, hc0, hc1⟩ := lfBase_spec hI.base hI.hL
+  have hvM := F.hvM
+  have hv := F.hv
+  rw [← vs, ← vv] at hvM
+  rw [← vv] at hv
+  have v0 := abs_nonneg (val (lcrV m P x))
+  -- the two roundings of `t`
+  have ht : |val (lfT e P x) - val (lcrT m e P (lcrV m P x))| ≤
+      |val (lcrV m P x)| / 2 ^ 50 + 1 / 2 ^ 198 := by
+    cases e
+    · have hd := hI.dec
+      simp only [Bool.and_eq_true] at hd
+      obtain ⟨⟨-, d3⟩, -⟩ := hd
+      obtain ⟨fc, vc⟩ := of_decodes d3
+      have b1 : |val (lcrV m P x) * (c0h : ℝ)| ≤ |val (lcrV m P x)| * (3 / 2) := by
+        rw [abs_mul, abs_of_nonneg (by linarith only [hc0] : (0 : ℝ) ≤ c0h)]
+        exact mul_le_mul_of_nonneg_left hc1 v0
+      have b2 : |val (lcrV m P x) * (c0h : ℝ)| ≤ 2 ^ 13 :=
+        b1.trans (by linarith only [hv])
+      obtain ⟨-, r1⟩ := lcr_mul m fv fc (by rw [vc]; exact b2)
+      have e2 : val (lfV P x * d64 P.c0h) = Model.roundAt fmt (val (lfV P x) * val (d64 P.c0h)) :=
+        mul_val (mul_fin h.fv fc (by
+          rw [← vv, vc]
+          exact b2.trans (by
+            rw [show (2 : ℝ) ^ 13 = 2 ^ (13 : ℤ) by norm_cast]
+            exact zpow_le_zpow_right₀ (by norm_num) (by norm_num))))
+      have r2 := lcr_rnd .nearest (val (lfV P x) * val (d64 P.c0h))
+      rw [← vv, vc] at r2 e2
+      rw [vc] at r1
+      simp only [lfT, lcrT, Bool.false_eq_true, ↓reduceIte]
+      rw [e2]
+      have a := abs_sub_le (Model.roundAt fmt (val (lcrV m P x) * (c0h : ℝ)))
+        (val (lcrV m P x) * (c0h : ℝ)) (val (ExecFloat.Binary.mul (lcrV m P x) (d64 P.c0h) m))
+      rw [abs_sub_comm (val (lcrV m P x) * (c0h : ℝ))] at a
+      have r1' := (RndM.abs_le r1 b1).1
+      have r2' := (RndM.abs_le r2 b1).1
+      linarith only [a, r1', r2', v0]
+    · simp only [lfT, lcrT, ↓reduceIte]
+      rw [vv, sub_self, abs_zero]; positivity
+  have hs := abs_sub_abs_le_abs_sub (val (lcrS m P x) + val (lfT e P x))
+    (val (lcrS m P x) + val (lcrT m e P (lcrV m P x)))
+  rw [add_sub_add_left_eq_sub] at hs
+  have hsq : |val (lcrV m P x)| / 2 ^ 40 ≤ val (lcrV m P x) * val (lcrV m P x) + 1 / 2 ^ 80 := by
+    have := mul_self_nonneg (|val (lcrV m P x)| - 1 / 2 ^ 40)
+    rw [← abs_mul_abs_self (val (lcrV m P x))]
+    linarith only [this, v0]
+  generalize |val (lcrS m P x) + val (lcrT m e P (lcrV m P x))| = M at *
+  generalize |val (lcrS m P x) + val (lfT e P x)| = M' at *
+  have hM' : M' ≤ M + (val (lcrV m P x) * val (lcrV m P x) + 1 / 2 ^ 80) / 2 ^ 10 + 1 / 2 ^ 198 := by
+    linarith only [hs, ht, hsq]
+  have hL0 : 0 ≤ L := by linarith only [hL1]
+  have a1 := mul_le_mul_of_nonneg_right hM' hL0
+  have a2 := mul_le_mul_of_nonneg_left hL2 (mul_self_nonneg (val (lcrV m P x)))
+  have a3 := mul_le_mul_of_nonneg_right hM0 hL0
+  linarith only [hvM, a1, a2, a3, hL1, hL2, mul_self_nonneg (val (lcrV m P x))]
 
 /-! ## The whole program -/
 

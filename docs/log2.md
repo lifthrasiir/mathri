@@ -204,7 +204,7 @@ With FMA, `mathri_log2_cr` first runs [the fast path](log.md#the-fast-path-of-cr
 
 Without FMA, `log2` runs the programs of the caller's mode of [`log`](log.md#directed-rounding-modes) in base 2: faithful `pN`, a first test for `cr`, and `_in`.
 
-`mathri_log2_p0` (with FMA) runs, in round-down, round-up and round-toward-zero, a program of its own in the caller's mode on every input, with no change of mode (`Mathri.AltMode64`, `Mathri.Registry.altModes64`, `MATHRI_RM_ALT64` with the bound `0xffffffffffffffff`); round-to-nearest keeps `p0`'s program. That program ([`Mathri/Log2/F64/AnyMode/`](../Mathri/Log2/F64/AnyMode/), theorem `Mathri.Log2.F64.AnyMode.Inst.p0`) is `p0`'s, shell and tables included, with every operation rounding in the caller's mode and the final `h + l` replaced by a correction (`Mathri.F64.fixDD`):
+With FMA, every `pN` of `log2` runs [the program of the caller's mode of `log`](log.md#directed-rounding-modes) in base 2, where `s = kk + Lh[j]` and `lo = Ll[j]` take no product ([`CR/Base2.lean`](../Mathri/Log/F64/CR/Base2.lean)). A subnormal `x` goes to the program that `mathri_log2_p0` ran before on every input ([`Mathri/Log2/F64/AnyMode/`](../Mathri/Log2/F64/AnyMode/), `Mathri.Log2.l2mFn_spec`), now a cold function. It is `p0`'s slow path, shell and tables included, with every operation rounding in the caller's mode and the final `h + l` replaced by a correction (`Mathri.F64.fixDD`):
 
     y = h + l;  e = (h - y) + l;  result y + (e + e)
 

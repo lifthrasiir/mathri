@@ -143,10 +143,15 @@ structure LCRFront (L : ℝ) (v s t a : Binary64) (Y : ℝ) : Prop where
     |val s + val t| / 2 ^ 70 + |val s + val t| / 2 ^ 75
 
 set_option maxRecDepth 8000 in
-/-- **The kernel and the test**: NaN or `Y` rounded in the mode. -/
-theorem lcrEnd_spec (m : Mode) {P : LFWords} {L : ℝ} {B φ cE p0 p1 p2 p3 p4 p5 : ℚ}
+/-- **The kernel** `h + l` itself, its errors, and what the two endings make of it. -/
+theorem lcrKer_spec (m : Mode) {P : LFWords} {L : ℝ} {B φ cE p0 p1 p2 p3 p4 p5 : ℚ}
     (hP : LFPoly P (lfG L) 0 B φ cE p0 p1 p2 p3 p4 p5) {cE2 : Nat}
     {v s t a : Binary64} {Y : ℝ} (F : LCRFront L v s t a Y) :
+    (Fin64 (lcrH m s t) ∧ Fin64 (lcrL m P v s t a) ∧ |val (lcrH m s t)| ≤ 1102 ∧
+      |val (lcrH m s t) - (val s + val t)| ≤ |val s + val t| / 2 ^ 52 + 1 / 2 ^ 199 ∧
+      |val (lcrH m s t) + val (lcrL m P v s t a) - Y| ≤ (83 / 10 * B + φ) / 2 ^ 53 * (val v * val v) +
+        (1 / 2 ^ 70 + 1 / 2 ^ 72) * |val s + val t| ∧
+      |val (lcrL m P v s t a)| ≤ 103 / 100 * B * (val v * val v) + |val s + val t| / 2 ^ 20) ∧
     (decodes cE2 (2 * cE / 2 ^ 53) = true →
       lcrEnd m P cE2 v s t a = altNaN64 ∨ IsRound m Y (lcrEnd m P cE2 v s t a)) ∧
       (m = .down ∨ m = .up ∨ m = .towardZero → 83 / 10 * (B : ℝ) + φ ≤ 10 →
@@ -276,6 +281,7 @@ theorem lcrEnd_spec (m : Mode) {P : LFWords} {L : ℝ} {B φ cE p0 p1 p2 p3 p4 p
     hB1 hW0 rfl hM0 rv2 hqQ
     hq hG
     rh re1 ha hY rl0 rl
+  refine ⟨⟨fh, fl, hH, (rh.abs_le le_rfl).1, c1, c2⟩, ?_⟩
   -- the width
   obtain ⟨fab, vab⟩ := lfAbs_spec fh
   have hab : |val (lfAbs h)| ≤ 1102 := by rw [vab, abs_abs]; exact hH
@@ -378,5 +384,16 @@ theorem lcrEnd_spec (m : Mode) {P : LFWords} {L : ℝ} {B φ cE p0 p1 p2 p3 p4 p
   · linarith only [hYlo', hM0]
   · refine hδf.trans ?_
     linarith only [hYlo', hM0']
+
+/-- **The kernel and the test**: NaN or `Y` rounded in the mode. -/
+theorem lcrEnd_spec (m : Mode) {P : LFWords} {L : ℝ} {B φ cE p0 p1 p2 p3 p4 p5 : ℚ}
+    (hP : LFPoly P (lfG L) 0 B φ cE p0 p1 p2 p3 p4 p5) {cE2 : Nat}
+    {v s t a : Binary64} {Y : ℝ} (F : LCRFront L v s t a Y) :
+    (decodes cE2 (2 * cE / 2 ^ 53) = true →
+      lcrEnd m P cE2 v s t a = altNaN64 ∨ IsRound m Y (lcrEnd m P cE2 v s t a)) ∧
+      (m = .down ∨ m = .up ∨ m = .towardZero → 83 / 10 * (B : ℝ) + φ ≤ 10 →
+        Fin64 (fixDD m (lcrH m s t) (lcrL m P v s t a)) ∧
+          |val (fixDD m (lcrH m s t) (lcrL m P v s t a)) - Y| ≤ ulp Y) :=
+  (lcrKer_spec m hP F).2
 
 end Mathri.Log
