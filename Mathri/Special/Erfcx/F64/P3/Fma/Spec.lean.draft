@@ -1,0 +1,195 @@
+/-
+`erfcx_p3` with FMA keeps its promise in every rounding mode (`Mathri.Special.Erfcx.F64.P3.Fma.specF`).
+-/
+module
+
+public import Mathri.Special.Erfcx.Spec
+public import Mathri.Special.Erfcx.F64.P3.Fma.Fn
+import Mathri.Special.Erfcx.F64.P3.Fma.Kernel
+import Mathri.Special.Erfcx.F64.P3.NoFma.Spec
+import all Mathri.Special.Erfcx.F64.P3.NoFma.Spec
+import Mathri.Special.Erfcx.F64.P3.NoFma.Far
+import Mathri.Special.Erfcx.F64.P3.NoFma.Huge
+import Mathri.Special.Erfcx.F64.Range
+import Mathri.Special.Ndtr.F64.ExpDD
+import Mathri.Erf.F64.Kernel
+import Mathri.F64.Mode
+import Mathri.F64.Word
+import Mathri.F64.Bits
+import Mathri.F64.Sign
+import Mathri.F64.EFT
+
+@[expose] public section
+
+namespace Mathri.Special.Erfcx.F64.P3.Fma
+
+open Mathri.IR Mathri.F64 Mathri.Special.Erfcx Mathri.Special.F64 Mathri.Special.Erfcx.F64.P3.NoFma FloatLib.Floats
+  FloatLib.Numerics FloatLib.Floats.Formats.BinaryInterchange
+
+set_option exponentiation.threshold 2000
+
+/-- **Every finite input.** -/
+theorem finF_spec (m : Mode) {x : Binary64} (fx : Fin64 x) :
+    (erfcx (val x) < 2 ^ 1024 → Fin64 (ecFM m x) ∧
+      |val (ecFM m x) - erfcx (val x)| ≤ 2 ^ (3 : ℤ) * ulp (erfcx (val x))) ∧
+    (2 ^ 1024 ≤ erfcx (val x) → ecFM m x = inf64) := by
+  have hlt := sp64_fin_lt fx
+  have hw := toNatBits_lt64 x
+  have hsg := val_word_sign x fx
+  have mag : ∀ (c : ℕ), 2 ^ 52 ≤ c → ∀ v : ℝ, wordAbs c = v →
+      ExecFloat.Binary.toNatBits x % 2 ^ 63 < c → |val x| < v := fun c hc v hv hlt =>
+    hv ▸ (word_cmp fx hc).1 hlt
+  have mag' : ∀ (c : ℕ), 2 ^ 52 ≤ c → ∀ v : ℝ, wordAbs c = v →
+      c ≤ ExecFloat.Binary.toNatBits x % 2 ^ 63 → v ≤ |val x| := fun c hc v hv hle => by
+    rcases hle.lt_or_eq with k | k
+    · exact (hv ▸ (word_cmp fx hc).2.2 k).le
+    · exact (hv ▸ (word_cmp fx hc).2.1 k.symm).ge
+  have hux : (bits64 x).toNat = ExecFloat.Binary.toNatBits x := sp64_bits x
+  have hax : (bits64 x &&& 0x7fffffffffffffff#64).toNat =
+    ExecFloat.Binary.toNatBits x % 2 ^ 63 := Mathri.Special.Ndtr.ax_toNat x
+  have c1 : NoFma.w54.toNat = 0x3c90000000000000 := rfl
+  have c2 : NoFma.w30.toNat = 0x3e10000000000000 := rfl
+  have c3 : NoFma.w716.toNat = 0x3fdc000000000000 := rfl
+  have c4 : (0x8000000000000000#64).toNat = 2 ^ 63 := rfl
+  have c6 : NoFma.w26.toNat = 0x403a000000000000 := rfl
+  have c7 : NoFma.w230x.toNat = 0x41d0000000000000 := rfl
+  have c8 : NoFma.wOverx.toNat = 0x403aa0f4d2e063cf := rfl
+  have hax' : bits64 x &&& 0x7fffffffffffffff#64 =
+      BitVec.ofNat 64 (ExecFloat.Binary.toNatBits x % 2 ^ 63) := by
+    apply BitVec.eq_of_toNat_eq
+    rw [hax, BitVec.toNat_ofNat]; omega
+  obtain ⟨fa, va, -⟩ := Mathri.Special.Ndtr.mag_spec fx
+  -- a value within 8 ulp settles both parts, when the result is in range
+  have fin : ∀ {y : Binary64}, Fin64 y ∧ |val y - erfcx (val x)| ≤ 2 ^ (3 : ℤ) * ulp (erfcx (val x)) →
+      erfcx (val x) < 2 ^ 1024 →
+      (erfcx (val x) < 2 ^ 1024 → Fin64 y ∧
+        |val y - erfcx (val x)| ≤ 2 ^ (3 : ℤ) * ulp (erfcx (val x))) ∧
+      (2 ^ 1024 ≤ erfcx (val x) → y = inf64) :=
+    fun h hl => ⟨fun _ => h, fun hg => absurd hl (not_lt.2 hg)⟩
+  have rel : ∀ {y : Binary64}, Fin64 y ∧
+        |val y - erfcx (val x)| ≤ 79 / 10 / 2 ^ 53 * erfcx (val x) →
+      Fin64 y ∧ |val y - erfcx (val x)| ≤ 2 ^ (3 : ℤ) * ulp (erfcx (val x)) :=
+    fun h => ⟨h.1, finish (erfcx_pos _) h.2⟩
+  have small : -26 < val x → erfcx (val x) < 2 ^ 1024 := by
+    intro h
+    rcases le_total 0 (val x) with h0 | h0
+    · exact (erfcx_le_one h0).trans_lt (by norm_num)
+    have hsq : val x ^ 2 ≤ 676 := by
+      have := pow_le_pow_left₀ (neg_nonneg.2 h0) (show -val x ≤ 26 by linarith only [h]) 2
+      rw [neg_sq] at this; norm_num at this ⊢; linarith only [this]
+    have h1 : erfc (val x) ≤ 2 := by
+      have := erfc_pos (-val x)
+      unfold erfc at this ⊢; rw [erf_neg] at this; linarith only [this]
+    have h2 := exp_big (s := val x ^ 2) (by linarith only [hsq])
+    have h3 := mul_le_mul h2 h1 (erfc_pos _).le (by positivity)
+    refine lt_of_le_of_lt h3 ?_
+    norm_num
+  unfold ecFM
+  dsimp only
+  rw [hax, ite_eq_left (by omega : ExecFloat.Binary.toNatBits x % 2 ^ 63 < 0x7ff0000000000000)]
+  unfold bodyFM
+  dsimp only
+  rw [hax, hux, c1, c2, c3, c4, c6, c7, c8, hax']
+  by_cases k1 : ExecFloat.Binary.toNatBits x % 2 ^ 63 < 0x3c90000000000000
+  · rw [ite_eq_left k1]
+    have hb := mag 0x3c90000000000000 (by norm_num) (1 / 2 ^ 54) (by unfold wordAbs; norm_num) k1
+    have e1 : (1 : ℝ) / 2 ^ 54 < 26 := by norm_num
+    exact fin (rel (one_spec' hb.le)) (small (by linarith only [(abs_lt.1 hb).1, e1]))
+  rw [ite_eq_right k1]
+  by_cases k3 : ExecFloat.Binary.toNatBits x % 2 ^ 63 < 0x3fdc000000000000
+  · rw [ite_eq_left k3]
+    have hb := mag 0x3fdc000000000000 (by norm_num) (7 / 16) (by unfold wordAbs; norm_num) k3
+    have hV := small (by linarith only [(abs_lt.1 hb).1])
+    by_cases k2 : ExecFloat.Binary.toNatBits x % 2 ^ 63 < 0x3e10000000000000
+    · rw [ite_eq_left k2]
+      have hb' := mag 0x3e10000000000000 (by norm_num) (1 / 2 ^ 30) (by unfold wordAbs; norm_num) k2
+      exact fin (rel (tiny_spec m fx hb'.le)) hV
+    rw [ite_eq_right k2]
+    exact fin (rel (smallF_spec m fx (by unfold Mathri.Erf.wTiny64; omega)
+      (by unfold Mathri.Erf.wBig64; omega) hb)) hV
+  rw [ite_eq_right k3]
+  have hl : 7 / 16 ≤ |val x| := mag' 0x3fdc000000000000 (by norm_num) (7 / 16)
+    (by unfold wordAbs; norm_num) (by omega)
+  by_cases k5 : ExecFloat.Binary.toNatBits x % 2 ^ 63 < 0x403a000000000000
+  · rw [ite_eq_left k5]
+    have h26 := mag 0x403a000000000000 (by norm_num) 26 (by unfold wordAbs; norm_num) k5
+    have hV := small (by linarith only [(abs_lt.1 h26).1])
+    by_cases k4 : ExecFloat.Binary.toNatBits x < 2 ^ 63
+    · rw [ite_eq_left k4]
+      exact fin (rel (cellF_spec m fx (hsg.1 k4) rfl (by omega) (by omega))) hV
+    · rw [ite_eq_right k4]
+      have hneg : val x ≤ 0 := hsg.2.1 (by omega)
+      rw [abs_of_nonpos hneg] at hl h26
+      exact fin (rel (negF_spec m fx hl h26.le rfl (by omega) (by omega))) hV
+  rw [ite_eq_right k5]
+  by_cases k4 : ExecFloat.Binary.toNatBits x < 2 ^ 63
+  · rw [ite_eq_left k4]
+    have h0 : 0 ≤ val x := hsg.1 k4
+    rw [abs_of_nonneg h0] at mag mag'
+    have hV := small (by linarith only [h0])
+    have h26 : 26 ≤ val x := mag' 0x403a000000000000 (by norm_num) 26
+      (by unfold wordAbs; norm_num) (by omega)
+    by_cases k6 : ExecFloat.Binary.toNatBits x % 2 ^ 63 < 0x41d0000000000000
+    · rw [ite_eq_left k6]
+      have h30 := mag 0x41d0000000000000 (by norm_num) (2 ^ 30) (by unfold wordAbs; norm_num) k6
+      exact fin (rel (asym_spec m fx h26 h30.le)) hV
+    · rw [ite_eq_right k6]
+      have h30 := mag' 0x41d0000000000000 (by norm_num) (2 ^ 30) (by unfold wordAbs; norm_num)
+        (by omega)
+      exact fin (far_spec m fx h30) hV
+  rw [ite_eq_right k4]
+  have hneg : val x ≤ 0 := hsg.2.1 (by omega)
+  rw [abs_of_nonpos hneg] at mag mag' hl
+  have ha : val (f64w (ExecFloat.Binary.toNatBits x % 2 ^ 63)) = -val x := by
+    rw [va, abs_of_nonpos hneg]
+  by_cases k7 : ExecFloat.Binary.toNatBits x % 2 ^ 63 < 0x403aa0f4d2e063cf
+  swap
+  · rw [ite_eq_right k7]
+    have h9 := mag' 0x403aa0f4d2e063cf (by norm_num) (7495322764862415 / 2 ^ 48)
+      (by unfold wordAbs; norm_num) (by omega)
+    have := erfcx_over64 (x := val x) (by linarith only [h9])
+    exact ⟨fun h => absurd this (not_le.2 h), fun _ => rfl⟩
+  rw [ite_eq_left k7]
+  have h26 := mag' 0x403a000000000000 (by norm_num) 26 (by unfold wordAbs; norm_num) (by omega)
+  have hb := word_le_pred fx (c := 0x403aa0f4d2e063cf) (by norm_num) k7
+  rw [show wordAbs (0x403aa0f4d2e063cf - 1) = 7495322764862414 / 2 ^ 48 by
+      unfold wordAbs; norm_num, abs_of_nonpos hneg] at hb
+  refine fin (rel (huge_spec m fa ha (by rw [ha]; exact h26) (by rw [ha]; exact hb))) ?_
+  have h6 := erfcx_under64 (x := val x) (by linarith only [hb]) (by linarith only [hneg])
+  rw [posMax_eq, show (2 : ℝ) ^ (971 : ℤ) = 2 ^ 971 by norm_cast] at h6
+  have h7 : (9007199254740991 * 2 ^ 971 : ℝ) < 2 ^ 1024 := by norm_num
+  have h8 := mul_pos (by positivity : (0 : ℝ) < 1 / 2 ^ 47) (erfcx_pos (val x))
+  linarith only [h6, h7, h8]
+
+/-- **The ends.** -/
+private theorem ends (m : Mode) : ErfcxEnds64 (ecFM m) := by
+  refine ⟨fun x hx => ?_, ?_, ?_, fun x hx h0 => ?_⟩
+  · have h := sp64_nan_word hx
+    unfold ecFM
+    dsimp only
+    rw [word64_abs_toNat,
+      ite_eq_right (by omega : ¬ ExecFloat.Binary.toNatBits x % 2 ^ 63 < 0x7ff0000000000000),
+      ite_eq_right (by omega : ¬ ExecFloat.Binary.toNatBits x % 2 ^ 63 = 0x7ff0000000000000)]
+    decide
+  · unfold ecFM inf64
+    dsimp only
+    rw [word64_abs_toNat, sp64_bits, sp64_inf_val]
+    rfl
+  · unfold ecFM ninf64
+    dsimp only
+    rw [word64_abs_toNat, sp64_bits, sp64_ninf_val]
+    rfl
+  · have hz := sp64_zero hx h0
+    unfold ecFM bodyFM
+    dsimp only
+    rw [word64_abs_toNat, hz, ite_eq_left (by norm_num),
+      ite_eq_left (show 0 < NoFma.w54.toNat by decide)]
+    rfl
+
+/-- **The program keeps its promise in every rounding mode.** -/
+theorem specF (name : String) (m : Mode) : ErfcxSpec64 ((⟨name, ecFIR⟩ : Fn1D).runM m) 3 := by
+  have e : (⟨name, ecFIR⟩ : Fn1D).runM m = ecFM m := funext fun x => fn_runM name m x
+  rw [e]
+  exact ⟨fun x hx => (finF_spec m hx).1, fun x hx => (finF_spec m hx).2, ends m⟩
+
+end Mathri.Special.Erfcx.F64.P3.Fma

@@ -1,0 +1,55 @@
+/-
+`mathri_erfcx_p3` with FMA (docs/erfcx.md): within 8 ulp in every rounding mode, with no axiom. `alt`: outside
+round-to-nearest the same program, without a change of mode.
+-/
+module
+
+public import Mathri.Special.Erfcx.F64.P3.Fma.Spec
+public import Mathri.Special.Erfcx.F64.Nonneg
+public import Mathri.Special.Erfcx.Promise
+public import Mathri.Promise.Alt64
+import Mathri.Special.Erfcx.F64.P3.NoFma.Spec
+import Mathri.F64.Word
+
+@[expose] public section
+
+namespace Mathri.Special.Erfcx.F64.P3.Fma.Gen
+
+open Mathri.IR Mathri.F64 Mathri.Special.Erfcx FloatLib.Floats
+
+/-- `mathri_erfcx_p3` with FMA. -/
+def p3 : CertifiedErfcx where
+  fn := ⟨"mathri_erfcx_p3", ecFIR⟩
+  p := 3
+  theorem_ := "Mathri.Special.Erfcx.F64.P3.Fma.Gen.p3"
+  sound := by
+    have h := specF "mathri_erfcx_p3" .nearest
+    have e : (⟨"mathri_erfcx_p3", ecFIR⟩ : Fn1D).runM .nearest = (⟨"mathri_erfcx_p3", ecFIR⟩ : Fn1D).run :=
+      funext fun x => Fn1D.runM_nearest _ x
+    rwa [e] at h
+
+/-- The entry for `Mathri.Registry.altModes64`. -/
+def alt : AltMode64 where
+  F := Erfcx.erfcx64
+  onRun g := fun | .cr => False | .p n => ErfcxSpec64 g n
+  promise_iff _ a := by cases a <;> exact Iff.rfl
+  impl := Erfcx.ofErfcx p3
+  alt := ⟨"mathri_erfcx_p3_any", ecFIR⟩
+  bound := wEvery64
+  anyMode m _ := by
+    change ErfcxSpec64 (p3.fn.runAlt64 ⟨"mathri_erfcx_p3_any", ecFIR⟩ wEvery64 m) 3
+    by_cases hm : m = .nearest
+    · rw [show p3.fn.runAlt64 ⟨"mathri_erfcx_p3_any", ecFIR⟩ wEvery64 m = p3.fn.run from funext fun x => by
+        unfold Fn1D.runAlt64; exact ite_eq_right (fun h => h.1 hm)]
+      exact p3.sound
+    · rw [show p3.fn.runAlt64 ⟨"mathri_erfcx_p3_any", ecFIR⟩ wEvery64 m =
+          (⟨"mathri_erfcx_p3_any", ecFIR⟩ : Fn1D).runM m from funext fun x => by
+        unfold Fn1D.runAlt64
+        refine ite_eq_left ⟨hm, ?_⟩
+        unfold alt64Cond
+        rw [word64_abs_toNat, show wEvery64.toNat = 2 ^ 64 - 1 by rfl]
+        omega]
+      exact specF _ m
+  theorem_ := "Mathri.Special.Erfcx.F64.P3.Fma.specF"
+
+end Mathri.Special.Erfcx.F64.P3.Fma.Gen
