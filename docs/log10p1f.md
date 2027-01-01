@@ -87,7 +87,7 @@ With FMA the scalar `mathri_log10p1f_cr` runs the kernel `LK` of [logf.md](logf.
 `Mathri.Log1p.F32.PnFn`, in binary32 arithmetic, natural logarithm, the polynomials of
 `Mathri.Log1p.F32.P16.Data` and `P6.Data`), times `C = RN(1/ln 10)`:
 
-    2^-24 ≤ |x| < 2^23, x > -1 (log1pf_pN's test):
+    0 < |x| < 2^126, x > -1 (log1pf_pN's test; 2^-24 ≤ |x| < 2^23 without FMA):
                         y = the fast path of log1pf_p16 (log1pf_p6)     within 2^N ulp of log(1 + x)
                         RN(y·C)                                         C = 0x1.bcb7b2p-2
     otherwise:          mathri_log10p1f_p0

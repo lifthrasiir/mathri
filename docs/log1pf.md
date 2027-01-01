@@ -85,9 +85,9 @@ With FMA the scalar `mathri_log1pf_cr` runs the kernel `LK` of [logf.md](logf.md
 `Mathri/Log1p/F32/PnFn.lean`: `logf_pN`'s table-free kernel (`Mathri.Log2.F32.PnFn`) on `1 + x`,
 in binary32 arithmetic, with the part of `1 + x` that `RN(1 + x)` loses kept in `f`:
 
-    2^-24 ≤ a < 2^23, x > -1 (one test):
+    0 < a < 2^126, x > -1 (one test; 2^-24 ≤ a < 2^23 without FMA):
                         u = 1 + x,  kk = (bits(u) + 0xcc8000) >> 23     u ∈ 2^(kk-128)·[0.70, 1.40)
-                        s = 2^(128 - kk),  t = s - 1                    s from its word; t exact
+                        s = 2^(128 - kk),  t = s - 1                    s from its word; t exact below 2^23
                         kc = (kk - 128)·C                               C = RN(log 2)
                         f = fma(x, s, t)                                (1 + x)·2^-k - 1, f ∈ [-0.30, 0.41]
                         fma(f, P(f), kc)                                P: Horner, degree 6 (p6) or 2 (p16)
@@ -102,13 +102,17 @@ in binary32 arithmetic, with the part of `1 + x` that `RN(1 + x)` loses kept in 
   The instance's bound (`L1P32Inst.bound`): `1.07·(φ + 2^-21) + 3·2^-21 + 2^-22 ≤ 2^N·2^-24`, with
   `φ` the polynomial's relative error on `[-153/512 - 2^-20, 103/256 + 2^-20]` (`l1p32_red`), and
   covers both variants.
+* With FMA the fast path is that of all `0 < |x| < 2^126` (`l1p32FastH_wide`), so that inputs of every magnitude
+  take it without an unpredictable branch. Below `2^-24`, `f = x` and the result is `RN(x·P(x))`, whose error may be
+  half an ulp of a subnormal number (`l1p32_tiny_ulp`). From `2^23` on, `t` is rounded from `s - 1`, and `f` is within
+  `2^-23` of `(1 + x)·2^-k - 1`, little against a result of at least 15 (`l1p32_red_big`, `l1p32_finish_big`).
 * The polynomials: `tools/synth_log1p_pn32.py` (Remez on that interval, `φ` checked again by
   `interval` in `P6/Data.lean`, `P16/Data.lean`). Base 2 (`2` as its first argument) gives the
   instances for `log2p1f`.
 * Without FMA, on the Apple M4, the scalar names `p6` … `p15` run `mathri_log1pf_p0` (`rungAt` in the registry):
   the FMA-free degree-6 Horner chain is about 20% longer in latency than `p0`. Their SPMD versions
   run the FMA-free `p6` program, which is faster in throughput.
-* In scalar code, but on the Apple M4, `p6` … `p15` run `mathri_log1pf_p6_h2` (`Mathri.Log1p.F32.P6.GenH2`), the same fast path with `P` by Horner's scheme in `f²`, `g·(g·(g·c6 + (f·c5 + c4)) + (f·c3 + c2)) + (f·c1 + c0)`: one operation more and two dependent steps fewer. Its error is within the bound of the other (`Mathri.Log1p.horn2_spec`, `Mathri/Log1p/F32/PnHorn2.lean`), so the instances are the same. SPMD code keeps Horner's scheme in `f`: the squares of lanes off the fast path can be subnormal, which costs an assist. On the machine of [cr_v](#both-arms-of-the-kernel-cr_v), latency / throughput in TSC cycles: 28.8 / 5.1 before (28.8 / 5.0 for `log2p1f`), 24.8 / 5.2 after, and 36.7 / 7.2 before, 28.3 / 7.0 after without FMA. It was tested on all 2<sup>32</sup> inputs, with FMA and without: at most 22 ulp, and the special values and exception flags of the program before.
+* In scalar code, but on the Apple M4, `p6` … `p15` run `mathri_log1pf_p6_h2` (`Mathri.Log1p.F32.P6.GenH2`), the same fast path with `P` by Horner's scheme in `f²`, `g·(g·(g·c6 + (f·c5 + c4)) + (f·c3 + c2)) + (f·c1 + c0)`: one operation more and two dependent steps fewer. Its error is within the bound of the other (`Mathri.Log1p.horn2_spec`, `Mathri/Log1p/F32/PnHorn2.lean`), so the instances are the same. With FMA the square is `f·f + 2^-100` (`sq32`): a subnormal square costs an assist on x86. SPMD code keeps Horner's scheme in `f`: the squares of lanes off the fast path can be subnormal, which costs an assist. On the machine of [cr_v](#both-arms-of-the-kernel-cr_v), latency / throughput in TSC cycles: 28.8 / 5.1 before (28.8 / 5.0 for `log2p1f`), 24.8 / 5.2 after, and 36.7 / 7.2 before, 28.3 / 7.0 after without FMA. It was tested on all 2<sup>32</sup> inputs, with FMA and without: at most 22 ulp, and the special values and exception flags of the program before.
 * Outside round-to-nearest they run `mathri_log1pf_cr`, with FMA and without (`MATHRI_RM_ALT`, `Mathri.Log1p.F32.CrAlt`), whose SPMD versions are those of `_cr_v` ([below](#both-arms-of-the-kernel-cr_v)): there, and only there, their promise rests on its axiom.
 
 ### `mathri_log1pf_p0` (FMA) and its FMA-free variant

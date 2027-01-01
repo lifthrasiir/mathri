@@ -1,6 +1,6 @@
 /-
 The binary32 `log1pf_pN` (`Mathri.Log1p.F32.PnFn`) against their promise: within `2^N` ulp, with
-no axiom. The fast paths, with FMA (`l1p32Fast_spec`) and without (`l1pn32Fast_spec`), are
+no axiom. The fast paths, with FMA (`l1p32Fast_wide`) and without (`l1pn32Fast_spec`), are
 base-generic (`log_b(1 + x)`); the whole function, the fast path where the test holds and the
 faithful `slow` (`log1pf_p0`) elsewhere, is `Log1pSpec32` (`l1p32Fn_log1p`, `l1pn32Fn_log1p`).
 
@@ -457,6 +457,289 @@ theorem l1pn32Fast_spec {b2 : Bool} {P : LP32Words} {ch : ℚ} {cs : List ℚ} {
   simp only [Bool.and_eq_true] at hdec
   exact l1pn32FastH_spec hI (fun f ff hf => Log2.lpn32Horn_spec ff hf P.cs cs hI.ne hdec.2) hx hlo hhi h1
 
+/-! ## The fast path with FMA on all of `0 < |x| < 2^126` -/
+
+/-- **`k = 0`**, `f` of any size: `y = RN(f·Ph)`, whose absolute error `2^-150` does not vanish in `|g|`. -/
+private theorem l1p32_tiny_real {f P Ph g y ρ : ℝ} (hg : 7 / 10 * |f| ≤ |g|)
+    (hP : |Ph - P| ≤ 1 / 2 ^ 21) (happ : |f * P - g| ≤ ρ * |g|) (hρ0 : 0 ≤ ρ) (hρ : ρ ≤ 1 / 10)
+    (hy : |y - f * Ph| ≤ 1 / 2 ^ 24 * |f * Ph| + 1 / 2 ^ 150) :
+    |y - g| ≤ (107 / 100 * ρ + 1 / 2 ^ 20) * |g| + 1 / 2 ^ 150 := by
+  have hg0 : 0 ≤ |g| := abs_nonneg g
+  have e1 : |f * Ph - f * P| ≤ |f| / 2 ^ 21 := by
+    rw [← mul_sub, abs_mul]
+    have := mul_le_mul_of_nonneg_left hP (abs_nonneg f)
+    linarith only [this]
+  have hρg : ρ * |g| ≤ 1 / 10 * |g| := mul_le_mul_of_nonneg_right hρ hg0
+  have h5 : 0 ≤ ρ * |g| := mul_nonneg hρ0 hg0
+  have a1 := abs_sub_le (f * Ph) (f * P) g
+  have a2 := abs_sub_abs_le_abs_sub (f * Ph) g
+  have a3 := abs_sub_le y (f * Ph) g
+  rw [show (107 / 100 * ρ + 1 / 2 ^ 20) * |g| = 107 / 100 * (ρ * |g|) + 1 / 2 ^ 20 * |g| by ring]
+  linarith only [a1, a2, a3, hy, e1, happ, hg, hρg, h5, hg0]
+
+/-- Such a bound in ulps: half an ulp at most is `2^-150`. -/
+private theorem l1p32_tiny_ulp {N : ℕ} {c y Y : ℝ} (hb : c + 3 / 2 ^ 22 ≤ 2 ^ (N : ℤ) / 2 ^ 24)
+    (h : |y - Y| ≤ c * |Y| + 1 / 2 ^ 150) : |y - Y| ≤ 2 ^ (N : ℤ) * ulp Y := by
+  obtain ⟨e, he, hu, -⟩ := ulp_spec Y
+  have hu1 := ulp_ge Y
+  rw [show (2 : ℝ) ^ (-24 : ℤ) = 1 / 2 ^ 24 by norm_num] at hu1
+  have hu2 : (2 : ℝ) ^ (-149 : ℤ) ≤ ulp Y := by
+    rw [hu]; exact zpow_le_zpow_right₀ (by norm_num) he
+  have hu0 : 0 ≤ ulp Y := le_trans (by positivity) hu2
+  have h1 : c * |Y| ≤ (2 ^ (N : ℤ) / 2 ^ 24 - 3 / 2 ^ 22) * |Y| :=
+    mul_le_mul_of_nonneg_right (by linarith only [hb]) (abs_nonneg Y)
+  have h2 := mul_le_mul_of_nonneg_left hu1 (by positivity : (0 : ℝ) ≤ 2 ^ (N : ℤ))
+  have hN1 : (1 : ℝ) ≤ 2 ^ (N : ℤ) := by rw [zpow_natCast]; exact one_le_pow₀ (by norm_num)
+  rw [show (1 : ℝ) / 2 ^ 150 = 1 / 2 * 2 ^ (-149 : ℤ) by norm_num] at h
+  generalize (2 : ℝ) ^ (N : ℤ) = T at *
+  generalize (2 : ℝ) ^ (-149 : ℤ) = t at *
+  have hY0 := abs_nonneg Y
+  by_cases hY : 1 / 2 ^ 24 * |Y| ≤ 1 / 2 * ulp Y
+  · have h3 := mul_le_mul_of_nonneg_left hY (by linarith only [hN1] : (0 : ℝ) ≤ T)
+    have h4 := mul_le_mul_of_nonneg_right hN1 hu0
+    linarith only [h, h1, h3, h4, hu2, hY0]
+  · push Not at hY
+    linarith only [h, h1, h2, hu2, hY, hY0]
+
+/-- `k·C` as in `l1p32_common`, for any `q ≤ 256`. -/
+private theorem l1p32_kcq {b2 : Bool} {P : LP32Words} {ch : ℚ} {cs : List ℚ} {φ : ℚ} {N : ℕ}
+    (hI : L1P32Inst b2 P ch cs φ N) {x : Binary32} {q : ℕ} (hkk : (l1p32KK x).toNat = q) (hq : q ≤ 256) :
+    Fin32 (l1p32Kc P x) ∧
+      |val (l1p32Kc P x) - (((q : ℤ) - 128 : ℤ) : ℝ) * (Real.log 2 / baseL b2)| ≤
+        16 / 10 / 2 ^ 24 * (|((((q : ℤ) - 128 : ℤ)) : ℝ)| * (Real.log 2 / baseL b2)) +
+          1 / 2 ^ 150 ∧
+      |((((q : ℤ) - 128 : ℤ)) : ℝ)| ≤ 128 := by
+  have hdec := hI.dec
+  simp only [Bool.and_eq_true] at hdec
+  obtain ⟨fCH, vCH⟩ := F32.of_decodes hdec.1
+  obtain ⟨hL1', hL2'⟩ := baseL_bounds b2
+  have hL0 : 0 < baseL b2 := by linarith only [hL1']
+  have hlam1 : 69 / 100 ≤ Real.log 2 / baseL b2 := by
+    rw [le_div_iff₀ hL0]; linarith only [Real.log_two_gt_d9, hL2']
+  have hlam2 : Real.log 2 / baseL b2 ≤ 3 / 2 := by
+    rw [div_le_iff₀ hL0]; linarith only [Real.log_two_lt_d9, hL1']
+  obtain ⟨hkf, hkv0⟩ := Log2.lp32_kf hkk hq
+  have hkv : val (cvtF ((l1p32KK x).setWidth 64) - d32 w128f) = (((q : ℤ) - 128 : ℤ) : ℝ) := by
+    rw [hkv0]; push_cast; ring
+  have hkb : |((((q : ℤ) - 128 : ℤ)) : ℝ)| ≤ 128 := by
+    rw [← Int.cast_abs]
+    have : |(q : ℤ) - 128| ≤ 128 := by rw [abs_le]; constructor <;> omega
+    exact_mod_cast this
+  obtain ⟨fkc, -, ekc⟩ := l1p32_kc hkf fCH hkv vCH hkb (by linarith only [hlam1]) hlam2 hI.base
+  exact ⟨fkc, ekc, hkb⟩
+
+/-- **The fast path below `2^-24`**: there `f = x`. -/
+private theorem l1p32FastH_tiny {b2 : Bool} {P : LP32Words} {ch : ℚ} {cs : List ℚ} {φ : ℚ} {N : ℕ}
+    (hI : L1P32Inst b2 P ch cs φ N) {H : Binary32 → Binary32}
+    (hH : ∀ f : Binary32, Fin32 f → |val f| ≤ 41 / 100 → Fin32 (H f) ∧
+      |val (H f) - hornR (cs.map (fun q : ℚ => (q : ℝ))) (val f)| ≤ 1 / 2 ^ 21 ∧
+        |hornR (cs.map (fun q : ℚ => (q : ℝ))) (val f)| ≤ 3) {x : Binary32} (hx : Fin32 x)
+    (ht : |val x| < 1 / 2 ^ 24) :
+    Fin32 (l1p32FastH H P x) ∧
+      |val (l1p32FastH H P x) - Real.log (1 + val x) / baseL b2| ≤
+        2 ^ (N : ℤ) * ulp (Real.log (1 + val x) / baseL b2) := by
+  have hX := abs_lt.1 ht
+  obtain ⟨q, hq1, hq2, -, fS, vS, fT, vT, hM1, hM2, hM, fkc, vkc0, -, -⟩ :=
+    l1p32_common hI hx (ht.trans (by norm_num)) (by linarith only [hX.1])
+  obtain ⟨hφ0, hφ1, hφb⟩ := l1p32_phi hI
+  obtain ⟨hL1', hL2'⟩ := baseL_bounds b2
+  have hL0 : 0 < baseL b2 := by linarith only [hL1']
+  have hq : q = 128 := by
+    have hS0 : (0 : ℝ) < 2 ^ ((128 : ℤ) - q) := zpow_pos (by norm_num) _
+    rcases lt_trichotomy q 128 with h | h | h
+    · have h2 : (2 : ℝ) ≤ 2 ^ ((128 : ℤ) - q) := by
+        have : (2 : ℝ) ^ (1 : ℤ) ≤ 2 ^ ((128 : ℤ) - q) := zpow_le_zpow_right₀ (by norm_num) (by omega)
+        simpa using this
+      have := mul_le_mul (show (1 : ℝ) - 1 / 2 ^ 24 ≤ 1 + val x by linarith only [hX.1]) h2 (by norm_num)
+        (by linarith only [hX.1])
+      linarith only [this, hM2]
+    · exact h
+    · have h2 : (2 : ℝ) ^ ((128 : ℤ) - q) ≤ 1 / 2 := by
+        have : (2 : ℝ) ^ ((128 : ℤ) - q) ≤ 2 ^ (-1 : ℤ) := zpow_le_zpow_right₀ (by norm_num) (by omega)
+        simpa using this
+      have := mul_le_mul (show 1 + val x ≤ 1 + 1 / 2 ^ 24 by linarith only [hX.2]) h2 hS0.le (by norm_num)
+      linarith only [this, hM1]
+  obtain ⟨fF, eF, hF0⟩ := l1p32_f hx fS vS fT vT hM1 hM2
+  set f := ExecFloat.Binary.fma x (l1p32S x) (l1p32S x - d32 wOne32)
+  have vF := hF0 hq
+  have hkc0 := vkc0 (by omega)
+  obtain ⟨hfr, hfb⟩ := l1p32_frange hM1 hM2 eF
+  obtain ⟨fp, ep, bp⟩ := hH f fF hfb
+  set p := H f
+  have happ := l1p32Approx hL1' hL2' hφ0 (by linarith only [hφ1])
+    (cs := cs.map (fun q : ℚ => (q : ℝ))) hI.poly (w := val f) hfr
+  set kc := l1p32Kc P x
+  have hpb : |val p| ≤ 4 := by
+    have := abs_sub_abs_le_abs_sub (val p) (hornR (cs.map (fun q : ℚ => (q : ℝ))) (val f))
+    linarith only [this, ep, bp]
+  have fy := fma_fin fF fp fkc (by
+    rw [hkc0, add_zero, abs_mul]
+    have := mul_le_mul hfb hpb (abs_nonneg _) (by norm_num)
+    exact this.trans (by norm_num))
+  have ey := fma_err fy
+  rw [Log2.uη32, hkc0, add_zero] at ey
+  refine ⟨fy, l1p32_tiny_ulp (c := 107 / 100 * (φ + 1 / 2 ^ 21) + 1 / 2 ^ 20) (by linarith only [hφb]) ?_⟩
+  rw [← vF]
+  refine l1p32_tiny_real (f := val f) ?_ ep happ (by positivity) hφ1 ey
+  rw [abs_div, abs_of_pos hL0, le_div_iff₀ hL0]
+  have := mul_le_mul_of_nonneg_left hL2' (by positivity : (0 : ℝ) ≤ 7 / 10 * |val f|)
+  have hlg := l1p32_log_ge (w := val f) (by linarith only [hfr.1]) (by linarith only [hfr.2])
+  linarith only [hlg, this]
+
+/-- `f` at a large `x`, where `t` is rounded too. -/
+private theorem l1p32_f_big {x s t : Binary32} {S M : ℝ} (hx : Fin32 x) (fS : Fin32 s) (vS : val s = S)
+    (fT : Fin32 t) (eT : |val t - (S - 1)| ≤ 1 / 2 ^ 24 + 1 / 2 ^ 150) (hM : M = (1 + val x) * S)
+    (hM1 : 359 / 512 - 1 / 2 ^ 22 ≤ M) (hM2 : M ≤ 359 / 256 + 1 / 2 ^ 22) :
+    Fin32 (ExecFloat.Binary.fma x s t) ∧ |val (ExecFloat.Binary.fma x s t) - (M - 1)| ≤ 1 / 2 ^ 23 := by
+  have e : val x * val s + val t - (M - 1) = val t - (S - 1) := by rw [vS, hM]; ring
+  have h1 : |val x * val s + val t - (M - 1)| ≤ 1 / 2 ^ 24 + 1 / 2 ^ 150 := by rw [e]; exact eT
+  have h2 : |val x * val s + val t| ≤ 1 / 2 := by
+    have := abs_le.1 h1
+    rw [abs_le]; constructor <;> linarith only [this.1, this.2, hM1, hM2]
+  have fr := fma_fin hx fS fT (h2.trans (by norm_num))
+  have er := fma_err fr
+  rw [Log2.uη32] at er
+  have := abs_sub_le (val (ExecFloat.Binary.fma x s t)) (val x * val s + val t) (M - 1)
+  exact ⟨fr, by linarith only [this, er, h1, h2]⟩
+
+/-- **The last step at a large `x`**: `f` within `2^-23` of `M - 1`. -/
+private theorem l1p32_finish_big {X M f L y c : ℝ} {k : ℤ} (hL1 : 69 / 100 ≤ L) (hL2 : L ≤ 1)
+    (hM : 1 + X = M * 2 ^ k) (hM1 : 359 / 512 - 1 / 2 ^ 22 ≤ M)
+    (hM2 : M ≤ 359 / 256 + 1 / 2 ^ 22) (hf : |f - (M - 1)| ≤ 1 / 2 ^ 23) (hk23 : 23 ≤ k)
+    (hc0 : 0 ≤ c) (hc : c ≤ 1 / 5)
+    (hk : |y - (k * (Real.log 2 / L) + Real.log (1 + f) / L)| ≤
+      c * |k * (Real.log 2 / L) + Real.log (1 + f) / L|) :
+    |y - Real.log (1 + X) / L| ≤ (c + 1 / 2 ^ 22) * |Real.log (1 + X) / L| := by
+  have hL0 : 0 < L := by linarith only [hL1]
+  have hM0 : 0 < M := by linarith only [hM1]
+  have hl2 := Real.log_two_gt_d9
+  set lam := Real.log 2 / L with hlamd
+  have hlam : 69 / 100 ≤ lam := by
+    rw [hlamd, le_div_iff₀ hL0]; linarith only [hl2, hL2]
+  have hY : Real.log (1 + X) / L = k * lam + Real.log M / L := by
+    rw [hM, Real.log_mul hM0.ne' (zpow_ne_zero _ (by norm_num)), Real.log_zpow, hlamd]
+    ring
+  have hk1 : (23 : ℝ) ≤ (k : ℝ) := by exact_mod_cast hk23
+  have hlM := l1p32_abs_log_le (z := M) (by linarith only [hM1]) (by linarith only [hM2])
+  have hgM : |Real.log M / L| ≤ 5131 / 10000 * lam := by
+    rw [abs_div, abs_of_pos hL0, hlamd, ← mul_div_assoc, div_le_div_iff_of_pos_right hL0]
+    exact hlM
+  have hkl : 23 * lam ≤ k * lam := mul_le_mul_of_nonneg_right hk1 (by linarith only [hlam])
+  have hYb : 15 ≤ |Real.log (1 + X) / L| := by
+    rw [hY]
+    have := (abs_le.1 hgM).1
+    exact le_trans (by linarith only [this, hkl, hlam]) (le_abs_self _)
+  have hfM := abs_le.1 hf
+  have hlip := l1p32_log_lip (a := 1 + f) (b := M)
+    (by linarith only [hfM.1, hM1]) (by linarith only [hM1])
+  rw [show 1 + f - M = f - (M - 1) by ring] at hlip
+  refine l1p32_shift hc0 hc hk ?_
+  rw [hY, show k * lam + Real.log (1 + f) / L - (k * lam + Real.log M / L) =
+    (Real.log (1 + f) - Real.log M) / L by ring, ← hY, abs_div, abs_of_pos hL0, div_le_iff₀ hL0]
+  have h3 := mul_le_mul hYb hL1 (by norm_num) (abs_nonneg _)
+  linarith only [hlip, hf, h3]
+
+/-- **The fast path from `2^23` on.** -/
+private theorem l1p32FastH_big {b2 : Bool} {P : LP32Words} {ch : ℚ} {cs : List ℚ} {φ : ℚ} {N : ℕ}
+    (hI : L1P32Inst b2 P ch cs φ N) {H : Binary32 → Binary32}
+    (hH : ∀ f : Binary32, Fin32 f → |val f| ≤ 41 / 100 → Fin32 (H f) ∧
+      |val (H f) - hornR (cs.map (fun q : ℚ => (q : ℝ))) (val f)| ≤ 1 / 2 ^ 21 ∧
+        |hornR (cs.map (fun q : ℚ => (q : ℝ))) (val f)| ≤ 3) {x : Binary32} (hx : Fin32 x)
+    (hlo : 2 ^ 23 ≤ val x) (hhi : val x < 2 ^ 126) :
+    Fin32 (l1p32FastH H P x) ∧
+      |val (l1p32FastH H P x) - Real.log (1 + val x) / baseL b2| ≤
+        2 ^ (N : ℤ) * ulp (Real.log (1 + val x) / baseL b2) := by
+  obtain ⟨q, hkk, hq1, hq2, fS, vS, fT, eT, hM1, hM2⟩ := l1p32_red_big hx hlo hhi
+  obtain ⟨fkc, ekc, hkb⟩ := l1p32_kcq hI hkk (by omega)
+  obtain ⟨hφ0, hφ1, hφb⟩ := l1p32_phi hI
+  obtain ⟨hL1', hL2'⟩ := baseL_bounds b2
+  have hL0 : 0 < baseL b2 := by linarith only [hL1']
+  have hlam1 : 69 / 100 ≤ Real.log 2 / baseL b2 := by
+    rw [le_div_iff₀ hL0]; linarith only [Real.log_two_gt_d9, hL2']
+  have hlam2 : Real.log 2 / baseL b2 ≤ 3 / 2 := by
+    rw [div_le_iff₀ hL0]; linarith only [Real.log_two_lt_d9, hL1']
+  have hM : 1 + val x = (1 + val x) * 2 ^ ((128 : ℤ) - q) * 2 ^ ((q : ℤ) - 128) := by
+    rw [mul_assoc, ← zpow_add₀ (by norm_num)]; norm_num
+  obtain ⟨fF, eF⟩ := l1p32_f_big hx fS vS fT eT rfl hM1 hM2
+  set M := (1 + val x) * 2 ^ ((128 : ℤ) - q)
+  set f := ExecFloat.Binary.fma x (l1p32S x) (l1p32S x - d32 wOne32)
+  have hfM := abs_le.1 eF
+  have hfr : val f ∈ Set.Icc (-(153 / 512) - 1 / 2 ^ 20 : ℝ) (103 / 256 + 1 / 2 ^ 20) :=
+    ⟨by linarith only [hfM.1, hM1], by linarith only [hfM.2, hM2]⟩
+  have hfb : |val f| ≤ 41 / 100 := by
+    rw [abs_le]; constructor <;> linarith only [hfM.1, hfM.2, hM1, hM2]
+  obtain ⟨fp, ep, bp⟩ := hH f fF hfb
+  set p := H f
+  have happ := l1p32Approx hL1' hL2' hφ0 (by linarith only [hφ1])
+    (cs := cs.map (fun q : ℚ => (q : ℝ))) hI.poly (w := val f) hfr
+  set ρ : ℝ := φ + 1 / 2 ^ 21
+  set kc := l1p32Kc P x
+  set k : ℤ := (q : ℤ) - 128
+  have hk1 : (1 : ℝ) ≤ |(k : ℝ)| := by
+    rw [← Int.cast_abs]; exact_mod_cast Int.one_le_abs (show k ≠ 0 by omega)
+  have hkl : |(k : ℝ)| * (Real.log 2 / baseL b2) ≤ 192 := by
+    have := mul_le_mul hkb hlam2 (by linarith only [hlam1]) (by norm_num)
+    linarith only [this]
+  have hkla : |(k : ℝ) * (Real.log 2 / baseL b2)| = |(k : ℝ)| * (Real.log 2 / baseL b2) := by
+    rw [abs_mul, abs_of_pos (by linarith only [hlam1] : (0 : ℝ) < Real.log 2 / baseL b2)]
+  have hX : |val f * val p + val kc| ≤ 2 ^ (127 : ℤ) := by
+    have hpb : |val p| ≤ 4 := by
+      have := abs_sub_abs_le_abs_sub (val p) (hornR (cs.map (fun q : ℚ => (q : ℝ))) (val f))
+      linarith only [this, ep, bp]
+    have h1 : |val f * val p| ≤ 2 := by
+      rw [abs_mul]; have := mul_le_mul hfb hpb (abs_nonneg _) (by norm_num); linarith only [this]
+    have h2 := abs_sub_abs_le_abs_sub (val kc) (k * (Real.log 2 / baseL b2))
+    rw [hkla] at h2
+    have h3 := abs_add_le (val f * val p) (val kc)
+    have h5 : (202 : ℝ) ≤ 2 ^ (127 : ℤ) := by norm_num
+    linarith only [h1, h2, h3, h5, ekc, hkl]
+  have fy := fma_fin fF fp fkc hX
+  have ey := fma_err fy
+  rw [Log2.uη32] at ey
+  have hρ0 : 0 ≤ ρ := by positivity
+  refine ⟨fy, l1p32_ulp (e := 107 / 100 * ρ + 1 / 2 ^ 20 + 1 / 2 ^ 22) (by linarith only [hφb]) ?_⟩
+  refine l1p32_finish_big (f := val f) (k := k) hL1' hL2' hM hM1 hM2 eF (by omega) (by positivity)
+    (by linarith only [hφ1]) ?_
+  have hlz := l1p32_abs_log_le (z := 1 + val f) (by linarith only [hfr.1]) (by linarith only [hfr.2])
+  have hgl : |Real.log (1 + val f) / baseL b2| ≤ 5131 / 10000 * (Real.log 2 / baseL b2) := by
+    rw [abs_div, abs_of_pos hL0, ← mul_div_assoc, div_le_div_iff_of_pos_right hL0]
+    exact hlz
+  exact Log2.lp32_k_real (le_mul_of_one_le_left (by linarith only [hlam1]) hk1) hlam1 hgl rfl hkla
+    hfb ep happ hρ0 hφ1 ekc ey
+
+/-- **The fast path with FMA on `0 < |x| < 2^126`**: within `2^N` ulp of `log_b(1 + x)`, for any evaluation
+`H` of the polynomial as accurate as Horner's scheme. -/
+theorem l1p32FastH_wide {b2 : Bool} {P : LP32Words} {ch : ℚ} {cs : List ℚ} {φ : ℚ} {N : ℕ}
+    (hI : L1P32Inst b2 P ch cs φ N) {H : Binary32 → Binary32}
+    (hH : ∀ f : Binary32, Fin32 f → |val f| ≤ 41 / 100 → Fin32 (H f) ∧
+      |val (H f) - hornR (cs.map (fun q : ℚ => (q : ℝ))) (val f)| ≤ 1 / 2 ^ 21 ∧
+        |hornR (cs.map (fun q : ℚ => (q : ℝ))) (val f)| ≤ 3) {x : Binary32} (hx : Fin32 x)
+    (hhi : |val x| < 2 ^ 126) (h1 : -1 < val x) :
+    Fin32 (l1p32FastH H P x) ∧
+      |val (l1p32FastH H P x) - Real.log (1 + val x) / baseL b2| ≤
+        2 ^ (N : ℤ) * ulp (Real.log (1 + val x) / baseL b2) := by
+  rcases lt_or_ge |val x| (1 / 2 ^ 24) with ht | ht
+  · exact l1p32FastH_tiny hI hH hx ht
+  · rcases lt_or_ge |val x| (2 ^ 23) with hb | hb
+    · exact l1p32FastH_spec hI hH hx ht hb h1
+    · have h0 : 0 ≤ val x := by
+        by_contra hn
+        push Not at hn
+        rw [abs_of_neg hn] at hb; linarith only [hb, h1]
+      rw [abs_of_nonneg h0] at hb hhi
+      exact l1p32FastH_big hI hH hx hb hhi
+
+/-- **The fast path with FMA**: within `2^N` ulp of `log_b(1 + x)` on `0 < |x| < 2^126`. -/
+theorem l1p32Fast_wide {b2 : Bool} {P : LP32Words} {ch : ℚ} {cs : List ℚ} {φ : ℚ} {N : ℕ}
+    (hI : L1P32Inst b2 P ch cs φ N) {x : Binary32} (hx : Fin32 x)
+    (hhi : |val x| < 2 ^ 126) (h1 : -1 < val x) :
+    Fin32 (l1p32Fast P x) ∧
+      |val (l1p32Fast P x) - Real.log (1 + val x) / baseL b2| ≤
+        2 ^ (N : ℤ) * ulp (Real.log (1 + val x) / baseL b2) := by
+  have hdec := hI.dec
+  simp only [Bool.and_eq_true] at hdec
+  exact l1p32FastH_wide hI (fun f ff hf => Log2.lp32Horn_spec ff (hf.trans (by norm_num)) P.cs cs hI.ne hdec.2) hx hhi h1
+
 /-- **The fast path with FMA**: within `2^N` ulp of `log_b(1 + x)`. -/
 theorem l1p32Fast_spec {b2 : Bool} {P : LP32Words} {ch : ℚ} {cs : List ℚ} {φ : ℚ} {N : ℕ}
     (hI : L1P32Inst b2 P ch cs φ N) {x : Binary32} (hx : Fin32 x)
@@ -472,48 +755,48 @@ theorem l1p32Fast_spec {b2 : Bool} {P : LP32Words} {ch : ℚ} {cs : List ℚ} {�
 
 /-- **`log1pf_pN`**: the fast path where the test holds, within `2^N` ulp, and the faithful
 `slow` elsewhere: `Log1pSpec32`. -/
-theorem l1p32F_spec {fast slow : Binary32 → Binary32} {N : ℕ}
-    (hf : ∀ x : Binary32, Fin32 x → 1 / 2 ^ 24 ≤ |val x| → |val x| < 2 ^ 23 → -1 < val x →
+theorem l1p32F_spec {w : Bool} {fast slow : Binary32 → Binary32} {N : ℕ}
+    (hf : ∀ x : Binary32, Fin32 x → L1PDom w (val x) → -1 < val x →
       Fin32 (fast x) ∧
         |val (fast x) - Real.log (1 + val x)| ≤ 2 ^ (N : ℤ) * ulp (Real.log (1 + val x)))
-    (hs : Log1pSpec32 slow 0) : Log1pSpec32 (l1p32F fast slow) N := by
-  have hslow : ∀ x, ¬ l1p32Test x = 1#32 → l1p32F fast slow x = slow x := fun x h => by
+    (hs : Log1pSpec32 slow 0) : Log1pSpec32 (l1p32F w fast slow) N := by
+  have hslow : ∀ x, ¬ l1p32T w x = 1#32 → l1p32F w fast slow x = slow x := fun x h => by
     unfold l1p32F; rw [ite_eq_right h]
   obtain ⟨hs1, hinf, hm1, hnan, hz⟩ := hs
   refine ⟨fun x hx h1 => ?_, ?_, ?_, fun x h hi => ?_, fun x hx h0 => ?_⟩
-  · by_cases ht : l1p32Test x = 1#32
-    · obtain ⟨-, hlo, hhi, -⟩ := l1p32_dom ht
+  · by_cases ht : l1p32T w x = 1#32
+    · obtain ⟨-, hd, -⟩ := l1p32T_dom ht
       unfold l1p32F; rw [ite_eq_left ht]
-      exact hf x hx hlo hhi h1
+      exact hf x hx hd h1
     · rw [hslow x ht]
       exact F32.close_mono (hs1 x hx h1) (by omega)
-  · rw [hslow _ (by rw [l1p32Test_iff]; decide)]; exact hinf
-  · rw [hslow _ (by rw [l1p32Test_iff]; decide)]; exact hm1
-  · obtain ⟨ha, hc⟩ := off_dom h hi
-    rw [hslow x (by rw [l1p32Test_iff]; rcases hc with ⟨_, k2, _⟩ | k <;> omega)]
+  · rw [hslow _ (l1p32T_special w (by decide))]; exact hinf
+  · rw [hslow _ (l1p32T_special w (by decide))]; exact hm1
+  · rw [hslow x (fun ht => by
+      obtain ⟨hf, -, g⟩ := l1p32T_dom ht
+      exact h ⟨hf, g.le⟩)]
     exact hnan x h hi
-  · have := zero_ax hx h0
-    rw [hslow x (by rw [l1p32Test_iff]; omega)]
+  · rw [hslow x (fun ht => (l1p32T_dom ht).2.1.pos h0)]
     exact hz x hx h0
 
 /-- **`log1pf_pN` with FMA** as a program, around a faithful `f0` (`log1pf_p0`). -/
 theorem l1p32Fn_log1p {P : LP32Words} {ch : ℚ} {cs : List ℚ} {φ : ℚ} {N : ℕ}
     (hI : L1P32Inst false P ch cs φ N) {f0 : Mathri.IR.Fn1} (hs : Log1pSpec32 f0.run 0)
     (name : String) : Log1pSpec32 (l1p32Fn P f0.body name).run N := by
-  rw [show (l1p32Fn P f0.body name).run = l1p32F (l1p32Fast P) f0.run from
+  rw [show (l1p32Fn P f0.body name).run = l1p32F true (l1p32Fast P) f0.run from
     funext (l1p32Fn_run P (fun _ => rfl) name)]
-  refine l1p32F_spec (fun x hx hlo hhi h1 => ?_) hs
-  have := l1p32Fast_spec hI hx hlo hhi h1
+  refine l1p32F_spec (fun x hx hd h1 => ?_) hs
+  have := l1p32Fast_wide hI hx hd.2 h1
   rwa [Log2.baseL_false, div_one] at this
 
 /-- **`log1pf_pN` without FMA** as a program, around a faithful `f0`. -/
 theorem l1pn32Fn_log1p {P : LP32Words} {ch : ℚ} {cs : List ℚ} {φ : ℚ} {N : ℕ}
     (hI : L1P32Inst false P ch cs φ N) {f0 : Mathri.IR.Fn1} (hs : Log1pSpec32 f0.run 0)
     (name : String) : Log1pSpec32 (l1pn32Fn P f0.body name).run N := by
-  rw [show (l1pn32Fn P f0.body name).run = l1p32F (l1pn32Fast P) f0.run from
+  rw [show (l1pn32Fn P f0.body name).run = l1p32F false (l1pn32Fast P) f0.run from
     funext (l1pn32Fn_run P (fun _ => rfl) name)]
-  refine l1p32F_spec (fun x hx hlo hhi h1 => ?_) hs
-  have := l1pn32Fast_spec hI hx hlo hhi h1
+  refine l1p32F_spec (fun x hx hd h1 => ?_) hs
+  have := l1pn32Fast_spec hI hx hd.1 hd.2 h1
   rwa [Log2.baseL_false, div_one] at this
 
 end Mathri.Log1p
