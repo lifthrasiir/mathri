@@ -25,7 +25,7 @@ Measured as in [timings.md](timings.md). Black dots are the programs of Mathri, 
 | `mathri_ndtrf_in` | the strict enclosure in every rounding mode | the same |
 | `mathri_ndtr_pN`, `N ≥ 5` | within `2^5` ulp (`mathri_ndtr_p5`) | no axiom |
 
-Every finite input has a finite result, `1/2` at `±0`; `+∞` gives `1`, `-∞` gives `+0`, NaN gives NaN. The programs have no FMA: the same code serves both ladders.
+Every finite input has a finite result, `1/2` at `±0`; `+∞` gives `1`, `-∞` gives `+0`, NaN gives NaN. The binary32 program has no FMA: the same code serves both ladders. `mathri_ndtr_p5` is two programs, with FMA and without.
 
 ## The binary32 program
 
@@ -56,9 +56,14 @@ For `2^-26 ≤ |x|`, `-0x1.c76074p3 < x < 0x1.64p2`, `y` is within `2^-48·Φ(x)
     a < 38.5:               r ≈ Φ(-a), then r (x < 0) or 1 - r (x > 0)
     otherwise:              0 (x < 0) or 1 (x > 0)         Φ(-38.5) < 2^-1074
 
-`r = E·C/2·E`: `a² = p + e` exactly (`Mathri/Special/Ndtr/F64/Square.lean`), `E ≈ e^(-p/4)` stays far from the subnormal range, and `C` is `erfcx z` from the binary64 cells of `erfc`, times `1 - e/2`. The error of `r` is at most `26·2^-53·Φ(-a)` and half the least subnormal (`Mathri.Special.Ndtr.big64_spec`), so that `2^5` ulp holds with room but no smaller power of two follows from this proof. The theorem is for round-to-nearest.
+`r = E·C/2·E`: `a² = p + e` exactly (`Mathri/Special/Ndtr/F64/Square.lean`), `E ≈ e^(-p/4)` stays far from the subnormal range, and `C` is `erfcx z` from the binary64 cells of `erfc`, times `1 - e/2`. The error of `r` is at most `26·2^-53·Φ(-a)` and half the least subnormal (`Mathri.Special.Ndtr.big64_spec`), so that `2^5` ulp holds with room but no smaller power of two follows from this proof.
 
-Outside round-to-nearest, `_p5` runs a program of its own in the caller's mode, with no FMA and no axiom ([`AnyMode/NoFma.lean`](../Mathri/Special/Ndtr/F64/AnyMode/NoFma.lean)).
+That program has no FMA. With FMA, `_p5` runs another one on the same tables ([`P5/Fma/Fn.lean`](../Mathri/Special/Ndtr/F64/P5/Fma/Fn.lean)), shorter in latency:
+* `erfcx z` is one binary64, a polynomial of degree 9 by Estrin's scheme (`Mathri.Special.F64.ecP`, [`ErfcxFma`](../Mathri/Special/F64/ErfcxFma/Spec.lean)): the error of up to `3.3·2^-53` this adds is small against the 12·2^-53 that the rounding of `z` costs;
+* `a² = p + e` is a product and an FMA, and `r = (E·C)·(E/2)`, `C = P - P·(e/2)`;
+* `r` and `1 - r` are both computed, and the sign of `x`, which no branch predictor can guess, selects one.
+
+Both programs are proved in every rounding mode, within 32 ulp with no axiom, so that outside round-to-nearest each runs in the caller's mode (`Mathri.Special.Ndtr.F64.P5.Fma.Gen.alt`, [`AnyMode/NoFma.lean`](../Mathri/Special/Ndtr/F64/AnyMode/NoFma.lean)).
 
 ## The axiom
 

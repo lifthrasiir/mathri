@@ -6,6 +6,7 @@ module
 public import Mathri.Registry.Base
 public import Mathri.Special.Ndtr.F32.IN.Gen
 public import Mathri.Special.Ndtr.F64.P5.Gen
+public import Mathri.Special.Ndtr.F64.P5.Fma.Gen
 public import Mathri.Special.Ndtr.F64.AnyMode.NoFma
 
 @[expose] public section
@@ -21,11 +22,11 @@ def ndtrf : Fam where
   ladder := [prog Ndtr.of32CR Ndtr.F32.CR.Gen.cr]
   ladderNoFma := [prog Ndtr.of32CR Ndtr.F32.CR.Gen.cr]
 
-/-- `mathri_ndtr_p5`, without FMA, serves both ladders. -/
+/-- `mathri_ndtr_p5`, with FMA and without. -/
 def ndtr : Fam where
   F := Ndtr.ndtr64
   minP := 5
-  ladder := [prog Ndtr.of64 Ndtr.F64.P5.Gen.p5]
+  ladder := [prog Ndtr.of64 Ndtr.F64.P5.Fma.Gen.p5]
   ladderNoFma := [prog Ndtr.of64 Ndtr.F64.P5.Gen.p5]
 
 /-- `mathri_ndtrf_cr` in the directed modes. -/
@@ -41,6 +42,7 @@ def ndtrEntries : Entries where
   crModes32 := [ndtrfModes]
   anyModesIn := [Ndtr.F32.IN.Gen.any]
   -- what `mathri_ndtr_p5` runs outside round-to-nearest
-  altModes64 := [Ndtr.F64.AnyMode.p5]
+  altModes64 := [Ndtr.F64.P5.Fma.Gen.alt]
+  altModes64NoFma := [Ndtr.F64.AnyMode.p5]
 
 end Mathri.Registry

@@ -16,6 +16,8 @@
 * `Mathri/Special/Ndtri/F64/AnyMode/Row/{Fn,Model,Rel,Table,Cell,Ker,Spec}.lean`: new, the directed modes of `ndtri_p3` with FMA on the table of round-to-nearest, and their proof from its checks; `Mathri/Special/Ndtri/F64/P3/Inst.lean` (`altRow`) and `Mathri/Registry/Special/Ndtri.lean` (`altModes64`) register them.
 * `Mathri/Special/F64/RelM.lean`: new, the error bounds of sums and products of `Mathri.Special.Erfinv.Rel` in every rounding mode.
 * `Mathri/Special/Dawson/F64/Fma/{Fn,Poly,Cells,Kernel}.lean`, `Mathri/Special/Dawson/F64/P4/Fma/{Spec,Gen}.lean`: new, `dawson_p4` with FMA, one program for every rounding mode; `Mathri/Registry/Special/Dawson.lean` registers it (`ladder`, `altModes64`). The program without FMA is unchanged, and its directed modes are now under `altModes64NoFma`.
+* `Mathri/Special/F64/ErfcxFma/{Fn,Spec}.lean`: new, `erfcx` on the cells of `erfc` and `e^x` as one binary64 each, with FMA in every rounding mode, for kernels that multiply them on.
+* `Mathri/Special/Ndtr/F64/P5/Fma/{Fn,Kernel,Spec,Gen}.lean`: new, `ndtr_p5` with FMA, one program for every rounding mode; `Mathri/Registry/Special/Ndtr.lean` registers it (`ladder`, `altModes64`). The program without FMA is unchanged, and its directed modes are now under `altModes64NoFma`.
 
 ## Cells
 
@@ -72,5 +74,14 @@ Every number is an estimate, by `tools/m4est.py` and `tools/zen5est.py`, before 
 | dawson_p4:2 | thr | typical | RD | 19.2 | 18.2 | 32.4 | 26.6 | — / 20.1 |
 | dawson_p4:4 | thr | typical | RN | 13.8 | 12.0 | 18.9 | 18.5 | — / 20.4 |
 | dawson_p4:8 | thr | typical | RN | 12.2 | 10.0 | 11.0 | 11.0 | — / 20.4 |
+| ndtr_p5:1 | lat | typical | RN | 93.3 (measured) | 74.6 | 106.4 | 86.9 | 67.3 / — |
+| ndtr_p5:1 | lat | typical | RD | 93.1 (measured) | 74.6 | 105.9 | 86.9 | 67.5 / — |
+| ndtr_p5:1 | thr | typical | RN | 32.1 | 22.2 | 50.1 (measured) | 36.3 | — / 42.5 |
+| ndtr_p5:1 | thr | typical | RD | 33.6 | 23.4 | 53.1 (measured) | 36.7 | — / 42.5 |
+| ndtr_p5:2 | thr | typical | RD | 25.0 | 21.7 | 39.3 | 31.5 | — / 42.5 |
+| ndtr_p5:4 | thr | typical | RD | 19.3 | 15.7 | 22.5 | 16.9 | — / 42.5 |
+| ndtr_p5:8 | thr | typical | RD | 16.7 | 12.8 | 14.7 | 11.3 | — / 42.5 |
 
 The estimate of `dawson_p4:2` on the 9700X before is 1.27 (RN) and 1.20 (RD) times what was measured (25.4 and 27.0), so that the cell after is likely nearer to 20–22 than to 26.
+
+The latency of `ndtr_p5:1` on the M4 is at the limit of 1.1: 74.6 against 74.0. The estimate before, 95.7, was 1.025 times what was measured, which would make it 72.8.
