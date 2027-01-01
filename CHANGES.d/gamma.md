@@ -15,6 +15,7 @@ All "before" and "after" numbers are estimates of `tools/m4est.py` and `tools/ze
 * `Mathri/Special/Digamma/Spec.lean`: a deprecated name.
 * `Mathri/Tgamma/F64/AnyMode/NoFma/{Fn,Inst}.lean`, `Mathri/Registry/AnyNoFma.lean`, `Mathri/Registry.lean`, `docs/tgamma.md`: the program of `tgamma_p0` and `tgamma_p3` for the directed modes also returns NaN for `x <= -2^52`, as a `TryModeN`.
 * `Mathri/Special/Digamma/F64/AnyMode/*.lean` (new), `Mathri/Registry/Special/Digamma.lean`, `docs/digamma.md`: a program of the binary64 `digamma` for the directed modes, by the recurrence `psi(x + 3) - 1/x - 1/(x + 1) - 1/(x + 2)` and the same table.
+* `Mathri/Special/Trigamma/F64/AnyMode/*.lean` (new), `Mathri/Special/Trigamma/F64/Row.lean`, `Mathri/Registry/Special/Trigamma64.lean`, `docs/trigamma.md`: a program of the binary64 `trigamma` for the directed modes, in scalar code on the M4.
 
 ## Cells
 
@@ -63,6 +64,8 @@ All "before" and "after" numbers are estimates of `tools/m4est.py` and `tools/ze
 | digamma_p0a:4 | thr | log | RD | 70.1 | 43.3 | 60.2 | 45.7 | 42.31 / — |
 | digamma_p0a:8 | thr | typical | RD | 51.4 | 39.8 | 34.2 | 32.2 | 46.13 / — |
 | digamma_p0a:8 | thr | log | RD | 54.1 | 38.2 | 50.3 | 34.1 | 42.31 / — |
+| trigamma_p0:1 | lat | typical | RD | 170.3 | 88.0 | as before | as before | — / — |
+| trigamma_p0:1 | thr | typical | RD | 166.2 | 24.0 | as before | as before | 78.7 / — |
 
 RU and RZ run the same program as RD.
 
@@ -73,3 +76,4 @@ RU and RZ run the same program as RD.
 * `tgamma_p0`, `tgamma_p3`, M4, log-uniform, directed modes: 1.08 (latency) and 1.10 (throughput) in scalar code by the estimate. The estimates of the 2, 4 and 8 lanes are of the new program alone, without the 5% of the log-uniform arguments that it leaves to the program of round-to-nearest. The old cells of 2 lanes on the 9700X measure 49 cycles where the estimate is 29 and 48.
 * `digamma_p0a:2`, M4, log-uniform, directed modes: 1.11 by the estimate. 4% of these arguments (`2^4` to `2^70`, `-2^52` to `-2`, below `2^-990`) still change the mode.
 * `digamma_p0a:1`, 9700X, directed modes: the estimate of the latency is 4-11% above the old one, of the throughput between -16% and +12%. The docs measure 92 and 89 cycles for the old throughput, where the estimate is 55 and 70: a change of the mode costs more there than the estimate has.
+* `trigamma_p0:2`, M4, throughput, typical, directed modes: 1.13 stays. The new program would give 19.5 cycles there, but it leaves `x < 2^-480` and `x >= 16` undecided, three quarters of the log-uniform arguments, which would then cost 20% more on vectors. With `1/x` and `1/x^2` on the mantissa of `x` it could run on all lanes.

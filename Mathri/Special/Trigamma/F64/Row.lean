@@ -38,7 +38,7 @@ def rowOK (ws : List ℕ) (C : RowCert) : Bool :=
     decide (C.Lm ≤ 2 ^ 248) &&
     decide ((C.lo : ℚ) / 2 ^ 100 + 1 / 2 ^ 64 + pabs (rowPoly ws) (C.b / 2 ^ C.s) + C.b / 2 ^ C.s * errP C ≤ (C.y : ℚ) / 2 ^ 120)
 
-private theorem polyOK_spec {ws : List ℕ} {C : RowCert} (h : polyOK ws C = true) {z : Binary64}
+theorem polyOK_spec {ws : List ℕ} {C : RowCert} (h : polyOK ws C = true) {z : Binary64}
     (h1 : ((C.u : ℝ) - C.v) / 2 ^ C.s ≤ val z) (h2 : val z ≤ ((C.u : ℝ) + C.v) / 2 ^ C.s) :
     ws.length = 12 ∧ |val z| ≤ (C.b : ℝ) / 2 ^ C.s ∧ |val z| ≤ 1 ∧
       |wv (ws.getD 10 0) + wv (ws.getD 11 0) + rowP ws (val z) (val z) - psi1 ((C.a : ℝ) / 2 ^ C.t + val z)| ≤

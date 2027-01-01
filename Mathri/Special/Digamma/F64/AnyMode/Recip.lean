@@ -43,7 +43,7 @@ structure Arg (b : Bool) (u e : Binary64) (U : ℝ) : Prop where
   hi : |U| ≤ 16
 
 /-- The rest of the quotient, for `q·u` near `-1`. -/
-private theorem resM_spec (m : Mode) (b : Bool) {q u : Binary64} (fq : Fin64 q) (fu : Fin64 u)
+theorem resM_spec (m : Mode) (b : Bool) {q u : Binary64} (fq : Fin64 q) (fu : Fin64 u)
     (h : |val q * val u + 1| ≤ 1 / 2 ^ 50)
     (hq : b = false → (2 : ℝ) ^ (-484 : ℤ) ≤ |val q| ∧ |val q| ≤ 2 ^ (500 : ℤ))
     (hu : b = false → (2 : ℝ) ^ (-484 : ℤ) ≤ |val u| ∧ |val u| ≤ 2 ^ (500 : ℤ)) :

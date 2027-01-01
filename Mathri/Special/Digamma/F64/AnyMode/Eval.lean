@@ -32,7 +32,7 @@ private theorem ite_dec {t : Ty} {c : Exp Γ .bool} {a b : Exp Γ t} {ρ : Env �
   · rw [ite_eq_left h, decide_eq_true h]; rfl
   · rw [ite_eq_right h, decide_eq_false h]; rfl
 
-private theorem resMIR_evalM (b : Bool) (q a : Exp Γ .f64) (ρ : Env Γ) :
+theorem resMIR_evalM (b : Bool) (q a : Exp Γ .f64) (ρ : Env Γ) :
     (resMIR b q a).evalM m pool ρ = resM m b (q.evalM m pool ρ) (a.evalM m pool ρ) := by
   cases b
   · simp only [resMIR, resM, Bool.false_eq_true, ite_false, dkPCall_evalM, Exp.evalM]
@@ -52,7 +52,8 @@ private theorem polesBody_evalM (b : Bool) (x : Binary64) :
   rfl
 end
 
-private theorem if_dec {α : Type} (p : Prop) [Decidable p] (a b : α) : (if decide p = true then a else b) = if p then a else b := by
+/-- `if` on a `decide`. -/
+theorem if_dec {α : Type} (p : Prop) [Decidable p] (a b : α) : (if decide p = true then a else b) = if p then a else b := by
   simp only [decide_eq_true_eq]
 
 private theorem mainIR_evalM (m : Mode) (pool : Nat → Binary32) (b : Bool) (T : List (BitVec 64)) (x : Binary64) (ax : BitVec 64) :
