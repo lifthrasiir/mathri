@@ -4,28 +4,35 @@ targets with FMA: a quadratic in each row of the table of `cr` (`Mathri.Pi.F32.R
 -/
 module
 
-public import Mathri.Pi.F32.RowLowFn
+public import Mathri.Pi.F32.AnyRow.LowKer
 public import Mathri.Pi.F32.P0.WideInst
 public import Mathri.Pi.Promise
+import Mathri.Pi.F32.AnyRow.P0Spec
 
 @[expose] public section
 
 namespace Mathri.Pi.F32.P11.Inst
 
-open Mathri.Pi
+open Mathri.Pi Mathri.Pi.AnyRow
 
 def sinpif_p11 : CertifiedPi32 where
   which := .sin
-  fn := lowFn .sin k2IR P0.WideInst.sinpif_p0.fn "sinpif_p11_slow" "mathri_sinpif_p11"
+  fn := ⟨"mathri_sinpif_p11", arIR .sin (.rn 0x48400000 3) kSin2 false none (hiOf .sin) P0.WideInst.sinpif_p0.fn "sinpif_p11_slow"⟩
   p := some 11
   theorem_ := "Mathri.Pi.F32.P11.Inst.sinpif_p11"
-  sound := lowFn_sin k2IR_ok k2_low (piSpec32_weaken (w := .sin) (a := .p 0) (b := .p 11) P0.WideInst.sinpif_p0.sound (by decide)) _ _
+  sound := by
+    rw [lowRow_run]
+    exact sinG (Q := fun y v => Acc32 (some 11) y v) rn_sRed_sin (piSpec32_weaken (w := .sin) (a := .p 0) (b := .p 11) P0.WideInst.sinpif_p0.sound (by decide)) (sin_main_low (f := k2) rfl k2_low rn_sRed_sin)
+      (sin_tiny_rn (by norm_num))
 
 def cospif_p11 : CertifiedPi32 where
   which := .cos
-  fn := lowFn .cos k2IR P0.WideInst.cospif_p0.fn "cospif_p11_slow" "mathri_cospif_p11"
+  fn := ⟨"mathri_cospif_p11", arIR .cos (.rn 0x48400020 3) kSin2 false none (hiOf .cos) P0.WideInst.cospif_p0.fn "cospif_p11_slow"⟩
   p := some 11
   theorem_ := "Mathri.Pi.F32.P11.Inst.cospif_p11"
-  sound := lowFn_cos k2IR_ok k2_low (by decide +kernel) (piSpec32_weaken (w := .cos) (a := .p 0) (b := .p 11) P0.WideInst.cospif_p0.sound (by decide)) _ _
+  sound := by
+    rw [lowRow_run]
+    exact cosG (Q := fun y v => Acc32 (some 11) y v) rn_sRed_cos (piSpec32_weaken (w := .cos) (a := .p 0) (b := .p 11) P0.WideInst.cospif_p0.sound (by decide)) (acc_one _ rfl) (cos_main_low (f := k2) rfl k2_low rn_sRed_cos)
+      (cos_tiny_rn (by norm_num))
 
 end Mathri.Pi.F32.P11.Inst
