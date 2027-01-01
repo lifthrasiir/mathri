@@ -4,7 +4,7 @@ in binary32 within one ulp, with no axiom.
 -/
 module
 
-public import Mathri.Special.BesselIn.F32.Spec
+public import Mathri.Special.BesselIn.F32.P0.Near2
 
 @[expose] public section
 
@@ -40,16 +40,16 @@ def i1ef_p0NoFma : CertifiedI1ef where
 
 /-- `i2f`, within one ulp. -/
 def i2f_p0 : CertifiedI2f where
-  fn := iFn true 2 "mathri_i2f_p0"
+  fn := ⟨"mathri_i2f_p0", i2IR false true⟩
   p := 0
   theorem_ := "Mathri.Special.BesselIn.F32.P0.Inst.i2f_p0"
-  sound := i2_spec true _
+  sound := i2N_spec _ true
 
 /-- `i2f` without FMA, within one ulp. -/
 def i2f_p0NoFma : CertifiedI2f where
-  fn := iFn false 2 "mathri_i2f_p0"
+  fn := ⟨"mathri_i2f_p0", i2IR false false⟩
   p := 0
   theorem_ := "Mathri.Special.BesselIn.F32.P0.Inst.i2f_p0NoFma"
-  sound := i2_spec false _
+  sound := i2N_spec _ false
 
 end Mathri.Special.BesselIn.F32.P0.Inst
