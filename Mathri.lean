@@ -2723,6 +2723,8 @@ public import Mathri.Exp.F64.AnyMode.NoFma.TinySpec
 public import Mathri.Exp.F64.AnyMode.NoFma.TinyTerms
 public import Mathri.Exp.F64.AnyMode.NoFma.TinyWords
 public import Mathri.Exp.F64.AnyMode.Poly
+public import Mathri.Exp.F64.AnyMode.QuickInst
+public import Mathri.Exp.F64.AnyMode.QuickRed
 public import Mathri.Exp.F64.AnyMode.Red
 public import Mathri.Exp.F64.AnyMode.Spec
 public import Mathri.Exp.F64.AnyMode.Sum
@@ -2847,6 +2849,7 @@ public import Mathri.Exp10.F64.AnyMode.NoFma.Inst
 public import Mathri.Exp10.F64.AnyMode.NoFma.KerFn
 public import Mathri.Exp10.F64.AnyMode.NoFma.KerSpec
 public import Mathri.Exp10.F64.AnyMode.Poly
+public import Mathri.Exp10.F64.AnyMode.QuickInst
 public import Mathri.Exp10.F64.AnyMode.Red
 public import Mathri.Exp10.F64.AnyMode.Spec
 public import Mathri.Exp10.F64.CR.AccRed
@@ -3382,6 +3385,9 @@ public import Mathri.Exp2.F64.AnyMode.DirEnds
 public import Mathri.Exp2.F64.AnyMode.Bias
 public import Mathri.Exp2.F64.AnyMode.Deg4
 public import Mathri.Exp2.F64.AnyMode.Deg4Inst
+public import Mathri.Exp2.F64.AnyMode.QuickErr
+public import Mathri.Exp2.F64.AnyMode.QuickFn
+public import Mathri.Exp2.F64.AnyMode.QuickInst
 public import Mathri.Exp2.F64.AnyMode.Shift
 public import Mathri.Exp2.F64.AnyMode.Inst
 public import Mathri.Exp2.F64.AnyMode.Kernel

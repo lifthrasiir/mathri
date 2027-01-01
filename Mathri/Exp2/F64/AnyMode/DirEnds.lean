@@ -290,6 +290,53 @@ private theorem under_isRound {m : Mode} (hm : m = .down ∨ m = .up ∨ m = .to
   have := exp_neg_lt (t := -(val x * lam)) (by linarith only [h1, ht])
   rwa [neg_neg] at this
 
+/-- What `Mathri.AltDir64.anyMode` says of `d`, of the program `f` on `[lo, bound)`. -/
+def Any (d : AltDir64) (lo bound : BitVec 64) (f : Fn1D) : Prop :=
+  ∀ m : IR.Mode, (m = .down ∨ m = .up ∨ m = .towardZero) → ∀ x : Binary64,
+    Fin64 x → ¬ alt64Cond lo x → alt64Cond bound x →
+    f.runM m x = altNaN64 ∨ AltDirOK (d.special x) m (d.F.out (val x)) (f.runM m x)
+
+/-- `withFar` on a program `f` that is right in the window of `d`. -/
+theorem widen_any (d : AltDir64) {f : Fn1D} (hf : Any d d.lo d.bound f) (tp tn : BitVec 64) (lam : Erased ℝ)
+    (hlam : 0 < lam.out)
+    (hF : ∀ v, d.F.out v = Real.exp (v * lam.out))
+    (hw : 2 ^ 52 ≤ d.lo.toNat ∧ d.lo.toNat < d.bound.toNat ∧ d.bound.toNat ≤ tp.toNat ∧
+      d.bound.toNat ≤ tn.toNat)
+    (hlo : wordAbs d.lo.toNat ≤ 1 / 2 ^ 54 ∧ wordAbs d.lo.toNat * lam.out ≤ 1 / 2 ^ 55)
+    (htp : 1024 * Real.log 2 ≤ wordAbs tp.toNat * lam.out)
+    (htn : 1074 * Real.log 2 < wordAbs tn.toNat * lam.out) :
+    Any d 0#64 wEvery64 (withFar d.lo d.bound tp tn f) := by
+  intro m hm x hx _ _
+  obtain ⟨bx, hbx⟩ : ∃ bx : BitVec 64, bx = BitVec.ofNat 64 (ExecFloat.Binary.toNatBits x) :=
+    ⟨_, rfl⟩
+  obtain ⟨w1, w2, w3, w4⟩ := hw
+  have i1 := d.bound.isLt
+  have i2 := tp.isLt
+  have i3 := tn.isLt
+  have i4 := (bx &&& 0x7fffffffffffffff#64).isLt
+  have hfin : (bx &&& 0x7fffffffffffffff#64).toNat < wInf.toNat := by
+    rw [hbx, word64_abs_toNat]; exact (fin_iff_abs x).1 hx
+  rw [withFar_runM d.lo d.bound tp tn f m x bx hbx]
+  dsimp only
+  rw [ite_eq_left hfin]
+  split_ifs with h hn h1 h2 h1 h2
+  · refine hf m hm x hx ?_ ?_ <;> unfold alt64Cond <;> rw [← hbx] <;>
+      rw [BitVec.toNat_sub, BitVec.toNat_sub] at h <;> omega
+  · exact Or.inl rfl
+  · refine Or.inr (.of <| .inl ?_)
+    rw [hF]
+    exact tiny_isRound hm hx hbx (below h1 h2 (w2.trans_le w4)) w1 hlam hlo.1 hlo.2
+  · refine Or.inr (.of <| .inl ?_)
+    rw [hF]
+    exact under_isRound hm hx hbx hn h2 (by omega) hlam htn
+  · exact Or.inl rfl
+  · refine Or.inr (.of <| .inl ?_)
+    rw [hF]
+    exact tiny_isRound hm hx hbx (below h1 h2 (w2.trans_le w3)) w1 hlam hlo.1 hlo.2
+  · refine Or.inr (.of <| .inl ?_)
+    rw [hF]
+    exact over_isRound hm hx hbx hn h2 (by omega) hlam htp
+
 /-- **The entry on every finite `x`**: `d` in its window `[d.lo, d.bound)`, `farIR` outside it, when `d.F` is
 `e^(λx)`, its rounding next to `0` is that of `1 + x`, and it overflows from `tp` up and underflows from `-tn`
 down. -/
@@ -307,36 +354,9 @@ def widenFar (d : AltDir64) (tp tn : BitVec 64) (lam : Erased ℝ) (hlam : 0 < l
   -- past `wInf` the program returns NaN (`withFar_nonfinite`)
   bound := wEvery64
   special := d.special
-  anyMode := fun m hm x hx _ _ => by
-    obtain ⟨bx, hbx⟩ : ∃ bx : BitVec 64, bx = BitVec.ofNat 64 (ExecFloat.Binary.toNatBits x) :=
-      ⟨_, rfl⟩
-    obtain ⟨w1, w2, w3, w4⟩ := hw
-    have i1 := d.bound.isLt
-    have i2 := tp.isLt
-    have i3 := tn.isLt
-    have i4 := (bx &&& 0x7fffffffffffffff#64).isLt
-    have hfin : (bx &&& 0x7fffffffffffffff#64).toNat < wInf.toNat := by
-      rw [hbx, word64_abs_toNat]; exact (fin_iff_abs x).1 hx
-    rw [withFar_runM d.lo d.bound tp tn d.alt m x bx hbx]
-    dsimp only
-    rw [ite_eq_left hfin]
-    split_ifs with h hn h1 h2 h1 h2
-    · refine d.anyMode m hm x hx ?_ ?_ <;> unfold alt64Cond <;> rw [← hbx] <;>
-        rw [BitVec.toNat_sub, BitVec.toNat_sub] at h <;> omega
-    · exact Or.inl rfl
-    · refine Or.inr (.of <| .inl ?_)
-      rw [hF]
-      exact tiny_isRound hm hx hbx (below h1 h2 (w2.trans_le w4)) w1 hlam hlo.1 hlo.2
-    · refine Or.inr (.of <| .inl ?_)
-      rw [hF]
-      exact under_isRound hm hx hbx hn h2 (by omega) hlam htn
-    · exact Or.inl rfl
-    · refine Or.inr (.of <| .inl ?_)
-      rw [hF]
-      exact tiny_isRound hm hx hbx (below h1 h2 (w2.trans_le w3)) w1 hlam hlo.1 hlo.2
-    · refine Or.inr (.of <| .inl ?_)
-      rw [hF]
-      exact over_isRound hm hx hbx hn h2 (by omega) hlam htp
+  anyMode := widen_any d d.anyMode tp tn lam hlam hF hw hlo htp htn
+  spmd := d.spmd.map fun f =>
+    ⟨withFar d.lo d.bound tp tn f.val, widen_any d f.property tp tn lam hlam hF hw hlo htp htn⟩
   theorem_ := theorem_
 
 end Mathri.Exp2.DirEnds
