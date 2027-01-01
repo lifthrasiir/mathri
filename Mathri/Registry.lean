@@ -103,6 +103,7 @@ public import Mathri.Pi.F32.P12.NoFma
 public import Mathri.Pi.F32.P13.NoFma
 public import Mathri.Pi.F32.P4.NoFma
 public import Mathri.Pi.F32.CR.CellPoly.Inst
+public import Mathri.Pi.F32.CR.LaneInst
 public import Mathri.Pi.F32.CR.RowInst
 public import Mathri.Pi.F32.CR.TanRowInst
 public import Mathri.Pi.F32.P0.AnyInst
@@ -1002,16 +1003,16 @@ def tanf : Fam where
         "Mathri.TMD.tanf_tmd, Mathri.TMD.tanf_cell"
       spmd := some (Tan.ofTanfCR Tan.F32.CR.CellPoly.Gen.cr "Mathri.TMD.tanf_cell") }]
 
-/-- `mathri_sinpif_cr` with FMA: the row kernel in scalar code, the cell polynomials in SPMD code,
+/-- `mathri_sinpif_cr` with FMA: the row kernel in scalar code and in the directed modes, the cell polynomials in SPMD code to nearest,
 where a row of the table is eight gathers. -/
 def sinpifRow : Rung (Pi.pi32 .sin) :=
   { pi32 .sin Pi.F32.CR.RowInst.sinpif_cr with
-    spmd := some (Pi.ofPi32 Pi.F32.CR.CellPoly.Inst.sinpif_cr) }
+    spmd := some (Pi.ofPi32 Pi.F32.CR.LaneInst.sinpif_cr) }
 
 /-- `mathri_cospif_cr` with FMA, as `sinpifRow`. -/
 def cospifRow : Rung (Pi.pi32 .cos) :=
   { pi32 .cos Pi.F32.CR.RowInst.cospif_cr with
-    spmd := some (Pi.ofPi32 Pi.F32.CR.CellPoly.Inst.cospif_cr) }
+    spmd := some (Pi.ofPi32 Pi.F32.CR.LaneInst.cospif_cr) }
 
 def sinpif : Fam where
   F := Pi.pi32 .sin
@@ -1035,8 +1036,7 @@ def sinpif : Fam where
     rungAt (.p 0) (pi32 .sin Pi.F32.P0.RowInst.sinpif_p0) (pi32 .sin Pi.F32.P0.WideInst.sinpif_p0),
     sinpifRow]
   -- `mathri_sinpif_p0` is what the others run outside round-to-nearest (`altModes32`, `altModes32NoFma`)
-  work := [{ pi32 .sin Pi.F32.P0.AnyInst.sinpif_p0 with
-    spmd := some (Pi.ofPi32 Pi.F32.P0.Inst.sinpif_p0) }]
+  work := [pi32 .sin Pi.F32.P0.AnyInst.sinpif_p0]
   workNoFma := [pi32 .sin Pi.F32.P1.NoFma.sinpif_p1,
     pi32 .sin Pi.F32.P0.Inst.sinpif_p0NoFma]
 
@@ -1063,15 +1063,14 @@ def cospif : Fam where
     rungAt (.p 0) (pi32 .cos Pi.F32.P0.RowInst.cospif_p0) (pi32 .cos Pi.F32.P0.WideInst.cospif_p0),
     cospifRow]
   -- `mathri_cospif_p0` is what the others run outside round-to-nearest (`altModes32`, `altModes32NoFma`)
-  work := [{ pi32 .cos Pi.F32.P0.AnyInst.cospif_p0 with
-    spmd := some (Pi.ofPi32 Pi.F32.P0.Inst.cospif_p0) }]
+  work := [pi32 .cos Pi.F32.P0.AnyInst.cospif_p0]
   workNoFma := [pi32 .cos Pi.F32.P1.NoFma.cospif_p1,
     pi32 .cos Pi.F32.P0.Inst.cospif_p0NoFma]
 
 /-- `mathri_tanpif_cr` with FMA, as `sinpifRow`. -/
 def tanpifRow : Rung (Pi.pi32 .tan) :=
   { pi32 .tan Pi.F32.CR.TanRowInst.tanpif_cr with
-    spmd := some (Pi.ofPi32 Pi.F32.CR.CellPoly.Inst.tanpif_cr) }
+    spmd := some (Pi.ofPi32 Pi.F32.CR.LaneInst.tanpif_cr) }
 
 def tanpif : Fam where
   F := Pi.pi32 .tan
@@ -1102,8 +1101,7 @@ def tanpif : Fam where
       (pi32 .tan Pi.F32.P0.WideInst.tanpif_p0),
     tanpifRow]
   -- what the others run outside round-to-nearest (`altModes32`, `altModes32NoFma`)
-  work := [{ pi32 .tan Pi.F32.P0.AnyInst.tanpif_p0 with
-    spmd := some (Pi.ofPi32 Pi.F32.P0.Inst.tanpif_p0) }]
+  work := [pi32 .tan Pi.F32.P0.AnyInst.tanpif_p0]
   workNoFma := [pi32 .tan Pi.F32.P0.Inst.tanpif_p0NoFma]
 
 /-- `prog` for a program whose theorem rests on the axiom `ax`, its accuracy a `_pN`. -/
@@ -3758,20 +3756,20 @@ def crModes32Spmd : List CRMode32 :=
        rw [Erased.out_mk]; exact (Atan.F32.CR.CellPoly.SqAcosGen.spec m).1 x hx hd,
      "Mathri.Atan.F32.CR.CellPoly.SqAcosGen.spec"⟩,
    ⟨Pi.pi32 .sin, .mk fun x => Real.sin (Real.pi * x), (¬ TMD.pifSpecial .sin ·),
-     Pi.ofPi32 Pi.F32.CR.CellPoly.Inst.sinpif_cr, rfl, fun {m} _ x hx hd _ => by
-       rw [Erased.out_mk]; exact (Pi.F32.CR.CellPoly.Inst.sinpif_spec m).1 x hx fun n e => hd
+     Pi.ofPi32 Pi.F32.CR.LaneInst.sinpif_cr, rfl, fun {m} _ x hx hd _ => by
+       rw [Erased.out_mk]; exact (Pi.F32.CR.LaneInst.sinpif_spec m).1 x hx fun n e => hd
          ⟨n, e⟩,
-     "Mathri.Pi.F32.CR.CellPoly.Inst.sinpif_spec"⟩,
+     "Mathri.Pi.F32.CR.LaneInst.sinpif_spec"⟩,
    ⟨Pi.pi32 .cos, .mk fun x => Real.cos (Real.pi * x), (¬ TMD.pifSpecial .cos ·),
-     Pi.ofPi32 Pi.F32.CR.CellPoly.Inst.cospif_cr, rfl, fun {m} _ x hx hd _ => by
-       rw [Erased.out_mk]; exact (Pi.F32.CR.CellPoly.Inst.cospif_spec m).1 x hx fun n e => hd
+     Pi.ofPi32 Pi.F32.CR.LaneInst.cospif_cr, rfl, fun {m} _ x hx hd _ => by
+       rw [Erased.out_mk]; exact (Pi.F32.CR.LaneInst.cospif_spec m).1 x hx fun n e => hd
          ⟨n, e⟩,
-     "Mathri.Pi.F32.CR.CellPoly.Inst.cospif_spec"⟩,
+     "Mathri.Pi.F32.CR.LaneInst.cospif_spec"⟩,
    ⟨Pi.pi32 .tan, .mk fun x => Real.tan (Real.pi * x), (¬ TMD.pifSpecial .tan ·),
-     Pi.ofPi32 Pi.F32.CR.CellPoly.Inst.tanpif_cr, rfl, fun {m} _ x hx hd _ => by
-       rw [Erased.out_mk]; exact (Pi.F32.CR.CellPoly.Inst.tanpif_spec m).1 x hx fun n e => hd
+     Pi.ofPi32 Pi.F32.CR.LaneInst.tanpif_cr, rfl, fun {m} _ x hx hd _ => by
+       rw [Erased.out_mk]; exact (Pi.F32.CR.LaneInst.tanpif_spec m).1 x hx fun n e => hd
          ⟨n, e⟩,
-     "Mathri.Pi.F32.CR.CellPoly.Inst.tanpif_spec"⟩,
+     "Mathri.Pi.F32.CR.LaneInst.tanpif_spec"⟩,
    ⟨Sin.sinf, .mk Real.sin, fun _ => True,
      Sin.ofSinfCR Sin.F32.CR.CellPoly.Inst.sinf_cr "Mathri.TMD.sinf_tmd, Mathri.TMD.sinf_cell", rfl,
      fun {m} _ x hx _ h0 => by
@@ -3941,13 +3939,7 @@ theorem lgammaf_p0_any (m : IR.Mode) :
 
 /-- Separate all-mode proofs of the SPMD programs of point rungs. -/
 def anyModes32Spmd : List AnyMode32 :=
-  [Pi.anyPi32 Pi.F32.P0.Inst.sinpif_p0 Pi.F32.P0.Inst.sinpif_p0_any
-     "Mathri.Pi.F32.P0.Inst.sinpif_p0_any",
-   Pi.anyPi32 Pi.F32.P0.Inst.cospif_p0 Pi.F32.P0.Inst.cospif_p0_any
-     "Mathri.Pi.F32.P0.Inst.cospif_p0_any",
-   Pi.anyPi32 Pi.F32.P0.Inst.tanpif_p0 Pi.F32.P0.Inst.tanpif_p0_any
-     "Mathri.Pi.F32.P0.Inst.tanpif_p0_any",
-   Asinh.anyAsinhf Asinh.F32.P0.Vector.asinhf_p0 Asinh.F32.P0.Vector.asinhf_p0_any
+  [Asinh.anyAsinhf Asinh.F32.P0.Vector.asinhf_p0 Asinh.F32.P0.Vector.asinhf_p0_any
      "Mathri.Asinh.F32.P0.Vector.asinhf_p0_any",
    Asinh.anyAcoshf Asinh.F32.P0.Vector.acoshf_p0 Asinh.F32.P0.Vector.acoshf_p0_any
      "Mathri.Asinh.F32.P0.Vector.acoshf_p0_any",
