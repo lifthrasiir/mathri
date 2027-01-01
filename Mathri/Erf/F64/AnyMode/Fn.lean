@@ -34,10 +34,11 @@ def naH : ℕ := 0x4020100000000000
 def na8 : ℕ := 0x4020000000000000
 def naE0 : ℕ := 0xbca7fb4000000000
 
-/-- The rows' pair `(h, r)` and the width's factor `k`, on `[am, …]`, `am` the word of an `a` in `[2^-30, 95/16)`:
-`a` without its 9 lowest bits plus `8 + 1/32`, which is exact from `2^-6` on, holds the integer `j` nearest to
-`16·a` in the bits from 45 on. -/
-def naRowIR (T : List (BitVec 64)) : Exp (.u64 :: Γ) (.tup [.f64, .f64, .f64]) :=
+/-- `body` on the rows' pair `(h, r)`, in `[r, h, z, z, n, n, z, S, am, …]`, `n` the index of the row, on
+`[am, …]`, `am` the word of an `a` in `[2^-30, 95/16)`: `a` without its 9 lowest bits plus `8 + 1/32`, which is exact
+from `2^-6` on, holds the integer `j` nearest to `16·a` in the bits from 45 on. -/
+def naRowC {t : Ty} (T : List (BitVec 64))
+    (body : Exp (.f64 :: .f64 :: .f64 :: .f64 :: .u32 :: .u32 :: .f64 :: .u64 :: .u64 :: Γ) t) : Exp (.u64 :: Γ) t :=
   .note (.rem "The rows: j is the integer nearest to 16*a, in the bits of S from 45 on, and z = a - j/16, exact.") <|
   .let_ "S" (.bits64 (.add64 (.ofBits64 (.and (v# 0) (.word 0xfffffffffffffe00#64))) (.f64 naH))) <|
   -- [z, S, am]
@@ -48,8 +49,11 @@ def naRowIR (T : List (BitVec 64)) : Exp (.u64 :: Γ) (.tup [.f64, .f64, .f64]) 
   .let_ "zz" (v# 2) <|
   .let_ "zs" (v# 0) <|
   -- [l, h, zs, zz, rp, r, z, S, am]
-  .unpack (names := ["h", "l"]) (rowKerMIR true T) <|
-  .tcons (v# 1) (.tcons (v# 0) (.tcons (.fma64 (rwIR T (v# 5) 12) (.f64 nfEk) (.f64 naE0)) .tnil))
+  .unpack (names := ["h", "l"]) (rowKerMIR true T) body
+
+/-- The rows' pair `(h, r)` and the width's factor `k`, on `[am, …]`. -/
+def naRowIR (T : List (BitVec 64)) : Exp (.u64 :: Γ) (.tup [.f64, .f64, .f64]) :=
+  naRowC T <| .tcons (v# 1) (.tcons (v# 0) (.tcons (.fma64 (rwIR T (v# 5) 12) (.f64 nfEk) (.f64 naE0)) .tnil))
 
 /-- The tiny and the huge `x`, on `[ax, ux, x]`. -/
 def naTailIR : Exp (.u64 :: .u64 :: .f64 :: Γ) (.tup [.f64, .u64]) :=

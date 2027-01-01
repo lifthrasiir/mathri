@@ -66,7 +66,7 @@ instance (m : Mode) (T : List (BitVec 64)) (x : Binary64) : Decidable (NaOK m T 
 theorem naRowIR_evalM {Γ : List Ty} (m : Mode) (T : List (BitVec 64)) (am : BitVec 64) (ρ : Env Γ) :
     (naRowIR T).evalM m (fun w => ExecFloat.Binary.ofNatBits w) (.cons am ρ) =
       ((naRow m T am).1, (naRow m T am).2.1, (naRow m T am).2.2, ()) := by
-  simp only [naRowIR, Exp.evalM, Env.get, rowKerMIR_evalM, rwIR]
+  simp only [naRowIR, naRowC, Exp.evalM, Env.get, rowKerMIR_evalM, rwIR]
   rfl
 
 theorem erfAnyDirIR_evalM (m : Mode) (T : List (BitVec 64)) (x : Binary64) :
@@ -378,7 +378,7 @@ private theorem naFar_round {m : Mode} {x : Binary64} (hx : Fin64 x)
 /-! ## The program -/
 
 /-- The rounding test, made by the program itself: where it passes, `h + (l - w)` is finite, so no NaN. -/
-theorem zivDDN_round (m : Mode) {E h l : Binary64} {v e B : ℝ} (H : NearDD E h l v e B) (hv : |v| ≤ 1)
+theorem zivDDN_round (m : Mode) {E h l : Binary64} {v e B : ℝ} (H : NearDD E h l v e B) (hv : |v| ≤ 2)
     (hc : zivEq m (ExecFloat.Binary.mul h E m) h l) : IsRound m v (lbDD m (ExecFloat.Binary.mul h E m) h l) := by
   have hz : zivDDN m E h l = lbDD m (ExecFloat.Binary.mul h E m) h l := ite_eq_left hc
   rcases zivDDN_spec m H with h0 | h0
@@ -391,9 +391,9 @@ theorem zivDDN_round (m : Mode) {E h l : Binary64} {v e B : ℝ} (H : NearDD E h
   have e0 : 0 ≤ e := by have := H.hB0; have := H.hBe; linarith only [H.hB0, H.hBe]
   have e1 : e ≤ 1 := H.he1.trans (by norm_num)
   have al : |val l| ≤ 1 := H.hl.trans (by linarith only [hv])
-  have ah : |val h| ≤ 4 := by
+  have ah : |val h| ≤ 5 := by
     have a := H.hv
-    have b : B * |v| ≤ 1 := (mul_le_mul (by linarith only [H.hBe, e1] : B ≤ 1) hv (abs_nonneg _) zero_le_one).trans (mul_one _).le
+    have b : B * |v| ≤ 2 := (mul_le_mul (by linarith only [H.hBe, e1] : B ≤ 1) hv (abs_nonneg _) zero_le_one).trans (one_mul _).le
     have c := abs_sub_abs_le_abs_sub (val h) (v - val l)
     rw [show val h - (v - val l) = val h + val l - v by ring] at c
     have d := abs_sub v (val l)
@@ -403,10 +403,10 @@ theorem zivDDN_round (m : Mode) {E h l : Binary64} {v e B : ℝ} (H : NearDD E h
     rw [← hz, u_eq] at r
     have s := abs_le_of_sub r
     norm_num at s; linarith only [s, ht, hη]
-  have pw : |val h * val E| ≤ 4 := by
+  have pw : |val h * val E| ≤ 5 := by
     rw [H.hE, abs_mul, abs_of_nonneg e0]
-    calc |val h| * e ≤ 4 * 1 := mul_le_mul ah e1 e0 (by norm_num)
-      _ = 4 := by norm_num
+    calc |val h| * e ≤ 5 * 1 := mul_le_mul ah e1 e0 (by norm_num)
+      _ = 5 := by norm_num
   obtain ⟨fw, vw⟩ := mulM_spec m H.fh H.fE (by linarith only [pw, big])
   have aw := small vw (by linarith only [pw])
   have p1 := abs_sub (val l) (val (ExecFloat.Binary.mul h E m))
@@ -441,7 +441,7 @@ theorem naPair_round {T : List (BitVec 64)} (hT : NfRowsOK true T) {m : Mode} {x
       have := (bits64 x &&& 0x7fffffffffffffff#64).isLt
       unfold wTiny64 wBig64 at *
       omega
-    obtain ⟨e, B, H⟩ := naRow_near m hT r.1 r.2
+    obtain ⟨e, B, -, -, H⟩ := naRow_near m hT r.1 r.2
     rw [hax, ← av] at H
     have H' : NearDD (naRow m T (bits64 x &&& 0x7fffffffffffffff#64)).2.2
         (a64Sgn (naRow m T (bits64 x &&& 0x7fffffffffffffff#64)).1 x)
@@ -455,7 +455,7 @@ theorem naPair_round {T : List (BitVec 64)} (hT : NfRowsOK true T) {m : Mode} {x
     have a := FloatLib.Numerics.erf_lt_one (val x)
     have b := FloatLib.Numerics.erf_lt_one (-val x)
     rw [erf_neg] at b
-    exact ⟨by linarith only [b], a.le⟩
+    exact ⟨by linarith only [b], by linarith only [a]⟩
   rw [ite_eq_right c1] at he ⊢
   have he' : naT m naLo x = naT m naHi x := by
     have := congrArg BitVec.toNat he

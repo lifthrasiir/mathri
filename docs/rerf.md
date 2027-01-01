@@ -59,6 +59,21 @@ value within an ulp of the result is past the largest finite one. No axiom.
   product can overflow, exactly where the result does. The next term of `1/erf` is `|x|·√π/6`, below `2^-60` of it.
 * From `95.5/16` on, `1/erf x` is within `2^-53` of `1`.
 
+With FMA, the directed modes have a program of their own in the caller's mode
+([`Mathri/Special/Rerf/F64/AnyMode/`](../Mathri/Special/Rerf/F64/AnyMode/)), within an ulp on every finite input
+(`Mathri.Special.Rerf.F64.rerfAny_spec`), no axiom:
+
+    2^-30 ≤ |x| < 95/16         h + r near erf |x|, from the rows in the caller's mode (erf.md);  q = 1/h,
+                                p = q·((1 - q·h) - q·r),  then the end `fixDD` of DEVELOPING.md on q + p
+    2^-1020 ≤ |x| < 2^-30       q = C/|x|,  t = C - q·|x| (exact),  q + t·(q·K),  C ≈ √π/2, K just below 4/√π
+    |x| < 2^-1020               the same on |x|·2^64, times 2^64;  ∞ up to 997802812808685·2^-1074
+    |x| ≥ 95/16                 1, by the second line with C for |x|
+
+The last rounding of the second line adds twice the remainder to a quotient that is rounded already: in every directed mode
+that ends within an ulp of whatever is near `C/|x|` (`Mathri.F64.fixQ_faithful`,
+[`Mathri/F64/ModeQuot.lean`](../Mathri/F64/ModeQuot.lean)), though `C` itself is rounded. Without FMA the directed modes change
+the rounding mode.
+
 There is no `_cr` and no `_in` in binary64: they need a search of the hardest cases, which has not been made.
 
 ## Tests

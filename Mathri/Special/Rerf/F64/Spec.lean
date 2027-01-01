@@ -280,7 +280,7 @@ private theorem rows (f : Bool) {k : Binary64 × Binary64} {wc : ℕ} {a : ℝ} 
   linarith only [h1, hV, p1, h3, hu, hR]
 
 /-- A magnitude's result with the sign of `x`. -/
-private theorem sgn_close {x y : Binary64} (hx : Fin64 x) (h : Close64 y (rerf |val x|) 0)
+theorem sgn_close {x y : Binary64} (hx : Fin64 x) (h : Close64 y (rerf |val x|) 0)
     (h0 : 0 < |val x|) : Close64 (a64Sgn y x) (rerf (val x)) 0 := by
   obtain ⟨s1, s2, -, -⟩ := val_word_sign x hx
   have hp := rerf_pos h0
@@ -425,7 +425,7 @@ private theorem tail_ok {x : Binary64} (hx : Fin64 x) (h0 : val x ≠ 0)
     exact rerf_small hp ha vc
 
 /-- `erf` does not fall below `2^-30` on the rows. -/
-private theorem erf_low {a : ℝ} (h : 1 / 2 ^ 30 ≤ a) : 1 / 2 ^ 30 ≤ erf a := by
+theorem erf_low {a : ℝ} (h : 1 / 2 ^ 30 ≤ a) : 1 / 2 ^ 30 ≤ erf a := by
   have h1 := rerf_small (a := 1 / 2 ^ 30) (by positivity) le_rfl rfl
   have h2 := FloatLib.Numerics.strictMono_erf.monotone h
   have hF := erf_pos (show (0 : ℝ) < 1 / 2 ^ 30 by positivity)
