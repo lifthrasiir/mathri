@@ -1,6 +1,6 @@
 /-
 The sines that the binary32 functions of `Mathri.Special` computed from a sine run outside round-to-nearest (`SinAny`):
-in binary64 of a binary32 `x`, `|x| ≥ 2^-12`, in every rounding mode, within `2^-27` relatively.
+in binary64 of a binary32 `x`, `|x| ≥ 2^-12`, in every rounding mode, within `2^-28` relatively.
 
 * `SinAny.plain`: `Mathri.Special.F32.sinK`, without FMA;
 * `SinAny.fma`: below `2^20` the row kernel of `sinf` in the caller's mode (`Mathri.Sin.Row.kerD`), about 20 cycles
@@ -26,7 +26,7 @@ structure SinAny where
     (∀ (m : Mode) {Γ : List Ty} (a : Exp Γ .f32) (ρ : Env Γ), (call a).evalM m (fun w => ExecFloat.Binary.ofNatBits w) ρ =
       K m (a.evalM m (fun w => ExecFloat.Binary.ofNatBits w) ρ)) ∧
     ∀ (m : Mode) {x : Binary32}, F32.Fin32 x → 1 / 4096 ≤ |F32.val x| →
-      Fin64 (K m x) ∧ |val (K m x) - Real.sin (F32.val x)| ≤ 1 / 2 ^ 27 * |Real.sin (F32.val x)|
+      Fin64 (K m x) ∧ |val (K m x) - Real.sin (F32.val x)| ≤ 1 / 2 ^ 28 * |Real.sin (F32.val x)|
 
 namespace SinAny
 
@@ -40,7 +40,7 @@ theorem evalM (m : Mode) {Γ : List Ty} (a : Exp Γ .f32) (ρ : Env Γ) :
       S.K m (a.evalM m (fun w => ExecFloat.Binary.ofNatBits w) ρ) := S.ok.choose_spec.1 m a ρ
 
 theorem spec (m : Mode) {x : Binary32} (hx : F32.Fin32 x) (hlo : 1 / 4096 ≤ |F32.val x|) :
-    Fin64 (S.K m x) ∧ |val (S.K m x) - Real.sin (F32.val x)| ≤ 1 / 2 ^ 27 * |Real.sin (F32.val x)| :=
+    Fin64 (S.K m x) ∧ |val (S.K m x) - Real.sin (F32.val x)| ≤ 1 / 2 ^ 28 * |Real.sin (F32.val x)| :=
   S.ok.choose_spec.2 m hx hlo
 
 /-- Without FMA. -/
@@ -71,7 +71,7 @@ theorem sinRowIR_evalM (m : Mode) (x : Binary32) :
   all_goals rfl
 
 theorem sinRow_spec (m : Mode) {x : Binary32} (hx : F32.Fin32 x) (hlo : 1 / 4096 ≤ |F32.val x|) :
-    Fin64 (sinRow m x) ∧ |val (sinRow m x) - Real.sin (F32.val x)| ≤ 1 / 2 ^ 27 * |Real.sin (F32.val x)| := by
+    Fin64 (sinRow m x) ∧ |val (sinRow m x) - Real.sin (F32.val x)| ≤ 1 / 2 ^ 28 * |Real.sin (F32.val x)| := by
   unfold sinRow
   split_ifs with h
   · obtain ⟨f, v⟩ := F32.of_decodes (w := 0x49800000) (q := 2 ^ 20) (by decide +kernel)
@@ -85,5 +85,12 @@ theorem sinRow_spec (m : Mode) {x : Binary32} (hx : F32.Fin32 x) (hlo : 1 / 4096
 def SinAny.fma : SinAny where
   call a := .call (ps := [.f32]) "sinf_row_kernel_any" .hot sinRowIR (.tcons a .tnil)
   ok := ⟨sinRow, fun m _ _ _ => sinRowIR_evalM m _, sinRow_spec⟩
+
+/-- The last rounding of these programs, of a value from `2^-90` on: to 24 bits on the word, then the conversion. -/
+def snapIR {Γ : List Ty} (a : Exp Γ .f64) : Exp Γ .f32 := .rnd (.prim .snapd (.tcons a .tnil))
+
+theorem snapIR_evalM (m : Mode) {Γ : List Ty} (a : Exp Γ .f64) (ρ : Env Γ) :
+    (snapIR a).evalM m (fun w => ExecFloat.Binary.ofNatBits w) ρ =
+      rndM m (Prim.snapdS (a.evalM m (fun w => ExecFloat.Binary.ofNatBits w) ρ)) := rfl
 
 end Mathri.Special.F32

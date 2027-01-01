@@ -33,7 +33,7 @@ Measured as in [timings.md](timings.md). Black dots are the programs of Mathri, 
   of `sinc x` relatively, and the one rounding to binary32 gives one of the two neighbours
   (`Mathri.F64.rnd_p0`), subnormal results included.
 
-Outside round-to-nearest, `mathri_sincf_p0` runs `mathri_sincf_p0_any`: `sin x / x` in binary64 in the caller's mode, rounded to nearest on its words, within an ulp in every mode with no axiom ([`Any.lean`](../Mathri/Special/Sinc/F32/P0/Any.lean)). With FMA its sine is the row kernel of `sinf` in the caller's mode below `2^20` ([`SinAny.lean`](../Mathri/Special/F32/SinAny.lean)).
+Outside round-to-nearest, `mathri_sincf_p0` runs `mathri_sincf_p0_any`: `sin x / x` in binary64 in the caller's mode, within an ulp in every mode with no axiom ([`Any.lean`](../Mathri/Special/Sinc/F32/P0/Any.lean)). With FMA its sine is the row kernel of `sinf` in the caller's mode below `2^20` ([`SinAny.lean`](../Mathri/Special/F32/SinAny.lean)). The value is rounded to 24 bits on its word (`mathri_snapd`) and converted, which is faithful in every mode (`Mathri.F64.snap_faithful`); from `2^20` on, where the result can be subnormal, all of the rounding is made on the words.
 
 ## The binary64 program
 

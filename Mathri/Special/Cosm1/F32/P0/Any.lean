@@ -13,6 +13,7 @@ public import Mathri.Special.F32.SinAny
 public import Mathri.Special.F32.AnyRnd
 import Mathri.Special.Cosm1.Real
 import Mathri.F64.Mode
+import Mathri.F64.Snap
 import Mathri.Sin.F32.NoFma
 import Mathri.Sin.F32.CR.Tiny
 import Mathri.F32.Class
@@ -26,7 +27,7 @@ namespace Mathri.Special.Cosm1.F32.P0.Any
 
 open Mathri.Special.F32 (halfM half_exact)
 open Mathri.IR Mathri.F64 FloatLib.Floats FloatLib.Floats.Formats.BinaryInterchange
-open Mathri.Special.F32 (SinAny rndW_faithful)
+open Mathri.Special.F32 (SinAny rndW_faithful snapIR snapIR_evalM)
 open Mathri.Sin (abs_sin_ge_of_dist)
 
 /-! ## The program, over a sine of every mode -/
@@ -44,7 +45,7 @@ def anyIR : Exp [.f32] .f32 :=
         (F32.rndWIR (.mul64 (.mul64 (.f64 0xbfe0000000000000) (v# 0)) (v# 0))))
       (.note (.rem "cos(x) - 1 = -2 sin(x/2)^2.") <|
       .let_ "s" (S.call (.mul (v# 1) (.f32 0x3f000000)))
-        (F32.rndWIR (.mul64 (.mul64 (.f64 0xc000000000000000) (v# 0)) (v# 0))))))
+        (snapIR (.mul64 (.mul64 (.f64 0xc000000000000000) (v# 0)) (v# 0))))))
     (.ofBits (.word 0x7fc00000#32)))
 
 def anyFn : Fn1 := ⟨"mathri_cosm1f_p0_any", anyIR S⟩
@@ -57,29 +58,29 @@ noncomputable def anyF (m : Mode) (x : Binary32) : Binary32 :=
     else if (F32.wordOf x &&& 0x7fffffff#32).toNat < (0x3a000000#32).toNat then
       F32.rndWF (mul64M m (mul64M m (ExecFloat.Binary.ofNatBits 0xbfe0000000000000) (extM m x))
         (extM m x))
-    else F32.rndWF (mul64M m (mul64M m (ExecFloat.Binary.ofNatBits 0xc000000000000000)
-      (S.K m (halfM m x))) (S.K m (halfM m x)))
+    else rndM m (Prim.snapdS (mul64M m (mul64M m (ExecFloat.Binary.ofNatBits 0xc000000000000000)
+      (S.K m (halfM m x))) (S.K m (halfM m x))))
   else ExecFloat.Binary.ofNatBits (0x7fc00000#32).toNat
 
 theorem anyFn_runM (m : Mode) (x : Binary32) : (anyFn S).runM m x = anyF S m x := by
   unfold anyFn Fn1.runM anyIR anyF F32.wordOf
-  simp only [Exp.evalM, Env.get, S.evalM, F32.rndWIR_evalM, decide_eq_true_eq]
+  simp only [Exp.evalM, Env.get, S.evalM, snapIR_evalM, F32.rndWIR_evalM, decide_eq_true_eq]
   rfl
 
 /-! ## The promise -/
 
 /-- Twice the kernel's error and the two roundings. -/
-private theorem prod_bound {a b c t : ℝ} (ha : |a - (-2 * t)| ≤ (1 / 2 ^ 26 + 1 / 2 ^ 39) * |t|)
-    (hb : |b - t| ≤ 1 / 2 ^ 27 * |t|) (hc : |c - a * b| ≤ 1 / 2 ^ 52 * |a * b| + 1 / 2 ^ 500)
-    (ht : 1 / 2 ^ 160 ≤ |t * t|) : |c - (-2 * t * t)| ≤ 1 / 2 ^ 25 * |(-2 * t * t)| := by
+private theorem prod_bound {a b c t : ℝ} (ha : |a - (-2 * t)| ≤ (1 / 2 ^ 27 + 1 / 2 ^ 39) * |t|)
+    (hb : |b - t| ≤ 1 / 2 ^ 28 * |t|) (hc : |c - a * b| ≤ 1 / 2 ^ 52 * |a * b| + 1 / 2 ^ 500)
+    (ht : 1 / 2 ^ 160 ≤ |t * t|) : |c - (-2 * t * t)| ≤ 1 / 2 ^ 26 * |(-2 * t * t)| := by
   have e : |(-2 * t * t)| = 2 * (|t| * |t|) := by
     rw [abs_mul, abs_mul, abs_neg, abs_two]; ring
   have t0 := abs_nonneg t
-  have hb' : |b| ≤ (1 + 1 / 2 ^ 27) * |t| := by
+  have hb' : |b| ≤ (1 + 1 / 2 ^ 28) * |t| := by
     have := abs_sub_abs_le_abs_sub b t
     linarith only [this, hb]
-  have h1 : |a * b - (-2 * t * t)| ≤ ((1 / 2 ^ 26 + 1 / 2 ^ 39) * |t|) *
-      ((1 + 1 / 2 ^ 27) * |t|) + (2 * |t|) * (1 / 2 ^ 27 * |t|) := by
+  have h1 : |a * b - (-2 * t * t)| ≤ ((1 / 2 ^ 27 + 1 / 2 ^ 39) * |t|) *
+      ((1 + 1 / 2 ^ 28) * |t|) + (2 * |t|) * (1 / 2 ^ 28 * |t|) := by
     rw [show a * b - (-2 * t * t) = (a - (-2 * t)) * b + (-2 * t) * (b - t) by ring]
     refine (abs_add_le _ _).trans (add_le_add ?_ ?_)
     · rw [abs_mul]; exact mul_le_mul ha hb' (abs_nonneg _) (by positivity)
@@ -89,9 +90,9 @@ private theorem prod_bound {a b c t : ℝ} (ha : |a - (-2 * t)| ≤ (1 / 2 ^ 26 
   rw [abs_mul t t] at ht
   rw [e] at h2 ⊢
   have p0 : 0 ≤ |t| * |t| := mul_nonneg t0 t0
-  have e1 : ((1 / 2 ^ 26 + 1 / 2 ^ 39) * |t|) * ((1 + 1 / 2 ^ 27) * |t|) +
-      (2 * |t|) * (1 / 2 ^ 27 * |t|) =
-      ((1 / 2 ^ 26 + 1 / 2 ^ 39) * (1 + 1 / 2 ^ 27) + 2 / 2 ^ 27) * (|t| * |t|) := by ring
+  have e1 : ((1 / 2 ^ 27 + 1 / 2 ^ 39) * |t|) * ((1 + 1 / 2 ^ 28) * |t|) +
+      (2 * |t|) * (1 / 2 ^ 28 * |t|) =
+      ((1 / 2 ^ 27 + 1 / 2 ^ 39) * (1 + 1 / 2 ^ 28) + 2 / 2 ^ 28) * (|t| * |t|) := by ring
   rw [e1] at h1
   have hη : (1 : ℝ) / 2 ^ 500 ≤ 1 / 2 ^ 300 * (|t| * |t|) := by
     refine le_trans ?_ (mul_le_mul_of_nonneg_left ht (by positivity))
@@ -114,10 +115,10 @@ private theorem big {z : ℝ} (h : |z| ≤ 2 ^ 10) : |z| ≤ 2 ^ (1023 : ℤ) :=
 /-- The kernel from `2^-11` on. -/
 private theorem big_core (m : Mode) {x : Binary32} (hx : F32.Fin32 x)
     (hlo : 1 / 2048 ≤ |F32.val x|) :
-    F32.Fin32 (F32.rndWF (mul64M m (mul64M m (ExecFloat.Binary.ofNatBits 0xc000000000000000)
-        (S.K m (halfM m x))) (S.K m (halfM m x)))) ∧
-      |F32.val (F32.rndWF (mul64M m (mul64M m (ExecFloat.Binary.ofNatBits 0xc000000000000000)
-        (S.K m (halfM m x))) (S.K m (halfM m x)))) - cosm1R (F32.val x)| ≤
+    F32.Fin32 (rndM m (Prim.snapdS (mul64M m (mul64M m (ExecFloat.Binary.ofNatBits 0xc000000000000000)
+        (S.K m (halfM m x))) (S.K m (halfM m x))))) ∧
+      |F32.val (rndM m (Prim.snapdS (mul64M m (mul64M m (ExecFloat.Binary.ofNatBits 0xc000000000000000)
+        (S.K m (halfM m x))) (S.K m (halfM m x))))) - cosm1R (F32.val x)| ≤
         F32.ulp (cosm1R (F32.val x)) := by
   obtain ⟨fh, vh⟩ := half_exact m hx hlo
   have hlo' : 1 / 4096 ≤ |F32.val (halfM m x)| := by
@@ -150,7 +151,7 @@ private theorem big_core (m : Mode) {x : Binary32} (hx : F32.Fin32 x)
     refine le_trans ?_ (mul_le_mul hs hs (by positivity) (abs_nonneg _))
     norm_num
   have ht3 : 1 / 2 ^ 31 ≤ |t| := hs
-  have haa : |val A - -2 * t| ≤ (1 / 2 ^ 26 + 1 / 2 ^ 39) * |t| := by
+  have haa : |val A - -2 * t| ≤ (1 / 2 ^ 27 + 1 / 2 ^ 39) * |t| := by
     have h1 : |(-2 : ℝ) * val s - -2 * t| = 2 * |val s - t| := by
       rw [← mul_sub, abs_mul, abs_neg, abs_two]
     have h3 := abs_sub_le (val A) (-2 * val s) (-2 * t)
@@ -178,7 +179,10 @@ private theorem big_core (m : Mode) {x : Binary32} (hx : F32.Fin32 x)
     rw [show -2 * t * t = -2 * (t * t) by ring, abs_mul, abs_mul, abs_neg, abs_two]
     have := mul_le_mul hs1 hs1 (abs_nonneg _) (by norm_num)
     linarith only [this]
-  refine rndW_faithful fc (hv.trans (by norm_num)) ?_
+  refine snap_faithful m fc ?_ (hv.trans (by norm_num)) ?_
+  · rw [show -2 * t * t = -2 * (t * t) by ring, abs_mul, abs_mul, abs_neg, abs_two]
+    have : (1 : ℝ) / 2 ^ 90 ≤ 2 * (1 / 2 ^ 62) := by norm_num
+    linarith only [this, ht2]
   refine prod_bound haa hk (hc.trans (add_le_add le_rfl hη)) ?_
   rw [abs_mul]; exact le_trans (by norm_num) ht2
 

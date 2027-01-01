@@ -522,7 +522,7 @@ def typeLevel (isa : Isa) (L : Nat) : String := Id.run do
   o := o ++ s!"{fn} {vt .f64 L} mv_rintd_x{L}({vt .f64 L} a) \{ {perReg (vt .f64 L) P64 fun i => s!"mr_rintd_{R64}({reg P64 i "a"})"} }\n"
   o := o ++ s!"{fn} {vt .u32 L} mv_rintw_x{L}({vt .f64 L} a) \{ {gather32 (vt .u32 L) "" fun j => s!"mr_trunc_{R64}(mr_rinti_{R64}({reg P64 j "a"}))"} }\n"
   o := o ++ s!"{fn} {vt .f64 L} mv_snapd_x{L}({vt .f64 L} a) \{
-  return mv_ofbits_u64x{L}(mv_and_u64x{L}(mv_add_u64x{L}(mv_bits_f64x{L}(a), ({vt .u64 L})MV_K_u64x{L}(0x1000)), ({vt .u64 L})MV_K_u64x{L}(~UINT64_C(0x1fff))));
+  return mv_ofbits_u64x{L}(mv_and_u64x{L}(mv_add_u64x{L}(mv_bits_f64x{L}(a), ({vt .u64 L})MV_K_u64x{L}(0x10000000)), ({vt .u64 L})MV_K_u64x{L}(~UINT64_C(0x1fffffff))));
 }
 "
   o := o ++ s!"{fn} {vt .f32 L} mv_rnd_f64x{L}({vt .f64 L} a) \{ {gather32 (vt .f32 L) s!"({rt .f32 R32})" fun j => s!"({uh})mr_rnd_{R64}({reg P64 j "a"})"} }\n"
