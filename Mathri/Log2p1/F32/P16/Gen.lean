@@ -1,8 +1,8 @@
 /-
 `mathri_log2p1f_p16`, the binary32 `log2(1 + x)` within 2^16 ulp with no axiom
 (`Mathri.Log2p1.l2p1_32Fn_spec`): the fast path of `mathri_log1pf_pN` (`Mathri.Log1p.F32.PnFn`) in
-base 2 on `2^-24 ≤ |x| < 2^23`, `-1 < x`, with the data `P2` checked in
-`Mathri.Log2p1.F32.P16.Data`, and `mathri_log2p1f_p0` elsewhere; `p16NoFma`, the same without FMA,
+base 2 on `0 < |x| < 2^126`, `-1 < x`, with the data `P2` checked in
+`Mathri.Log2p1.F32.P16.Data`, and `mathri_log2p1f_p0` elsewhere; `p16NoFma`, the same without FMA, on `2^-24 ≤ |x| < 2^23`,
 around the FMA-free `p0`. Outside round-to-nearest `p16` runs `cr` (`Mathri.Log2p1.F32.CrAlt`) and
 `p16NoFma` the FMA-free `p0` (`p16NoFma_any`).
 -/

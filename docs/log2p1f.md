@@ -25,17 +25,17 @@ The program of `mathri_log1pf_p16` and `mathri_log1pf_p6` ([log1pf.md](log1pf.md
 `Mathri/Log1p/F32/PnFn.lean`) in base 2: `logf_pN`'s table-free kernel on `1 + x`, in binary32
 arithmetic, with `C = RN(log2 2) = 1` and the polynomial fitted to `log2(1 + f)/f`:
 
-    2^-24 ≤ |x| < 2^23, x > -1 (one test):
+    0 < |x| < 2^126, x > -1 (one test; 2^-24 ≤ |x| < 2^23 without FMA):
                         u = 1 + x,  kk = (bits(u) + 0xcc8000) >> 23     u ∈ 2^(kk-128)·[0.70, 1.40)
-                        s = 2^(128 - kk),  t = s - 1                    s from its word; t exact
+                        s = 2^(128 - kk),  t = s - 1                    s from its word; t exact below 2^23
                         f = fma(x, s, t)                                (1 + x)·2^-k - 1
                         fma(f, P(f), kk - 128)                          P: Horner, degree 6 (p6) or 2 (p16)
     otherwise:          mathri_log2p1f_p0
 
 * Without FMA, `f = RN(x·s + t)` (`x·s` exact) and `RN(RN(f·P) + k)` ends it.
-* Error: `log1pf_pN`'s base-generic fast paths (`Mathri.Log1p.l1p32Fast_spec`, `l1pn32Fast_spec`)
+* Error: `log1pf_pN`'s base-generic fast paths (`Mathri.Log1p.l1p32Fast_wide`, `l1pn32Fast_spec`)
   at `L = log 2`; the shell `Mathri.Log2p1.l2p1_32F_spec` (`Mathri/Log2p1/F32/PnSpec.lean`) leaves
-  every special input, `|x| < 2^-24` and `|x| ≥ 2^23` to `p0`. The polynomials and their checks:
+  every special input and `|x| ≥ 2^126` to `p0`, without FMA `|x| < 2^-24` and `|x| ≥ 2^23` too. The polynomials and their checks:
   `tools/synth_log1p_pn32.py 2 Mathri.Log2p1.F32` (`P6/Data.lean`, `P16/Data.lean`), `φ = 1/654214`
   (degree 6) and `1/275` (degree 2).
 * In scalar code, but on the Apple M4, the names from `p6` to `p15` run `mathri_log2p1f_p6_h2` (`Mathri.Log2p1.F32.P6.GenH2`), with the polynomial by Horner's scheme in `f²` ([log1pf.md](log1pf.md#mathri_log1pf_p16-mathri_log1pf_p6-fma-and-their-fma-free-variants)).
