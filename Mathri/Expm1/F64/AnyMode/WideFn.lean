@@ -126,9 +126,9 @@ def endsPIR (S : ℕ) (tiny : Exp [.f64, .f64] .f64) : Exp [.f64] .f64 :=
   .flag .overflow (.ite over (.f64 0x7fe0000000000000) (.f64 0)) <|
     .let_ "a" (.ite (smallE S) (v# 0) (.f64 0)) <|
     .let_ "r" tiny <|
-    .ite (.ult (.and (.bits64 (v# 2)) (.word 0x7fffffffffffffff#64)) (.word (.ofNat 64 S))) (v# 0)
-      (.ite (.ult (.bits64 (v# 2)) (.word 0x8000000000000000#64))
-        (.ofBits64 (.word 0x7ff0000000000000#64)) (.f64 wMOne))
+    .let_ "far" (.ite (.ult (.bits64 (v# 2)) (.word 0x8000000000000000#64))
+      (.ofBits64 (.word 0x7ff0000000000000#64)) (.f64 wMOne)) <|
+    .ite (.ult (.and (.bits64 (v# 3)) (.word 0x7fffffffffffffff#64)) (.word (.ofNat 64 S))) (v# 1) (v# 0)
 
 theorem endsPIR_evalM {S : ℕ} (hS : S < 2 ^ 63) (tiny : Exp [.f64, .f64] .f64) (m : Mode)
     (pool : ℕ → Binary32) (x : Binary64) :
@@ -156,23 +156,24 @@ def bxWidePFn (B : BaseNfW) (kerIR : ∀ {Γ : List Ty}, Exp (.f64 :: Γ) (.tup 
 
 /-! ## The correctly rounding ends -/
 
-/-- `h + t` below `S`, `-1 + t` far below 0, and `2^1023 + 2^1023`, which overflows, far above, in the mode. -/
-def farCRIR (S t : ℕ) {Γ : List Ty} (h : Exp (.f64 :: Γ) .f64) : Exp (.f64 :: Γ) .f64 :=
-  .add64
-    (.ite (.ult (.and (.bits64 (v# 0)) (.word 0x7fffffffffffffff#64)) (.word (.ofNat 64 S))) h
-      (.ite (.ult (.bits64 (v# 0)) (.word 0x8000000000000000#64)) (.f64 0x7fe0000000000000) (.f64 wMOne)))
-    (.ite (.ult (.isub (.bits64 (v# 0)) (.word (.ofNat 64 S))) (.word (.ofNat 64 (2 ^ 63 - S))))
-      (.f64 0x7fe0000000000000) (.f64 t))
+/-- `h + t` below `S` (`h` on `[far, x]`), `-1 + t` far below 0, and `2^1023 + 2^1023`, which overflows, far above, in the mode. -/
+def farCRIR (S t : ℕ) {Γ : List Ty} (h : Exp (.f64 :: .f64 :: Γ) .f64) : Exp (.f64 :: Γ) .f64 :=
+  .let_ "far" (.ite (.ult (.bits64 (v# 0)) (.word 0x8000000000000000#64)) (.f64 0x7fe0000000000000) (.f64 wMOne)) <|
+  .let_ "h" (.ite (.ult (.and (.bits64 (v# 1)) (.word 0x7fffffffffffffff#64)) (.word (.ofNat 64 S))) h (v# 0)) <|
+  .let_ "t" (.ite (.ult (.isub (.bits64 (v# 2)) (.word (.ofNat 64 S))) (.word (.ofNat 64 (2 ^ 63 - S))))
+    (.f64 0x7fe0000000000000) (.f64 t)) <|
+  .add64 (v# 1) (v# 0)
 
 /-- The overflow of the mode. -/
 noncomputable def overAdd (m : Mode) : Binary64 :=
   ExecFloat.Binary.add (d64 0x7fe0000000000000) (d64 0x7fe0000000000000) m
 
-theorem farCRIR_evalM {S t : ℕ} (hS : S < 2 ^ 63) {Γ : List Ty} (h : Exp (.f64 :: Γ) .f64) (m : Mode)
+theorem farCRIR_evalM {S t : ℕ} (hS : S < 2 ^ 63) {Γ : List Ty} (h : Exp (.f64 :: .f64 :: Γ) .f64) (m : Mode)
     (pool : ℕ → Binary32) (x : Binary64) (ρ : Env Γ) :
     (farCRIR S t h).evalM m pool (.cons x ρ) =
       if ExecFloat.Binary.toNatBits x % 2 ^ 63 < S then
-        ExecFloat.Binary.add (h.evalM m pool (.cons x ρ)) (d64 t) m
+        ExecFloat.Binary.add (h.evalM m pool (.cons (if ExecFloat.Binary.toNatBits x < 2 ^ 63 then
+          d64 0x7fe0000000000000 else d64 wMOne) (.cons x ρ))) (d64 t) m
       else if ExecFloat.Binary.toNatBits x < 2 ^ 63 then overAdd m
       else ExecFloat.Binary.add (d64 wMOne) (d64 t) m := by
   have hw := toNatBits_lt64 x
@@ -185,17 +186,17 @@ theorem farCRIR_evalM {S t : ℕ} (hS : S < 2 ^ 63) {Γ : List Ty} (h : Exp (.f6
     omega
   simp only [farCRIR, overAdd, d64, Exp.evalM, Env.get, decide_eq_true_eq, word64_abs_toNat, e1, e2, e3,
     BitVec.toNat_ofNat, Nat.mod_eq_of_lt hw, show (0x8000000000000000 % 2 ^ 64 : ℕ) = 2 ^ 63 from rfl]
-  by_cases a : ExecFloat.Binary.toNatBits x % 2 ^ 63 < S
-  · rw [ite_eq_left a, ite_eq_left a, ite_eq_right (by omega)]
-  · rw [ite_eq_right a, ite_eq_right a]
-    by_cases b : ExecFloat.Binary.toNatBits x < 2 ^ 63
-    · rw [ite_eq_left b, ite_eq_left b, ite_eq_left (by omega)]
-    · rw [ite_eq_right b, ite_eq_right b, ite_eq_right (by omega)]
+  have c : (S ≤ ExecFloat.Binary.toNatBits x ∧ ExecFloat.Binary.toNatBits x < 2 ^ 63) ↔
+      ¬ ExecFloat.Binary.toNatBits x % 2 ^ 63 < S ∧ ExecFloat.Binary.toNatBits x < 2 ^ 63 := by omega
+  rw [if_congr c rfl rfl]
+  by_cases a : ExecFloat.Binary.toNatBits x % 2 ^ 63 < S <;>
+    by_cases b : ExecFloat.Binary.toNatBits x < 2 ^ 63 <;>
+    simp only [a, b, not_true, not_false_eq_true, and_true, and_false, ite_true, ite_false]
 
 /-- The ends of `expm1`: below `S`, `x + 2^-1074`. -/
 def emEndsCRIR (S : ℕ) : Exp [.f64] .f64 :=
   .note (.rem "x, -1 or 2^1023 plus 2^-1074 or 2^1023, in the mode: rounds as the value does.") <|
-  farCRIR S wTinyStep (v# 0)
+  farCRIR S wTinyStep (v# 1)
 
 /-- The product with a base's logarithm on `x` or `0` (variable 0): rounded in the mode, or NaN. -/
 def mulCRIR (B : BaseW) {Γ : List Ty} : Exp (.f64 :: Γ) .f64 :=
