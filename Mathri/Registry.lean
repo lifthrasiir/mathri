@@ -5869,6 +5869,8 @@ def library : Entries where
     -- on 8 lanes one change of the mode costs less on x86
     (Atanpi.F64.AnyMode.RowInst.acospi_in, ⟨[1, 2, 4, 8], [1, 2, 4]⟩)]
   tryInsFma := tryInsFma
+  altIns := [(Sin.F64.AnyMode.Inst.inAny.toAlt, ⟨[1, 2, 4, 8], [1, 2]⟩),
+    (Cos.F64.AnyMode.Inst.inAny.toAlt, ⟨[1, 2, 4, 8], [1, 2]⟩)]
   altDirsFma := Registry.AnyNoFma.dirsFma
   altModes64On := Registry.AnyNoFma.modesOn ++ [
     -- without the selects of the SPMD program, which cost latency

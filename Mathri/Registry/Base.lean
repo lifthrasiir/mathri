@@ -7,6 +7,7 @@ What a registration of certified programs is made of: the rungs of a family's la
 module
 
 public import Mathri.Promise.AnyModeIn
+public import Mathri.Promise.AltIn
 public import Mathri.Promise.Window64
 public import Mathri.Promise.Alt2
 public import Mathri.Promise.CR64
@@ -231,6 +232,9 @@ structure Entries where
   /-- As `tryInsNoFma`, programs with an FMA, for the interval versions with FMA alone, and where: there instead of
   `altInsFma`'s. -/
   tryInsFma : List (TryIn × Reach) := []
+  /-- The interval versions with FMA that run another program with FMA in the directed modes
+  (`Mathri.AltIn`), and where; elsewhere they change the mode. -/
+  altIns : List (AltIn × Reach) := []
   /-- The `_cr` with FMA, by family, that first try their entry of `altDirs64NoFma` or `tryDirsNoFma` in the
   directed modes, and where. -/
   altDirsFma : List (String × Reach) := []
@@ -295,6 +299,7 @@ def Entries.join (l : List Entries) : Entries where
   altInsFma := l.flatMap (·.altInsFma)
   altInsOn := l.flatMap (·.altInsOn)
   tryInsFma := l.flatMap (·.tryInsFma)
+  altIns := l.flatMap (·.altIns)
   altDirsFma := l.flatMap (·.altDirsFma)
   altModes64On := l.flatMap (·.altModes64On)
   tryModesOn := l.flatMap (·.tryModesOn)

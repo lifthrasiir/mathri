@@ -2,7 +2,7 @@
 One step off a binary64 value, in a directed mode: the value `v` of a function at a tiny argument is strictly
 between a binary64 `x` (the argument of an odd function, or the constant `1`) and `x`'s neighbour, on a known
 side, at most `|x|/2^54` away (or strictly below `|x|/2^53` in `subStepM_isRound_lt`). Then `x + t` or `x - t`, `t = ±2^-1022` or `±2^-1074`, computed in the mode, is `v` rounded in
-the mode (`stepM_isRound`, `subStepM_isRound`, `oneStepM_isRound`): no grid point separates the two (`roundAtM_gap`). No flag but
+the mode (`stepM_isRound`, `subStepM_isRound`, `oneStepM_isRound`), and so is `x - x·2^-60` by one FMA (`fmaStepM_isRound`): no grid point separates the two (`roundAtM_gap`). No flag but
 inexact, and no table or polynomial.
 -/
 module
@@ -412,6 +412,31 @@ theorem subStepM_isRound_lt {m : Mode} (hm : m = .down ∨ m = .up ∨ m = .towa
   refine step_mag 1 (-1074) subPos subNeg hm hx hlo hhi ?_ hside hclose
   rw [le_div_iff₀ (by norm_num)]
   exact le_trans (by norm_num) hlo
+
+/-- **One step by an FMA**, in a directed mode: `v` strictly below `x` in magnitude and within `|x|/2^54` of it
+rounds to `x + x·(-2^-60)`, rounded once. No operand is subnormal. -/
+theorem fmaStepM_isRound {m : Mode} (hm : m = .down ∨ m = .up ∨ m = .towardZero)
+    {x : Binary64} (hx : Fin64 x) (hlo : 2 ^ (-1020 : ℤ) ≤ |val x|) (hhi : |val x| ≤ 2 ^ (900 : ℤ))
+    {v : ℝ} (hside : 0 < (v - val x) * (-val x)) (hclose : |v - val x| ≤ |val x| / 2 ^ 54) :
+    IsRound m v (ExecFloat.Binary.fma x (ExecFloat.Binary.ofNatBits 0xbc30000000000000) x m) := by
+  have h0 : 0 < |val x| := (two_zpow_pos (-1020)).trans_le hlo
+  obtain ⟨fc, vc⟩ := of_decodes (w := 0xbc30000000000000) (q := -1 / 2 ^ 60) (by decide +kernel)
+  push_cast at vc
+  have e : val x * val (ExecFloat.Binary.ofNatBits 0xbc30000000000000 : Binary64) + val x =
+      val x + val x * (-1 / 2 ^ 60) := by rw [vc]; ring
+  have ht : |val x * (-1 / 2 ^ 60)| = |val x| / 2 ^ 60 := by
+    rw [abs_mul, show (-1 : ℝ) / 2 ^ 60 = -(1 / 2 ^ 60) by ring, abs_neg, abs_of_pos (by norm_num : (0 : ℝ) < 1 / 2 ^ 60)]; ring
+  obtain ⟨fy, vy⟩ := fmaM_val m hx fc hx (by
+    rw [e]
+    refine (abs_add_le _ _).trans ?_
+    have b : (2 : ℝ) ^ (901 : ℤ) ≤ 2 ^ (1023 : ℤ) := zpow_le_zpow_right₀ (by norm_num) (by norm_num)
+    rw [show (901 : ℤ) = 900 + 1 by norm_num, zpow_add_one₀ (by norm_num)] at b
+    rw [ht]; linarith only [hhi, b, h0])
+  rw [e] at vy
+  refine step_core hm (onGrid_val hx) hlo hhi (by rw [ht]; linarith only [h0]) ?_
+    (by linarith only [hclose, h0]) fy vy
+  have : (v - val x) * (val x * (-1 / 2 ^ 60)) = (v - val x) * (-val x) * (1 / 2 ^ 60) := by ring
+  rw [this]; exact mul_pos hside (by norm_num)
 
 /-- **One step off `1`**, in a directed mode: `v` strictly above (`out`) or below `1` and within `2^-54` of it
 rounds to `oneStepM m out`. -/

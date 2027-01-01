@@ -45,8 +45,8 @@ noncomputable def cscT (m : Mode) (x : Binary64) : Binary64 :=
     (qmF m (ExecFloat.Binary.ofNatBits wOne) (ExecFloat.Binary.ofNatBits 0)
       (ExecFloat.Binary.mul x (cscK x) m) (ExecFloat.Binary.ofNatBits 0)) (cscK x) m
 
-/-- The model. -/
-noncomputable def ccF (ws : List (BitVec 64)) (m : Mode) (x : Binary64) : Binary64 :=
+/-- The function around `M`, what it is from `2^-27` up. -/
+noncomputable def ccG (M : Binary64 → Binary64) (m : Mode) (x : Binary64) : Binary64 :=
   if (BitVec.ofNat 64 (ExecFloat.Binary.toNatBits x) &&& 0x7fffffffffffffff#64).toNat < wLo.toNat then
     if (BitVec.ofNat 64 (ExecFloat.Binary.toNatBits x) &&& 0x7fffffffffffffff#64).toNat < wOvf.toNat then
       if (BitVec.ofNat 64 (ExecFloat.Binary.toNatBits x)).toNat < (0x8000000000000000#64).toNat then
@@ -54,18 +54,22 @@ noncomputable def ccF (ws : List (BitVec 64)) (m : Mode) (x : Binary64) : Binary
       else ExecFloat.Binary.ofNatBits (0xfff0000000000000#64).toNat
     else cscT m x
   else if (BitVec.ofNat 64 (ExecFloat.Binary.toNatBits x) &&& 0x7fffffffffffffff#64).toNat < wInf.toNat then
-    qmF m (ExecFloat.Binary.ofNatBits wOne) (ExecFloat.Binary.ofNatBits 0)
-      (tqN m (anNfHL ws m 0#32 x).1 (anNfHL ws m 0#32 x).2)
-      (tqE m (anNfHL ws m 0#32 x).1 (anNfHL ws m 0#32 x).2)
+    M x
   else ExecFloat.Binary.ofNatBits (0x7ff8000000000000#64).toNat
+
+/-- `1/sin x` from `2^-27` up. -/
+noncomputable def ccM (ws : List (BitVec 64)) (m : Mode) (x : Binary64) : Binary64 :=
+  qmF m (ExecFloat.Binary.ofNatBits wOne) (ExecFloat.Binary.ofNatBits 0)
+    (tqN m (anNfHL ws m 0#32 x).1 (anNfHL ws m 0#32 x).2)
+    (tqE m (anNfHL ws m 0#32 x).1 (anNfHL ws m 0#32 x).2)
 
 /-- `±∞` with the sign of `x`, on `[ax, ux, x]`. -/
 def cscInfIR : Exp [.u64, .u64, .f64] .f64 :=
   .ite (.ult (v# 1) (.word 0x8000000000000000#64)) (.ofBits64 (.word 0x7ff0000000000000#64))
     (.ofBits64 (.word 0xfff0000000000000#64))
 
-/-- The program. -/
-def ccFn (ws : List (BitVec 64)) (name : String) : Fn1D := ⟨name,
+/-- The program around `mid`, that of `M`. -/
+def ccGFn (mid : Exp [.u64, .u64, .f64] .f64) (name : String) : Fn1D := ⟨name,
   .let_ "ux" (.bits64 (v# 0))
   (.let_ "ax" (.and (v# 0) (.word (0x7fffffffffffffff#64)))
     (.ite (.expect (.ult (v# 0) (.word wLo)) false)
@@ -77,19 +81,29 @@ def ccFn (ws : List (BitVec 64)) (name : String) : Fn1D := ⟨name,
             (.mul64 (.let_ "N" (.f64 wOne) (.let_ "Ne" (.f64 0)
               (.let_ "D" (.mul64 (v# 5) (v# 2)) (.let_ "De" (.f64 0) qmIR)))) (v# 0)))))
       (.ite (.expect (.ult (v# 0) (.word wInf)) true)
-        (.unpack (ts := [.f64, .f64]) (names := ["h", "l"]) (anNfHLIR ws 0#32)
-          (tqNormIR (.let_ "N" (.f64 wOne) (.let_ "Ne" (.f64 0)
-            (.let_ "D" (v# 3) (.let_ "De" (v# 3) qmIR))))))
+        mid
         (.note (.rem "csc of an infinity or a NaN.")
           (.flag .invalid (v# 2) (.ofBits64 (.word 0x7ff8000000000000#64)))))))⟩
 
-theorem ccFn_runM (ws : List (BitVec 64)) (name : String) (m : Mode) (x : Binary64) :
-    (ccFn ws name).runM m x = ccF ws m x := by
+theorem ccGFn_runM {mid : Exp [.u64, .u64, .f64] .f64} {M : Binary64 → Binary64} (m : Mode) (x : Binary64)
+    (h : mid.evalM m (fun w => ExecFloat.Binary.ofNatBits w) (env3 x) = M x) (name : String) :
+    (ccGFn mid name).runM m x = ccG M m x := by
+  unfold env3 at h
+  simp only [ccGFn, Fn1D.runM, ccG, cscInfIR, cscT, cscK, Exp.evalM, Env.get, decide_eq_true_eq, qmIR_evalM]
+  simp only [h]
+  split_ifs <;> rfl
+
+/-- The program of `ccM`. -/
+def ccMIR (ws : List (BitVec 64)) : Exp [.u64, .u64, .f64] .f64 :=
+  .unpack (ts := [.f64, .f64]) (names := ["h", "l"]) (anNfHLIR ws 0#32)
+    (tqNormIR (.let_ "N" (.f64 wOne) (.let_ "Ne" (.f64 0) (.let_ "D" (v# 3) (.let_ "De" (v# 3) qmIR)))))
+
+theorem ccMIR_evalM (ws : List (BitVec 64)) (m : Mode) (x : Binary64) :
+    (ccMIR ws).evalM m (fun w => ExecFloat.Binary.ofNatBits w) (env3 x) = ccM ws m x := by
   have h := anNfHLIR_evalM ws 0#32 m x
   unfold env3 at h
-  simp only [ccFn, Fn1D.runM, ccF, cscInfIR, cscT, cscK, tqNormIR, Exp.evalM, Env.get, Env.pushT,
-    List.reverseAux, decide_eq_true_eq]
+  simp only [ccMIR, ccM, env3, tqNormIR, Exp.evalM, Env.get, Env.pushT, List.reverseAux]
   simp only [h, qmIR_evalM]
-  split_ifs <;> rfl
+  rfl
 
 end Mathri.Special.Csc.F64.AnyMode

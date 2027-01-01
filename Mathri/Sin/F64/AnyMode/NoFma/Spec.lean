@@ -60,7 +60,8 @@ theorem anNfHL_near {T : D1Tab} (hok : T.ok = true)
     exact zpow_le_zpow_right₀ (by norm_num) (by norm_num)
   · exact one_le_zpow₀ (by norm_num) (by norm_num)
 
-private theorem sin_low {x : Binary64} (hx : Fin64 x) (hlo : 1 / 2 ^ 27 ≤ |val x|) :
+/-- `|sin x|` from below, for every finite `x` from `2^-27` up. -/
+theorem sin_low_all {x : Binary64} (hx : Fin64 x) (hlo : 1 / 2 ^ 27 ≤ |val x|) :
     1 / 2 ^ 61 ≤ |Real.sin (val x)| := by
   rcases lt_or_ge |val x| (1 / 2 ^ 26) with h | h
   · have h1 := Real.sin_ge_sub_cube (abs_nonneg (val x))
@@ -81,7 +82,7 @@ theorem anNfSin_near {T : D1Tab} (hok : T.ok = true)
     NearDD (ExecFloat.Binary.ofNatBits wAnE) (anNfHL T.ws m 0#32 x).1 (anNfHL T.ws m 0#32 x).2
       (Real.sin (val x)) (384 / 2 ^ 69) (336 / 2 ^ 69) := by
   have e : val x + (0#32).toNat * Real.pi / 128 = val x := by simp
-  have := anNfHL_near hok hcr m 0#32 hx hlo (by rw [e]; exact sin_low hx hlo)
+  have := anNfHL_near hok hcr m 0#32 hx hlo (by rw [e]; exact sin_low_all hx hlo)
   rwa [e] at this
 
 /-- The word of infinity. -/
@@ -110,6 +111,36 @@ theorem anNfSin_spec {T : D1Tab} (hok : T.ok = true)
     refine ⟨h1, h2, fun h0 => ?_⟩
     rw [h0, abs_zero] at hlo; norm_num at hlo
 
+theorem ge_of_not_tiny {x : Binary64} (hx : Fin64 x) (hl : ¬ alt64Cond 0x0030000000000000#64 x) :
+    (2 : ℝ) ^ (-1020 : ℤ) ≤ |val x| := by
+  unfold alt64Cond at hl
+  rw [word64_abs_toNat, show (0x0030000000000000#64).toNat = 3 * 2 ^ 52 from rfl] at hl
+  have hw := toNatBits_lt64 x
+  have := (le_abs_of_word hx (T := 3) (by norm_num) (by omega)).1
+  rwa [show (((3 : ℕ) : ℤ) - 1023) = -1020 by norm_num] at this
+
+/-- `sin x` is just below `x` in magnitude. -/
+theorem sin_just_below {X : ℝ} (hx0 : X ≠ 0) (hlt : |X| < 1 / 2 ^ 27) :
+    0 < (Real.sin X - X) * (-X) ∧ |Real.sin X - X| ≤ |X| / 2 ^ 54 := by
+  have key : ∀ y : ℝ, 0 < y → y < 1 / 2 ^ 27 → Real.sin y < y ∧ y - y / 2 ^ 54 ≤ Real.sin y := by
+    intro y hy hy'
+    refine ⟨Real.sin_lt hy, ?_⟩
+    have h1 := Real.sin_ge_sub_cube hy.le
+    have h2 : y * y ≤ 1 / 2 ^ 27 * (1 / 2 ^ 27) := mul_le_mul hy'.le hy'.le hy.le (by norm_num)
+    have h3 := mul_le_mul_of_nonneg_left h2 hy.le
+    have h4 : y ^ 3 = y * (y * y) := by ring
+    linarith only [h1, h3, h4, hy]
+  rcases lt_or_gt_of_ne hx0 with hn | hp
+  · rw [abs_of_neg hn] at hlt ⊢
+    obtain ⟨a, b⟩ := key (-X) (neg_pos.2 hn) hlt
+    rw [Real.sin_neg] at a b
+    have d : 0 < Real.sin X - X := by linarith only [a]
+    exact ⟨mul_pos d (neg_pos.2 hn), by rw [abs_of_pos d]; linarith only [b]⟩
+  · rw [abs_of_pos hp] at hlt ⊢
+    obtain ⟨a, b⟩ := key X hp hlt
+    have d : Real.sin X - X < 0 := by linarith only [a]
+    exact ⟨mul_pos_of_neg_of_neg d (neg_neg_of_pos hp), by rw [abs_of_neg d]; linarith only [b]⟩
+
 /-- **`sin` in the directed modes without FMA**, rounded or NaN, from `2^-1020` up: one step toward zero from
 `x` below `2^-27`. -/
 theorem anNfSinCR_spec {T : D1Tab} (hok : T.ok = true)
@@ -128,35 +159,11 @@ theorem anNfSinCR_spec {T : D1Tab} (hok : T.ok = true)
   · exact zivDDN_spec m (anNfSin_near hok hcr m hx ((anLo_cond hx).2 h))
   refine .inr ?_
   have hlt := (anLo_cond hx).1 h
-  have hge : (2 : ℝ) ^ (-1020 : ℤ) ≤ |val x| := by
-    unfold alt64Cond at hl
-    rw [word64_abs_toNat, show (0x0030000000000000#64).toNat = 3 * 2 ^ 52 from rfl] at hl
-    have hw := toNatBits_lt64 x
-    have := (le_abs_of_word hx (T := 3) (by norm_num) (by omega)).1
-    rwa [show (((3 : ℕ) : ℤ) - 1023) = -1020 by norm_num] at this
+  have hge := ge_of_not_tiny hx hl
   have small : |val x| ≤ (2 : ℝ) ^ (900 : ℤ) :=
     hlt.le.trans ((by norm_num : (1 : ℝ) / 2 ^ 27 ≤ 1).trans (one_le_zpow₀ (by norm_num) (by norm_num)))
-  have key : ∀ y : ℝ, 0 < y → y < 1 / 2 ^ 27 → Real.sin y < y ∧ y - y / 2 ^ 54 ≤ Real.sin y := by
-    intro y hy hy'
-    refine ⟨Real.sin_lt hy, ?_⟩
-    have h1 := Real.sin_ge_sub_cube hy.le
-    have h2 : y * y ≤ 1 / 2 ^ 27 * (1 / 2 ^ 27) := mul_le_mul hy'.le hy'.le hy.le (by norm_num)
-    have h3 := mul_le_mul_of_nonneg_left h2 hy.le
-    have h4 : y ^ 3 = y * (y * y) := by ring
-    linarith only [h1, h3, h4, hy]
   have hx0 : val x ≠ 0 := abs_pos.1 ((zpow_pos (by norm_num : (0 : ℝ) < 2) _).trans_le hge)
-  have both : 0 < (Real.sin (val x) - val x) * (-val x) ∧
-      |Real.sin (val x) - val x| ≤ |val x| / 2 ^ 54 := by
-    rcases lt_or_gt_of_ne hx0 with hn | hp
-    · rw [abs_of_neg hn] at hlt ⊢
-      obtain ⟨a, b⟩ := key (-val x) (neg_pos.2 hn) hlt
-      rw [Real.sin_neg] at a b
-      have d : 0 < Real.sin (val x) - val x := by linarith only [a]
-      exact ⟨mul_pos d (neg_pos.2 hn), by rw [abs_of_pos d]; linarith only [b]⟩
-    · rw [abs_of_pos hp] at hlt ⊢
-      obtain ⟨a, b⟩ := key (val x) hp hlt
-      have d : Real.sin (val x) - val x < 0 := by linarith only [a]
-      exact ⟨mul_pos_of_neg_of_neg d (neg_neg_of_pos hp), by rw [abs_of_neg d]; linarith only [b]⟩
+  have both := sin_just_below hx0 hlt
   exact subStepM_isRound hm hx hge small both.1 both.2
 
 /-- **`sin_in` in every mode without FMA** (axiom `Mathri.TMD.sin_in_tmd`). -/

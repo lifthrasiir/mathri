@@ -73,18 +73,27 @@ private theorem inf_cond (x : Binary64) :
   exact ⟨fun h => (fin_iff_word64 x).2 (by omega), fun h => by have := (fin_iff_word64 x).1 h; omega⟩
 
 /-- **`sec` in the directed modes**, within one ulp. -/
-theorem scF_spec {m : Mode} (hm : m = .down ∨ m = .up ∨ m = .towardZero) {x : Binary64}
-    (hx : Fin64 x) : Fin64 (scF T.ws m x) ∧
-      |val (scF T.ws m x) - Sec.secR (val x)| ≤ ulp (Sec.secR (val x)) := by
-  unfold scF Sec.secR
+theorem scG_spec {M : Binary64 → Binary64}
+    (hM : ∀ x, Fin64 x → 1 / 2 ^ 27 ≤ |val x| → Fin64 (M x) ∧ |val (M x) - Sec.secR (val x)| ≤ ulp (Sec.secR (val x)))
+    {x : Binary64} (hx : Fin64 x) : Fin64 (scG M x) ∧
+      |val (scG M x) - Sec.secR (val x)| ≤ ulp (Sec.secR (val x)) := by
+  unfold scG
   obtain ⟨l1, l2⟩ := lo_cond hx
   obtain ⟨fo, vo⟩ := of_decodes (w := wOne) (q := 1) (by decide +kernel)
-  obtain ⟨fz, vz⟩ := of_decodes (w := 0) (q := 0) (by decide +kernel)
-  push_cast at vo vz
+  push_cast at vo
   rw [ite_eq_left ((inf_cond x).2 hx)]
   split_ifs with h
   · exact ⟨fo, by rw [vo]; exact tiny_sec (l1 h)⟩
-  have hlo := l2 h
+  exact hM x hx (l2 h)
+
+/-- **The middle arm without FMA.** -/
+theorem scM_spec {m : Mode} (hm : m = .down ∨ m = .up ∨ m = .towardZero) (x : Binary64) (hx : Fin64 x)
+    (hlo : 1 / 2 ^ 27 ≤ |val x|) :
+    Fin64 (scM T.ws m x) ∧ |val (scM T.ws m x) - Sec.secR (val x)| ≤ ulp (Sec.secR (val x)) := by
+  unfold scM Sec.secR
+  obtain ⟨fo, vo⟩ := of_decodes (w := wOne) (q := 1) (by decide +kernel)
+  obtain ⟨fz, vz⟩ := of_decodes (w := 0) (q := 0) (by decide +kernel)
+  push_cast at vo vz
   have H := Mathri.Cos.anNfCos_near T_ok d1TabCR_ok m hx hlo
   have cl := Mathri.Cos.d1_cos_lower (onGrid_val hx) (abs_val_lt_1024 hx)
   have c1 := Real.abs_cos_le_one (val x)
@@ -110,11 +119,14 @@ theorem scF_spec {m : Mode} (hm : m = .down ∨ m = .up ∨ m = .towardZero) {x 
 
 set_option compiler.extract_closed false in
 /-- The program of `mathri_sec_p0` outside round-to-nearest. -/
-def anyFn : Fn1D := scFn T.ws "mathri_sec_p0_any"
+def anyFn : Fn1D := scGFn (scMIR T.ws) "mathri_sec_p0_any"
 
-/-- The entry behind the program `c` of `mathri_sec_p0`. -/
+/-- The entry behind the program `c`, which runs `anyFn`, with the middle arm `M`, of `mathri_sec_p0`. -/
 def p0Of (c : Mathri.Special.Sec.CertifiedSec)
-    (hc : c.p = 0) (thm : String) : AltMode64 where
+    (hc : c.p = 0) (anyFn : Fn1D)
+    (h : ∃ M : Mode → Binary64 → Binary64, (∀ m x, anyFn.runM m x = scG (M m) x) ∧
+      ∀ m, (m = .down ∨ m = .up ∨ m = .towardZero) → ∀ x, Fin64 x → 1 / 2 ^ 27 ≤ |val x| →
+        Fin64 (M m x) ∧ |val (M m x) - Sec.secR (val x)| ≤ ulp (Sec.secR (val x))) (thm : String) : AltMode64 where
   F := Sec.sec
   onRun g := fun | .cr => False | .p n => Sec.SecSpec64 g n
   promise_iff _ a := by cases a <;> exact Iff.rfl
@@ -122,6 +134,7 @@ def p0Of (c : Mathri.Special.Sec.CertifiedSec)
   alt := anyFn
   bound := wEvery64
   anyMode m hm := by
+    obtain ⟨M, hr, hM⟩ := h
     have hf : Sec.SecSpec64 c.fn.run 0 := hc ▸ c.sound
     change Sec.SecSpec64 (c.fn.runAlt64 anyFn wEvery64 m) c.p
     rw [hc]
@@ -130,24 +143,23 @@ def p0Of (c : Mathri.Special.Sec.CertifiedSec)
         funext fun x => by unfold Fn1D.runAlt64; exact ite_eq_right (fun h => h.1 hn)
       rw [e]; exact hf
     have hd := hm.resolve_left hn
-    have e : c.fn.runAlt64 anyFn wEvery64 m = scF T.ws m := funext fun x => by
+    have e : c.fn.runAlt64 anyFn wEvery64 m = scG (M m) := funext fun x => by
       unfold Fn1D.runAlt64
       rw [ite_eq_left ⟨hn, every x⟩]
-      unfold anyFn
-      rw [scFn_runM]
+      exact hr m x
     rw [e]
     refine ⟨fun x hx => ?_, fun x hx => ?_⟩
-    · rw [zpow_zero, one_mul]; exact scF_spec hd hx
+    · rw [zpow_zero, one_mul]; exact scG_spec (hM m hd) hx
     · have c := mt (inf_cond x).1 hx
-      unfold scF
+      unfold scG
       rw [ite_eq_right (fun h => c (lt_trans h (by decide))), ite_eq_right c]
       decide
   theorem_ := thm
 
-/-- The entry for `Mathri.Registry.altModes64`: behind the program with FMA. -/
-def p0 : AltMode64 := p0Of Sec.F64.P0.Gen.certified rfl "Mathri.Special.Sec.F64.AnyMode.p0"
-
-/-- The entry for `Mathri.Registry.altModes64NoFma`: behind the program without. -/
-def p0NoFma : AltMode64 := p0Of Sec.F64.P0.Gen.noFma rfl "Mathri.Special.Sec.F64.AnyMode.p0NoFma"
+/-- The entry for `Mathri.Registry.altModes64NoFma`: behind the program without FMA. -/
+def p0NoFma : AltMode64 :=
+  p0Of Sec.F64.P0.Gen.noFma rfl anyFn
+    ⟨scM T.ws, fun m x => scGFn_runM m x (scMIR_evalM T.ws m x) _, fun _ hd => scM_spec hd⟩
+    "Mathri.Special.Sec.F64.AnyMode.p0NoFma"
 
 end Mathri.Special.Sec.F64.AnyMode
