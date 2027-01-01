@@ -320,6 +320,8 @@ public import Mathri.Atan.F32.CR.ArcRow.Rows0
 public import Mathri.Atan.F32.CR.ArcRow.Rows1
 public import Mathri.Atan.F32.CR.ArcRow.Rows2
 public import Mathri.Atan.F32.CR.ArcRow.Rows3
+public import Mathri.Atan.F32.CR.ArcRow.Small
+public import Mathri.Atan.F32.CR.ArcRow.SmallSpec
 public import Mathri.Atan.F32.CR.ArcRow.Spec
 public import Mathri.Atan.F32.CR.CellPoly.AcosGen
 public import Mathri.Atan.F32.CR.CellPoly.AsinGen
@@ -349,8 +351,8 @@ public import Mathri.Atan.F32.Geo.Check
 public import Mathri.Atan.F32.Geo.Fn
 public import Mathri.Atan.F32.Geo.Red
 public import Mathri.Atan.F32.Geo.Tier
-public import Mathri.Atan.F32.IN.Low
-public import Mathri.Atan.F32.IN.Row
+public import Mathri.Atan.F32.IN.AnyRow
+public import Mathri.Atan.F32.IN.AnyRowKer
 public import Mathri.Atan.F32.IN.RowInst
 public import Mathri.Atan.F32.IN.AnyCr
 public import Mathri.Atan.F32.IN.AnyCrCert
@@ -957,6 +959,14 @@ public import Mathri.Atanpi.F32.CR.ArcRow.Rows0
 public import Mathri.Atanpi.F32.CR.ArcRow.Rows1
 public import Mathri.Atanpi.F32.CR.ArcRow.Rows2
 public import Mathri.Atanpi.F32.CR.ArcRow.Rows3
+public import Mathri.Atanpi.F32.CR.ArcRow.Small
+public import Mathri.Atanpi.F32.CR.ArcRow.SmallRun.Away
+public import Mathri.Atanpi.F32.CR.ArcRow.SmallRun.Down
+public import Mathri.Atanpi.F32.CR.ArcRow.SmallRun.Nearest
+public import Mathri.Atanpi.F32.CR.ArcRow.SmallRun.NearestAway
+public import Mathri.Atanpi.F32.CR.ArcRow.SmallRun.TowardZero
+public import Mathri.Atanpi.F32.CR.ArcRow.SmallRun.Up
+public import Mathri.Atanpi.F32.CR.ArcRow.SmallSpec
 public import Mathri.Atanpi.F32.CR.AsinData
 public import Mathri.Atanpi.F32.CR.AsinFn
 public import Mathri.Atanpi.F32.CR.AsinGen
@@ -1022,6 +1032,7 @@ public import Mathri.Atanpi.F32.IN.RowInst
 public import Mathri.Atanpi.F32.IN.NoFma
 public import Mathri.Atanpi.F32.IN.WideFn
 public import Mathri.Atanpi.F32.IN.WideSpec
+public import Mathri.Atanpi.F32.IN.AnyRow
 public import Mathri.Atanpi.F32.IN.Shell
 public import Mathri.Atanpi.F32.IN.Spec
 public import Mathri.Atanpi.F32.P0.Atan2Gen

@@ -1,5 +1,5 @@
 /-
-What the binary32 `atanpif_in`, `asinpif_in` and `acospif_in` (`Mathri.Atanpi.F32.IN.WideFn`) share: the shell
+What the binary32 `atanpif_in` and the FMA-free `acospif_in` (`Mathri.Atanpi.F32.IN.WideFn`) share: the shell
 around a binary64 kernel `y` and the neighbour test (`Mathri.F32.Nbr`), in round-to-nearest
 
     if lo ≤ word(|x|) < lo + len
@@ -8,14 +8,12 @@ around a binary64 kernel `y` and the neighbour test (`Mathri.F32.Nbr`), in round
       [(float)(y - w), (float)(y + w)] if they are adjacent in one binade, else slow(x)
     else slow(x)
 
-(`rowInF32`, `rowInF32_encl`), the sign of an odd function (`withSign_near`), and the kernel of the rows of
-`asinpif_cr` and `acospif_cr` as such a `y` (`asinRowK_near`, `acosRowK_near`). The fast path rejects about one
+(`rowInF32`, `rowInF32_encl`), and the sign of an odd function (`withSign_near`). The fast path rejects about one
 input in `2^21` and needs no axiom.
 -/
 module
 
 public import Mathri.Atan.F32.CR.Row.Spec
-public import Mathri.Atan.F32.CR.ArcRow.Spec
 public import Mathri.Atanpi.Spec
 public import Mathri.F32.NbrIR
 public import Mathri.F32.DualIn
@@ -136,92 +134,5 @@ theorem withSign_near {g : ℝ → ℝ} (hg : ∀ t, g (-t) = -g t) {ε : ℝ} (
   split_ifs
   · exact hy
   · rw [show -val y - -A = -(val y - A) by ring, abs_neg]; exact hy
-
-/-! ## The arcsine and the arccosine -/
-
-/-- The kernel of the arcsine (`none`) and the arccosine. -/
-def arcRowKIR (T : List (BitVec 64)) (H : Option Nat) : Exp [.u64, .u32, .f32] .f64 :=
-  Atan.ArcRow.kerIR T H
-
-theorem arcRowKIR_eval {T : List (BitVec 64)} (hT : T.length = 1024) (H : Option Nat) (aw : BitVec 32)
-    (w : BitVec 64) (x : Binary32) (h : (aw - 0x3c800000#32).toNat < (0x03000000#32).toNat) :
-    (arcRowKIR T H).evalP (fun w => ExecFloat.Binary.ofNatBits w) (.cons w (.cons aw (.cons x .nil))) =
-      Atan.ArcRow.ker T H aw w :=
-  Atan.ArcRow.kerIR_eval hT H w aw _ (by bv_omega)
-
-section
-
-variable {φ : Atan.ArcRow.Fam} {κ : ℝ} (hφ : φ.OK κ) (hM : φ.M = 48) (h0 : 1 / 4 ≤ κ)
-  {T : List (BitVec 64)} {Xs : List Atan.ArcRow.Cert}
-  (h : ∀ i < 96, Atan.ArcRow.rowOK φ T Xs i = true) {x : Binary32}
-  (hw0 : 0x3c800000 ≤ ExecFloat.Binary.toNatBits x % 2 ^ 31)
-  (hw1 : ExecFloat.Binary.toNatBits x % 2 ^ 31 < 0x3f800000)
-include hφ hM h0 h hw0 hw1
-
-omit h0 in
-private theorem arcRowK_acc :
-    (Fin64 (Atan.ArcRow.ker T none (wordOf x &&& 0x7fffffff#32) (Atan.Row.word64 (extF x))) ∧
-      |val (Atan.ArcRow.ker T none (wordOf x &&& 0x7fffffff#32) (Atan.Row.word64 (extF x))) -
-        κ * arcsin (F32.val x)| ≤ 1 / 2 ^ 48 * |κ * arcsin (F32.val x)|) ∧
-    (Fin64 (Atan.ArcRow.ker T (some φ.H) (wordOf x &&& 0x7fffffff#32) (Atan.Row.word64 (extF x))) ∧
-      |val (Atan.ArcRow.ker T (some φ.H) (wordOf x &&& 0x7fffffff#32) (Atan.Row.word64 (extF x))) -
-        κ * arccos (F32.val x)| ≤ 1 / 2 ^ 48 * |κ * arccos (F32.val x)|) := by
-  have hx := (Atan.ArcRow.fast_range ⟨hw0, hw1⟩).1
-  obtain ⟨-, hm, -⟩ := Atan.Row.word_ext hx rfl (by omega)
-  have hs := Atan.ArcRow.fast_spec hx hw0 hw1 T none fun x => x
-  have ew : (wordOf x &&& 0x7fffffff#32).toNat = ExecFloat.Binary.toNatBits x % 2 ^ 31 := F32.ax_toNat x
-  have hW : (Atan.ArcRow.word64 (extF x)).toNat = ExecFloat.Binary.toNatBits (extF x) := by
-    rw [Atan.ArcRow.word64, BitVec.toNat_ofNat]; exact Nat.mod_eq_of_lt (toNatBits_lt64 _)
-  have k := Atan.ArcRow.ker_acc hφ h (aw := wordOf x &&& 0x7fffffff#32) (by rw [ew]; exact hw0)
-    (by rw [ew]; exact hw1) (W := Atan.ArcRow.word64 (extF x)) (by rw [ew, hW]; exact hm) (X := F32.val x)
-    (by rw [ew, Atan.ArcRow.fast_word hx hw0 hw1]; exact hs.2.2)
-  rw [hM] at k
-  exact k
-
-/-- The kernel near `κ·arcsin x`. -/
-theorem asinRowK_near : ∃ y,
-    Atan.ArcRow.ker T none (wordOf x &&& 0x7fffffff#32) (Atan.Row.word64 (extF x)) = y ∧ Fin64 y ∧
-      1 / 2 ^ 124 ≤ |κ * arcsin (F32.val x)| ∧ |κ * arcsin (F32.val x)| ≤ 4 ∧
-        |val y - κ * arcsin (F32.val x)| ≤ 1 / 2 ^ 48 * |κ * arcsin (F32.val x)| := by
-  obtain ⟨⟨fy, hy⟩, -⟩ := arcRowK_acc hφ hM h hw0 hw1
-  obtain ⟨-, -, x1, x2⟩ := Atan.ArcRow.fast_range ⟨hw0, hw1⟩
-  refine ⟨_, rfl, fy, ?_, ?_, hy⟩
-  · rw [abs_mul, abs_of_nonneg hφ.nonneg, Atan.abs_arcsin]
-    have a := Real.sin_le (Real.arcsin_nonneg.2 (abs_nonneg (F32.val x)))
-    rw [Real.sin_arcsin (by linarith only [x1]) x2.le] at a
-    exact le_trans (by norm_num) (mul_le_mul h0 (x1.trans a) (by norm_num) hφ.nonneg)
-  · have h1 := Real.arcsin_le_pi_div_two (F32.val x)
-    have h2 := Real.neg_pi_div_two_le_arcsin (F32.val x)
-    have a : |arcsin (F32.val x)| ≤ 2 :=
-      abs_le.2 ⟨by linarith only [h2, Real.pi_le_four], by linarith only [h1, Real.pi_le_four]⟩
-    rw [abs_mul, abs_of_nonneg hφ.nonneg]
-    exact (mul_le_mul hφ.le_one a (abs_nonneg _) (by norm_num)).trans (by norm_num)
-
-/-- The kernel near `κ·arccos x`. -/
-theorem acosRowK_near : ∃ y,
-    Atan.ArcRow.ker T (some φ.H) (wordOf x &&& 0x7fffffff#32) (Atan.Row.word64 (extF x)) = y ∧ Fin64 y ∧
-      1 / 2 ^ 124 ≤ |κ * arccos (F32.val x)| ∧ |κ * arccos (F32.val x)| ≤ 4 ∧
-        |val y - κ * arccos (F32.val x)| ≤ 1 / 2 ^ 48 * |κ * arccos (F32.val x)| := by
-  obtain ⟨-, fy, hy⟩ := arcRowK_acc hφ hM h hw0 hw1
-  obtain ⟨hx, -, x1, x2⟩ := Atan.ArcRow.fast_range ⟨hw0, hw1⟩
-  obtain ⟨hv, -, -⟩ := Atan.Row.word_ext hx rfl (by omega)
-  obtain ⟨-, -, -, -, -, -, hu⟩ := Atan.ArcRow.arg_spec hw0 hw1
-  rw [← hv] at hu
-  have hc := Real.arccos_nonneg (F32.val x)
-  refine ⟨_, rfl, fy, ?_, ?_, hy⟩
-  · rw [abs_of_nonneg (mul_nonneg hφ.nonneg hc)]
-    have c := Real.one_sub_sq_div_two_le_cos (x := arccos (F32.val x))
-    rw [Real.cos_arccos (by linarith only [(abs_lt.1 x2).1]) (abs_lt.1 x2).2.le] at c
-    have c2 : 1 / 2 ^ 12 ≤ arccos (F32.val x) := by
-      refine le_of_sq_le_sq ?_ hc
-      have := le_abs_self (F32.val x)
-      norm_num at hu ⊢
-      linarith only [c, hu, this]
-    exact le_trans (by norm_num) (mul_le_mul h0 c2 (by norm_num) hφ.nonneg)
-  · rw [abs_of_nonneg (mul_nonneg hφ.nonneg hc)]
-    exact (mul_le_mul hφ.le_one ((Real.arccos_le_pi _).trans Real.pi_le_four) hc (by norm_num)).trans
-      (by norm_num)
-
-end
 
 end Mathri.Atanpi

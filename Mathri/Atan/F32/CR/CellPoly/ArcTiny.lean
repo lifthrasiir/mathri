@@ -73,7 +73,7 @@ theorem arc_abs_bounds {x : Binary32} (hx : F32.Fin32 x) :
 
 /-- The cell of the 25-bit grid just above a binary32 `|x|`: `|x|` is its lower end, and
 the cell is at least `|x|/2^25` wide. -/
-private theorem tiny_cell_up {x : Binary32} (hx : F32.Fin32 x) :
+theorem tiny_cell_up {x : Binary32} (hx : F32.Fin32 x) :
     ∃ (K : ℤ) (N : ℕ), -150 ≤ K ∧ N < 2 ^ 25 ∧ (K = -150 ∨ 2 ^ 24 ≤ N) ∧
       (N : ℝ) * 2 ^ K = |F32.val x| ∧ |F32.val x| ≤ 2 ^ 25 * 2 ^ K := by
   obtain ⟨E, hE⟩ : ∃ E, ExecFloat.Binary.toNatBits x / 2 ^ 23 % 256 = E := ⟨_, rfl⟩

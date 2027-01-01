@@ -1465,7 +1465,7 @@ def asinpifRow : Rung Atanpi.asinpif := progV Atanpi.ofAsinpifCR Atanpi.F32.CR.A
 
 /-- `p3` has a branch for a tiny `x` in scalar code and selects in SPMD code; `p0` is the binary64 `asinpi_p26` in SPMD code and `cr` in scalar code.
 The FMA-free `p0` is the FMA-free binary64 `asinpi_p27`, with a branch for a tiny `x` in scalar code. All of
-them but `cr` run outside round-to-nearest `cr`, which has no FMA (`Mathri.Atanpi.altAsinpif`). -/
+them but `cr` run outside round-to-nearest `cr` (`Mathri.Atanpi.altAsinpif`). -/
 def asinpif : Fam where
   F := Atanpi.asinpif
   ladder := [rungAt (.p 3) (prog Atanpi.ofAsinpif Atanpi.F32.ArcInst.asinpif_p3)
@@ -1485,7 +1485,7 @@ def acospifRow : Rung Atanpi.acospif := progV Atanpi.ofAcospifCR Atanpi.F32.CR.A
 
 /-- `p3` has a branch for a tiny `x` in scalar code and selects in SPMD code; `p0` is the binary64 `acospi_p26` in SPMD code and `cr` in scalar code.
 The FMA-free `p0` is the FMA-free binary64 `acospi_p27`, with a branch for a tiny `x` in scalar code. All of
-them but `cr` run outside round-to-nearest `cr`, which has no FMA (`Mathri.Atanpi.altAcospif`). -/
+them but `cr` run outside round-to-nearest `cr` (`Mathri.Atanpi.altAcospif`). -/
 def acospif : Fam where
   F := Atanpi.acospif
   ladder := [rungAt (.p 3) (prog Atanpi.ofAcospif Atanpi.F32.ArcInst.acospif_p3)
@@ -3800,6 +3800,7 @@ def anyModesIn : List AnyModeIn :=
    Log1p.F32.IN.Gen.any, Log1p.F32.IN.Inst.any,
    Log2p1.F32.IN.Gen.any, Log2p1.F32.IN.NoFma.any,
    Atan.F32.IN.Gen.any, Atan.F32.IN.AnyCr.asinf_in false, Atan.F32.IN.AnyCr.asinf_in true,
+   Atan.F32.IN.RowInst.acosfAny,
    Asinh.F32.IN.Gen.asinhAny, Asinh.F32.IN.Inst.asinhAny,
    Asinh.F32.IN.Gen.acoshAny, Asinh.F32.IN.Inst.acoshAny, Asinh.F32.IN.Gen.atanhAny,
    Asinh.F32.IN.Inst.atanhAny, Sinh.F32.IN.Inst.tanhAny, Sinh.F32.IN.GenTanh.any, Sin.F32.IN.Inst.any,

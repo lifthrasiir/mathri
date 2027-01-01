@@ -10,7 +10,6 @@ public import Mathri.Atanpi.F32.IN.AcosGen
 public import Mathri.Atanpi.F32.IN.WideFn
 public import Mathri.Atanpi.F64.P3.AcosGen
 import Mathri.Atan.F32.CR.Row.Spec
-import Mathri.Atanpi.F32.CR.ArcRow.Rows
 import Mathri.Atanpi.F32.IN.WideSpec
 import Mathri.F32.Class
 import Mathri.F64.Bits
@@ -43,8 +42,7 @@ private theorem core_near (x : Binary32) (w0 : 0x33c00000 ≤ ExecFloat.Binary.t
     ∃ y, F64.P3.AcosGen.p3NoFma.fn.run (ExecFloat.Binary.ofNatBits (Atan.Row.word64 (extF x)).toNat) = y ∧
       Fin64 y ∧ 1 / 2 ^ 124 ≤ |acospiR (F32.val x)| ∧ |acospiR (F32.val x)| ≤ 4 ∧
         |val y - acospiR (F32.val x)| ≤ 1 / 2 ^ 48 * |acospiR (F32.val x)| := by
-  obtain ⟨-, -, -, -, h1, h2, -⟩ := arcWideK_near CR.ArcRow.φ_ok rfl CR.ArcRow.rows (x := x)
-    (le_trans (by norm_num) w0) w1
+  obtain ⟨-, h1, h2⟩ := arc_size (x := x) (le_trans (by norm_num) w0) w1
   have hx : F32.Fin32 x := (F32.fin_iff_word x).2 (by omega)
   obtain ⟨fe, ve⟩ := ext_spec hx
   have hb : |F32.val x| ≤ 1 := by
