@@ -190,9 +190,10 @@ root, the polynomial of the binary64 `asin_p0` or `asinpi_p0`), in every roundin
 * `SqErr.lean` and `ArcRow/SmallSpec.lean` have lemmas made public (`acospi_tiny` for any kernel of its form). Both were built, but
   `Mathri.Registry` was not built again after that.
 * None of these modules is in `Mathri.lean`.
-* Missing: the evaluations of the listed inputs, which `tools/gen_asinf_lane.py` writes to `Lane/Run/` (most were not built, and none
-  is committed); the modules of the four certified functions, which join them to `asin_spec`, `acos_spec`, `asinpi_spec` and
-  `acospi_spec`; then `asinfRow` and the like, `crModes32Spmd`, `Mathri.lean` and a section "One path" in `docs/atanf.md`.
+* Committed but NOT BUILT, and imported by nothing: the evaluations of the listed inputs, `Lane/Run/*.lean` (written by
+  `tools/gen_asinf_lane.py`; in `Atanpi` only `Away`, `Down` and `NearestAway3` were built), and the four certified functions,
+  `Lane/AsinGen.lean` and `Lane/AcosGen.lean` in both families, which Lean has not checked at all.
+* Missing: `asinfRow` and the like, `crModes32Spmd`, `Mathri.lean` and a section "One path" in `docs/atanf.md`.
 * The C printed from these terms, 16 lanes, against the committed `_cr` in the four hardware modes: every word of `[-1, 1]` and a sample of
   the others, 0 differ. Run with the compiled evaluator, not the kernel, all listed inputs pass in all six modes.
 * Estimated throughput, the same for both domains and all modes, 4 / 8 / 16 lanes:
