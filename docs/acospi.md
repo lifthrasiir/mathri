@@ -92,7 +92,13 @@ The proof is `Mathri.Atanpi.acospi64CRF_spec` (`Mathri/Atanpi/F64/CR/AcosSpec.le
 
 ## Directed rounding modes
 
-With FMA, `acospi` runs another program in the caller's mode for `|x| < 1` ([`Mathri/Atanpi/F64/AnyMode/`](../Mathri/Atanpi/F64/AnyMode/), [why](../DEVELOPING.md#no-change-of-mode-in-the-directed-modes)): the double-double that [`acos`](atan.md#directed-rounding-modes) has there, times `1/π`. The `pN` return the faithful product, `cr` the rounded one if its test decides, which fails on about 0.4% of the inputs. These and the other `x` take the end of the interval version that the mode selects, in round-to-nearest.
+With FMA, `acospi_cr` runs another program in the caller's mode for `|x| < 1` ([`Mathri/Atanpi/F64/AnyMode/`](../Mathri/Atanpi/F64/AnyMode/), [why](../DEVELOPING.md#no-change-of-mode-in-the-directed-modes)): the double-double that [`acos`](atan.md#directed-rounding-modes) has there, times `1/π`. It returns the rounded product if its test decides, which fails on about 0.4% of the inputs. These and the other `x` take the end of the interval version that the mode selects, in round-to-nearest.
+
+`_p0`, `_p2` and `_p26` with FMA all run one faithful program there, scalar and SPMD ([`QuickFn.lean`](../Mathri/Atanpi/F64/AnyMode/QuickFn.lean)): that of [`_p0`](#mathri_acospi_p0-_p2-_p26) with every operation in the caller's mode. A directed rounding of a sum near the result is not faithful, as the sum may be on the far side of a binary64 value, so the sum is first moved against the mode by `σ·s`, with
+
+    σ = fma(fma(w, 2^-60, 1), -(1/2 - 2^-54), 1/2)
+
+which is `-2^-54` in round-up and `2^-54` in the other two. The kernel's error is below `0.88·2^-54` of the result ([`QuickKer.lean`](../Mathri/Atanpi/F64/AnyMode/QuickKer.lean)), as the roundings of its polynomial are bounded by the binade of their results ([`ModeAbs.lean`](../Mathri/F64/ModeAbs.lean)) and the correction of the root is multiplied by a constant between `1/π` and `1/3`. So the moved sum is on the side that the mode rounds away from, by less than an ulp, and one rounding is faithful (`Mathri.F64.dir_faithful`).
 
 Without FMA, outside round-to-nearest, `acospi` runs in the caller's mode ([`Mathri/Atanpi/F64/AnyMode/NoFma/`](../Mathri/Atanpi/F64/AnyMode/NoFma/)): the FMA-free double-double of [`acos`](atan.md#directed-rounding-modes) times `1/π`, within 122·2<sup>-69</sup> of the result. The `pN` of `acospi` are those of `acos` times `1/π`, faithful (`p0`, `p3`) or within 2<sup>20</sup> ulp (`p27`), `cr` first tries its rounding test, and `_in` takes its ends from it, and its integer accurate path where that does not decide.
 

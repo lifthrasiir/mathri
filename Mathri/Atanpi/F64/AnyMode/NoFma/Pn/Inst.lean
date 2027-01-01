@@ -10,7 +10,8 @@ public import Mathri.Atan.F64.AnyMode.NoFma.Pn.Inst
 public import Mathri.Atanpi.Promise
 public import Mathri.Atanpi.F64.P0.NoFma
 public import Mathri.Atanpi.F64.P0.AsinArcGen
-public import Mathri.Atanpi.F64.P0.AcosArcGen
+public import Mathri.Atanpi.F64.P2.AsinGen
+public import Mathri.Atanpi.F64.P26.AsinGen
 public import Mathri.Atanpi.F64.P3.AsinGen
 public import Mathri.Atanpi.F64.P3.AcosGen
 public import Mathri.Atanpi.F64.P27.AsinGen
@@ -198,14 +199,18 @@ def acospi_p27 : AltMode64 :=
   acospiLoAlt F64.P27.AcosGen.p27NoFma (by decide) "mathri_acospi_p27_any_nf"
     "Mathri.Atanpi.F64.AnyMode.NoFma.Pn.acospi_p27"
 
-/-! The same programs for the entries with FMA (`Mathri.Registry.altModes64On`, `altModes64`). -/
+/-! The same programs for the entries with FMA (`Mathri.Registry.altModes64`). -/
 
 def asinpi_p0Fma : AltMode64 :=
   asinpiAlt F64.P0.AsinArcGen.p0 (by decide) "mathri_asinpi_p0_any"
     "Mathri.Atanpi.F64.AnyMode.NoFma.Pn.asinpi_p0Fma"
 
-def acospi_p0Fma : AltMode64 :=
-  acospiAlt F64.P0.AcosArcGen.p0 (by decide) "mathri_acospi_p0_any"
-    "Mathri.Atanpi.F64.AnyMode.NoFma.Pn.acospi_p0Fma"
+def asinpi_p2Fma : AltMode64 :=
+  asinpiAlt F64.P2.AsinGen.p2 (by decide) "mathri_asinpi_p2_any"
+    "Mathri.Atanpi.F64.AnyMode.NoFma.Pn.asinpi_p2Fma"
+
+def asinpi_p26Fma : AltMode64 :=
+  asinpiAlt F64.P26.AsinGen.p26 (by decide) "mathri_asinpi_p26_any"
+    "Mathri.Atanpi.F64.AnyMode.NoFma.Pn.asinpi_p26Fma"
 
 end Mathri.Atanpi.F64.AnyMode.NoFma.Pn
