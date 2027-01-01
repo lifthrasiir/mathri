@@ -14,6 +14,8 @@
 * `Mathri/Erfc/F64/{P0,P5}/Row/Gen.lean`: `alt` runs them on the rows.
 * `Mathri/Erfc/F64/CR/DirInst.lean`: new, `erfc_cr` with them; `Mathri/Registry.lean` takes it in place of `Mathri.Erfc.F64.CR.Row.Gen` (the ladder and `crModes64`).
 * `Mathri/Special/Ndtri/F64/AnyMode/Row/{Fn,Model,Rel,Table,Cell,Ker,Spec}.lean`: new, the directed modes of `ndtri_p3` with FMA on the table of round-to-nearest, and their proof from its checks; `Mathri/Special/Ndtri/F64/P3/Inst.lean` (`altRow`) and `Mathri/Registry/Special/Ndtri.lean` (`altModes64`) register them.
+* `Mathri/Special/F64/RelM.lean`: new, the error bounds of sums and products of `Mathri.Special.Erfinv.Rel` in every rounding mode.
+* `Mathri/Special/Dawson/F64/Fma/{Fn,Poly,Cells,Kernel}.lean`, `Mathri/Special/Dawson/F64/P4/Fma/{Spec,Gen}.lean`: new, `dawson_p4` with FMA, one program for every rounding mode; `Mathri/Registry/Special/Dawson.lean` registers it (`ladder`, `altModes64`). The program without FMA is unchanged, and its directed modes are now under `altModes64NoFma`.
 
 ## Cells
 
@@ -62,3 +64,13 @@ Every number is an estimate, by `tools/m4est.py` and `tools/zen5est.py`, before 
 | ndtri_p3:2 | thr | log | RD | 31.2 | 19.5 | 44.5 | 37.9 | 19.6 / 36 |
 | ndtri_p3:4 | thr | log | RD | 36.0 | 18.8 | 29.7 | 24.4 | 19.6 / 36 |
 | ndtri_p3:8 | thr | log | RD | 26.1 | 16.6 | 18.6 | 14.9 | 19.6 / 36 |
+| dawson_p4:1 | lat | typical | RN | 84.0 (measured) | 51.2 | 92.1 (measured) | 57.5 | 61.5 / 77.2 |
+| dawson_p4:1 | lat | typical | RD | 84.0 (measured) | 51.2 | 92.7 (measured) | 57.7 | 61.0 / 77.2 |
+| dawson_p4:1 | thr | typical | RN | 17.6 | 16.3 | 23.9 | 21.8 | — / 20.4 |
+| dawson_p4:1 | thr | typical | RD | 18.5 | 17.6 | 24.2 | 22.9 | — / 20.1 |
+| dawson_p4:2 | thr | typical | RN | 18.1 | 16.6 | 32.2 | 26.0 | — / 20.4 |
+| dawson_p4:2 | thr | typical | RD | 19.2 | 18.2 | 32.4 | 26.6 | — / 20.1 |
+| dawson_p4:4 | thr | typical | RN | 13.8 | 12.0 | 18.9 | 18.5 | — / 20.4 |
+| dawson_p4:8 | thr | typical | RN | 12.2 | 10.0 | 11.0 | 11.0 | — / 20.4 |
+
+The estimate of `dawson_p4:2` on the 9700X before is 1.27 (RN) and 1.20 (RD) times what was measured (25.4 and 27.0), so that the cell after is likely nearer to 20–22 than to 26.

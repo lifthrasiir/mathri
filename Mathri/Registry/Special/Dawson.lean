@@ -8,6 +8,7 @@ public import Mathri.Special.Dawson.F32.P0.Gen
 public import Mathri.Special.Dawson.F32.CR.Gen
 public import Mathri.Special.Dawson.F32.IN.Gen
 public import Mathri.Special.Dawson.F64.P4.Gen
+public import Mathri.Special.Dawson.F64.P4.Fma.Gen
 public import Mathri.Special.Dawson.F64.AnyMode.NoFma
 
 @[expose] public section
@@ -26,11 +27,10 @@ def dawsonfFam : Fam where
   work := [prog Dawson.ofDawsonf Dawson.F32.P0.Gen.p0]
   workNoFma := [prog Dawson.ofDawsonf Dawson.F32.P0.Gen.p0]
 
-/-- `dawson`: one program within 16 ulp, with no FMA, on every target. It is proved in
-round-to-nearest, which the C sets for the call. -/
+/-- `dawson`: within 16 ulp in every rounding mode, a program with FMA and one without. -/
 def dawsonFam : Fam where
   F := Dawson.dawson64
-  ladder := [prog Dawson.ofDawson Dawson.F64.P4.Gen.p4]
+  ladder := [prog Dawson.ofDawson Dawson.F64.P4.Fma.Gen.p4]
   ladderNoFma := [prog Dawson.ofDawson Dawson.F64.P4.Gen.p4]
   minP := 4
 
@@ -45,6 +45,7 @@ def dawsonEntries : Entries where
     "Mathri.Special.Dawson.F32.CR.Gen.spec"⟩]
   anyModesIn := [Dawson.F32.IN.Gen.any]
   -- what `mathri_dawson_p4` runs outside round-to-nearest
-  altModes64 := [Dawson.F64.AnyMode.p4]
+  altModes64 := [Dawson.F64.P4.Fma.Gen.alt]
+  altModes64NoFma := [Dawson.F64.AnyMode.p4]
 
 end Mathri.Registry
