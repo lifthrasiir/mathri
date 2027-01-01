@@ -111,19 +111,21 @@ private theorem far_of_cell {T Q D : ℝ} {j : ℕ} (hQ : 0 < Q) (h1 : (j : ℝ)
     have := mul_le_mul_of_nonneg_right this hQ.le
     exact le_trans (by linarith only [this, h2]) (le_abs_self _)
 
-/-- **The mantissa test in every mode.** A tested correction `t` of `p ≥ 2^E`, between `2^(E-97)` and `2^(E-49)`,
-whose sum with `p` is within `2^(E-98)` of `y`: `p + t` and `y` are in one open cell. -/
-theorem mant_cellsM {p y : ℝ} {t : Binary64} {E : ℤ} (hE : -900 ≤ E) (hp : OnGrid p)
-    (h1 : (2 : ℝ) ^ E ≤ p) (ft : Fin64 t) (ht : |val t| < 2 ^ (E - 49)) (ht0 : (2 : ℝ) ^ (E - 97) ≤ |val t|)
-    (hy : |p + val t - y| < 2 ^ (E - 98)) (ok : mantOkM t) :
-    ∃ c : ℕ, g54 c < p + val t ∧ p + val t < g54 (c + 1) ∧ g54 c < y ∧ y < g54 (c + 1) := by
+/-- **The mantissa test in every mode.** A correction `τ` of `p ≥ 2^E`, between `2^(E-97)` and `2^(E-49)`, whose sum
+with `p` is within `2^(E-98)` of `y`, and a tested `t = 2^k·τ`: `p + τ` and `y` are in one open cell, `p + τ` not next
+to its ends. -/
+theorem mant_cellsM {p y τ : ℝ} {t : Binary64} {E k : ℤ} (hE : -900 ≤ E) (hk0 : 0 ≤ k) (hp : OnGrid p)
+    (h1 : (2 : ℝ) ^ E ≤ p) (ft : Fin64 t) (hτ : val t = 2 ^ k * τ) (ht : |τ| < 2 ^ (E - 49))
+    (ht0 : (2 : ℝ) ^ (E - 97) ≤ |τ|) (hy : |p + τ - y| < 2 ^ (E - 98)) (ok : mantOkM t) :
+    ∃ c : ℕ, g54 c + 2 ^ (-998 : ℤ) ≤ p + τ ∧ p + τ + 2 ^ (-998 : ℤ) ≤ g54 (c + 1) ∧ g54 c < y ∧ y < g54 (c + 1) := by
   have hq := two_zpow_pos (E - 54)
   have hd := two_zpow_pos (E - 98)
+  have d998 : (2 : ℝ) ^ (-998 : ℤ) ≤ 2 ^ (E - 98) := zpow_le_zpow_right₀ (by norm_num) (by omega)
   have e97 : (2 : ℝ) ^ (E - 97) = 2 * 2 ^ (E - 98) := by
     rw [show E - 97 = E - 98 + 1 by ring, zpow_add_one₀ (by norm_num)]; ring
   -- no multiple of `2^(E-54)` is within `2^(E-98)` of `t`
-  have far : ∀ L : ℤ, 2 ^ (E - 98) ≤ |(L : ℝ) * 2 ^ (E - 54) - val t| := by
-    rcases lt_or_ge |val t| (2 ^ (E - 55)) with hs | hs
+  have far : ∀ L : ℤ, 2 ^ (E - 98) ≤ |(L : ℝ) * 2 ^ (E - 54) - τ| := by
+    rcases lt_or_ge |τ| (2 ^ (E - 55)) with hs | hs
     · intro L
       refine far_of_cell (j := 0) hq ?_ ?_ L
       · push_cast; rw [zero_mul, zero_add]; linarith only [ht0, e97, hd]
@@ -131,8 +133,24 @@ theorem mant_cellsM {p y : ℝ} {t : Binary64} {E : ℤ} (hE : -900 ≤ E) (hp :
           rw [show E - 54 = E - 55 + 1 by ring, zpow_add_one₀ (by norm_num)]; ring
         have e98 : (2 : ℝ) ^ (E - 98) ≤ 2 ^ (E - 55) := zpow_le_zpow_right₀ (by norm_num) (by omega)
         push_cast; linarith only [hs, e55, e98]
-    · obtain ⟨e, j, c1, c2, c3, c4⟩ := mant_cellM ft
-        ((zpow_le_zpow_right₀ (by norm_num) (by omega)).trans hs) ok
+    · have hkp := two_zpow_pos k
+      have hv : |val t| = 2 ^ k * |τ| := by rw [hτ, abs_mul, abs_of_pos hkp]
+      obtain ⟨e', j, c1, c2, c3, c4⟩ := mant_cellM ft (by
+        rw [hv]
+        have := mul_le_mul (one_le_zpow₀ (by norm_num : (1 : ℝ) ≤ 2) hk0) hs (two_zpow_pos _).le hkp.le
+        rw [one_mul] at this
+        exact (zpow_le_zpow_right₀ (by norm_num) (by omega)).trans this) ok
+      obtain ⟨e, rfl⟩ : ∃ e, e' = k + e := ⟨e' - k, by ring⟩
+      have sc : ∀ d : ℤ, (2 : ℝ) ^ (k + e + d) = 2 ^ k * 2 ^ (e + d) := fun d => by
+        rw [add_assoc, zpow_add₀ (by norm_num)]
+      rw [hv, sc] at c1 c2
+      rw [hv, show k + e - 38 = k + e + -38 by ring, sc, zpow_add₀ (by norm_num) k e] at c3 c4
+      replace c1 := le_of_mul_le_mul_left c1 hkp
+      replace c2 := lt_of_mul_lt_mul_left c2 hkp.le
+      replace c3 : (j : ℝ) * 2 ^ e + 2 ^ (e - 38) ≤ |τ| :=
+        le_of_mul_le_mul_left (le_trans (le_of_eq (by rw [sub_eq_add_neg]; ring)) c3) hkp
+      replace c4 : |τ| ≤ ((j : ℝ) + 1) * 2 ^ e - 2 ^ (e - 38) :=
+        le_of_mul_le_mul_left (c4.trans (le_of_eq (by rw [sub_eq_add_neg e]; ring))) hkp
       have he1 : e + 4 < E - 49 := (zpow_lt_zpow_iff_right₀ (by norm_num)).1 (c1.trans_lt ht)
       have he2 : E - 55 < e + 5 := (zpow_lt_zpow_iff_right₀ (by norm_num)).1 (hs.trans_lt c2)
       obtain ⟨K, hK⟩ : ∃ K : ℕ, E - 54 = e + K := ⟨(E - 54 - e).toNat, by omega⟩
@@ -152,26 +170,26 @@ theorem mant_cellsM {p y : ℝ} {t : Binary64} {E : ℤ} (hE : -900 ≤ E) (hp :
   have hy' := abs_lt.1 hy
   generalize hqd : (2 : ℝ) ^ (E - 54) = q at *
   generalize (2 : ℝ) ^ (E - 98) = d at *
-  have hz : ((2 ^ 53 : ℤ) : ℝ) ≤ (p + val t) / q := by
+  have hz : ((2 ^ 53 : ℤ) : ℝ) ≤ (p + τ) / q := by
     rw [le_div_iff₀ hq]; push_cast; rw [e0] at h1; norm_num at h1 ⊢; linarith only [h1, ht'.1, e49, hq]
-  obtain ⟨n, hn⟩ : ∃ n : ℕ, (n : ℤ) = ⌊(p + val t) / q⌋ :=
-    ⟨⌊(p + val t) / q⌋.toNat, Int.toNat_of_nonneg ((by norm_num : (0 : ℤ) ≤ 2 ^ 53).trans (Int.le_floor.2 hz))⟩
+  obtain ⟨n, hn⟩ : ∃ n : ℕ, (n : ℤ) = ⌊(p + τ) / q⌋ :=
+    ⟨⌊(p + τ) / q⌋.toNat, Int.toNat_of_nonneg ((by norm_num : (0 : ℤ) ≤ 2 ^ 53).trans (Int.le_floor.2 hz))⟩
   have hn53 : 2 ^ 53 ≤ n := by have := Int.le_floor.2 hz; rw [← hn] at this; exact_mod_cast this
-  have n1 : (n : ℝ) * q ≤ p + val t := by
-    have := Int.floor_le ((p + val t) / q)
+  have n1 : (n : ℝ) * q ≤ p + τ := by
+    have := Int.floor_le ((p + τ) / q)
     rwa [← hn, Int.cast_natCast, le_div_iff₀ hq] at this
-  have n2 : p + val t < ((n : ℝ) + 1) * q := by
-    have := Int.lt_floor_add_one ((p + val t) / q)
+  have n2 : p + τ < ((n : ℝ) + 1) * q := by
+    have := Int.lt_floor_add_one ((p + τ) / q)
     rwa [← hn, Int.cast_natCast, div_lt_iff₀ hq] at this
   have f1 := far (n - 4 * P)
   have f2 := far (n + 1 - 4 * P)
-  rw [show (((n : ℤ) - 4 * P : ℤ) : ℝ) * q - val t = -(p + val t - n * q) by rw [hP']; push_cast; ring, abs_neg,
+  rw [show (((n : ℤ) - 4 * P : ℤ) : ℝ) * q - τ = -(p + τ - n * q) by rw [hP']; push_cast; ring, abs_neg,
     abs_of_nonneg (by linarith only [n1])] at f1
-  rw [show (((n : ℤ) + 1 - 4 * P : ℤ) : ℝ) * q - val t = ((n : ℝ) + 1) * q - (p + val t) by
+  rw [show (((n : ℤ) + 1 - 4 * P : ℤ) : ℝ) * q - τ = ((n : ℝ) + 1) * q - (p + τ) by
     rw [hP']; push_cast; ring, abs_of_pos (by linarith only [n2])] at f2
   obtain ⟨c, c1, c2⟩ := cell_of_int n (E - 54) hn53 (by omega)
   rw [hqd] at c1 c2
-  exact ⟨c, by linarith only [c1, f1, hd], by linarith only [c2, f2, hd],
+  exact ⟨c, by linarith only [c1, f1, d998], by linarith only [c2, f2, d998],
     by linarith only [c1, f1, hy'.2], by linarith only [c2, f2, hy'.1]⟩
 
 end Mathri.Rsqrt.F64

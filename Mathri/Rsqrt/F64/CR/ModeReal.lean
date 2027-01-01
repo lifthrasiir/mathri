@@ -1,7 +1,7 @@
 /-
 The fast path of `mathri_rsqrt_cr` on reals in any rounding mode, as `CR/FastReal.lean` in round-to-nearest: every
 relative error is up to `V = 2^-52`, and the residual `s² - X` of the root, which need not be a binary64, is
-rounded once (`fast_normM`). `div_residM`: the residual `t·X - 1` of the reciprocal still is one.
+rounded once (`fast_normM`); `wide_norm` is the same for the kernel of the SPMD versions. `div_residM`: the residual `t·X - 1` of the reciprocal still is one.
 -/
 module
 
@@ -101,6 +101,95 @@ theorem fast_normM {α β γ q P T : ℝ} (hα : |α| ≤ V) (hβ : |β| ≤ V) 
   · have := abs_sub_abs_le_abs_sub T ((1 + α) * (1 + β) - P - P * q)
     have h2 : 31 / 10 * V + 32 / 10 * (V * V) ≤ 32 / 10 / 2 ^ 52 := by norm_num [V]
     linarith only [this, hT, hr, hz, h2]
+
+/-- **The corrected product** of the kernel of the SPMD versions: with `P = p·a`, `d` the rounded `s·p - 1`, `e` the
+rounded `d + (t·X - 1)` and `T = tl·a` for `tl = pe - p·e`, `P + T/2` is near `1`. -/
+theorem wide_norm {α β γ P d e T : ℝ} (hα : |α| ≤ V) (hβ : |β| ≤ V) (hγ : |γ| ≤ V)
+    (hP : P = (1 + α) * (1 + β) * (1 + γ))
+    (hd : |d - ((1 + α) * P - 1)| ≤ V * |(1 + α) * P - 1| + 1 / 2 ^ 200)
+    (he : |e - (d + β)| ≤ V * |d + β| + 1 / 2 ^ 200)
+    (hT : |T - ((1 + α) * (1 + β) - P - P * e)| ≤
+      V * |(1 + α) * (1 + β) - P - P * e| + 1 / 2 ^ 200) :
+    |P + T / 2 - 1| ≤ 18 / 2 ^ 104 ∧ |T / 2| ≤ 32 / 10 / 2 ^ 52 ∧ |P - 1| ≤ 32 / 10 / 2 ^ 52 := by
+  have hU : (0 : ℝ) ≤ V := by norm_num [V]
+  have small : V * V ≤ 1 / 100000 * V := by norm_num [V]
+  have tiny : 1 / 2 ^ 200 ≤ 1 / 1000 * (V * V) := by norm_num [V]
+  have VV := mul_nonneg hU hU
+  have pm' : ∀ {a b A B : ℝ}, |a| ≤ A → |b| ≤ B → |a * b| ≤ A * B := fun h1 h2 => by
+    rw [abs_mul]; exact mul_le_mul h1 h2 (abs_nonneg _) ((abs_nonneg _).trans h1)
+  have mαβ := pm' hα hβ
+  have hs : |α + β + α * β| ≤ 2001 / 1000 * V :=
+    (abs_add_three _ _ _).trans (by linarith only [hα, hβ, mαβ, small, hU])
+  -- `P = 1 + π`
+  obtain ⟨π, hπ⟩ : ∃ π, P = 1 + π := ⟨P - 1, by ring⟩
+  have hπb : |π| ≤ 3002 / 1000 * V := by
+    have e : π = (α + β + α * β) + γ + (α + β + α * β) * γ := by linear_combination hP - hπ
+    rw [e]
+    have := pm' hs hγ
+    refine (abs_add_three _ _ _).trans ?_
+    linarith only [hs, hγ, this, small, hU]
+  have mαπ := pm' hα hπb
+  have mππ := pm' hπb hπb
+  have mπβ := pm' hπb hβ
+  have mαππ := pm' hα mππ
+  -- `d`, `e`
+  have hD : |(1 + α) * P - 1| ≤ 4003 / 1000 * V := by
+    rw [hπ, show (1 + α) * (1 + π) - 1 = α + π + α * π by ring]
+    exact (abs_add_three _ _ _).trans (by linarith only [hα, hπb, mαπ, small, hU])
+  have hd' : |d - ((1 + α) * P - 1)| ≤ 4004 / 1000 * (V * V) := by
+    have := mul_le_mul_of_nonneg_left hD hU
+    linarith only [hd, this, tiny]
+  have hdβ : |d + β| ≤ 5004 / 1000 * V := by
+    have a := abs_add_le (d - ((1 + α) * P - 1)) ((1 + α) * P - 1)
+    rw [sub_add_cancel] at a
+    linarith only [abs_add_le d β, a, hd', hD, hβ, small, hU]
+  have he' : |e - ((1 + α) * P - 1 + β)| ≤ 901 / 100 * (V * V) := by
+    have := mul_le_mul_of_nonneg_left hdβ hU
+    have a := abs_add_le (e - (d + β)) (d - ((1 + α) * P - 1))
+    rw [show e - (d + β) + (d - ((1 + α) * P - 1)) = e - ((1 + α) * P - 1 + β) by ring] at a
+    linarith only [a, this, he, hd', tiny, VV]
+  obtain ⟨δ, hδ⟩ : ∃ δ, δ = e - ((1 + α) * P - 1 + β) := ⟨_, rfl⟩
+  rw [← hδ] at he'
+  have mπδ := pm' hπb he'
+  have u3 : 3002 / 1000 * V * (901 / 100 * (V * V)) ≤ 1 / 1000 * (V * V) := by norm_num [V]
+  have u4 : V * (3002 / 1000 * V * (3002 / 1000 * V)) ≤ 1 / 1000 * (V * V) := by norm_num [V]
+  -- the argument of the last rounding
+  have hR : (1 + α) * (1 + β) - P - P * e =
+      -2 * π + (α * β - 2 * (α * π) - π * π - α * (π * π) - π * β) - δ - π * δ := by
+    rw [show e = (1 + α) * P - 1 + β + δ by rw [hδ]; ring, hπ]; ring
+  have hκ : |α * β - 2 * (α * π) - π * π - α * (π * π) - π * β| ≤ 1903 / 100 * (V * V) := by
+    have a := abs_le.1 mαβ
+    have b := abs_le.1 mαπ
+    have c := abs_le.1 mππ
+    have d := abs_le.1 mαππ
+    have f := abs_le.1 mπβ
+    rw [abs_le]
+    constructor <;> linarith only [a.1, a.2, b.1, b.2, c.1, c.2, d.1, d.2, f.1, f.2, u4, VV]
+  have hz : |(1 + α) * (1 + β) - P - P * e| ≤ 6005 / 1000 * V := by
+    have a := abs_le.1 hπb
+    have b := abs_le.1 hκ
+    have c := abs_le.1 he'
+    have d := abs_le.1 mπδ
+    rw [hR, abs_le]
+    constructor <;> linarith only [a.1, a.2, b.1, b.2, c.1, c.2, d.1, d.2, u3, small, VV]
+  have hT' : |T - ((1 + α) * (1 + β) - P - P * e)| ≤ 6006 / 1000 * (V * V) := by
+    have := mul_le_mul_of_nonneg_left hz hU
+    linarith only [hT, this, tiny]
+  have hV2 : (18 : ℝ) / 2 ^ 104 = 18 * (V * V) := by norm_num [V]
+  have hV1 : (32 : ℝ) / 10 / 2 ^ 52 = 32 / 10 * V := by norm_num [V]
+  have t := abs_le.1 hT'
+  rw [hV2, hV1]
+  refine ⟨?_, ?_, ?_⟩
+  · have b := abs_le.1 hκ
+    have c := abs_le.1 he'
+    have d := abs_le.1 mπδ
+    rw [hR] at t
+    rw [hπ, abs_le]
+    constructor <;> linarith only [t.1, t.2, b.1, b.2, c.1, c.2, d.1, d.2, u3, VV]
+  · have z := abs_le.1 hz
+    rw [abs_le]
+    constructor <;> linarith only [t.1, t.2, z.1, z.2, small, hU, VV]
+  · rw [hπ, add_sub_cancel_left]; linarith only [hπb, hU]
 
 /-- **The residual of a reciprocal rounded in any mode**, `t = RM(1/X)`: `t·X - 1` is a binary64 value. -/
 theorem div_residM (m : Mode) {X : ℝ} (hX : OnGrid X) (hX0 : 0 < X) (h2 : X ≤ 2 ^ (1020 : ℤ)) :
