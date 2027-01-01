@@ -16,6 +16,7 @@ import Mathri.F64.Err
 import Mathri.F64.Exact
 import Mathri.Atan.F64.SpecReal
 import Mathri.Atan.F64.SpecWord
+import Mathri.Atan.F64.P0.SpecAcos
 
 @[expose] public section
 
@@ -111,17 +112,25 @@ theorem shellIR_runM (m : Mode) (lo hi : BitVec 64) (cs : List Col) (os : List S
   simp only [Exp.evalM, Env.get, decide_eq_true_eq]
   split_ifs <;> rfl
 
-/-- The same for the loose programs (`Mathri.Atan.Geo.fnN`). -/
-theorem fnN_runM (m : Mode) (lo hi : BitVec 64) (cs : List Col) (os : List SL.Op)
+/-- The same with the tests in the other order. -/
+theorem shellTIR_runM (m : Mode) {lo hi : BitVec 64} (hlh : lo.toNat ≤ hi.toNat) (cs : List Col)
+    (os : List SL.Op) (k : Exp (SL.Ctx [.u32, .f64, .f64] (SL.after os (SL.bump cs.length 2))) .f64)
     (e : Exp [.f64] .f64) (slow : Fn1D) (cold name : String) (x : Binary64) :
-    (fnN lo hi true cs os e slow cold name).runM m x =
-      quickShellF lo hi (fun x => (kerM m cs os x).getD 0 (SL.word 0))
+    (shellTIR lo hi cs os k e slow cold name).runM m x =
+      quickShellF lo hi (fun x => (kerNIR true cs os k).evalM m pool (.cons x .nil))
         (fun x => if (BitVec.ofNat 64 (ExecFloat.Binary.toNatBits x) &&& 0x7fffffffffffffff#64).toNat <
           lo.toNat then e.evalM m pool (.cons x .nil) else slow.runM m x) x := by
-  simp only [← kerNIR_var]
-  unfold fnN Fn1D.runM quickShellF
+  unfold shellTIR Fn1D.runM quickShellF
   simp only [Exp.evalM, Env.get, decide_eq_true_eq]
-  split_ifs <;> rfl
+  have key : ∀ a : BitVec 64, a.toNat < lo.toNat → ¬ (a - lo).toNat < (hi - lo).toNat := by
+    intro a ha
+    have h1 := lo.isLt
+    have h2 := hi.isLt
+    rw [BitVec.toNat_sub, BitVec.toNat_sub, Nat.mod_eq_of_lt (by omega),
+      show 2 ^ 64 - lo.toNat + hi.toNat = 2 ^ 64 + (hi.toNat - lo.toNat) by omega, Nat.add_mod_left,
+      Nat.mod_eq_of_lt (by omega)]
+    omega
+  split_ifs with h1 h2 <;> first | rfl | exact absurd h2 (key _ h1)
 
 /-! ## The values are good -/
 
@@ -303,13 +312,17 @@ theorem asinLo_good {m : Mode} {cs : List Col} (hl : cs.length = 6)
     · exact asin_tiny hp0 fx (tiny_bound (.inr rfl) fx t)
     · exact .inl rfl
 
-/-- The tiny arm of `acos` is the faithful program's. -/
-private theorem acos_tiny {m : Mode} {x : Binary64}
+/-- The tiny arm of `acos`. -/
+private theorem acos_tiny {m : Mode} {p : ℤ} (hp : 0 ≤ p) {x : Binary64} (fx : Fin64 x)
     (h : (BitVec.ofNat 64 (ExecFloat.Binary.toNatBits x) &&& 0x7fffffffffffffff#64).toNat < wLoC.toNat) :
-    anfAcosTiny m x = anfAcosF m x := by
-  unfold anfAcosF
-  dsimp only
-  exact (ite_eq_left h).symm
+    AcosGood m p (d64 wPI2h) x := by
+  rw [word64_abs_toNat, show wLoC.toNat = 0x3c80000000000000 from rfl] at h
+  have k := (word_cmp fx (c := 0x3c80000000000000) (by norm_num)).1 h
+  have ew : wordAbs 0x3c80000000000000 = 1 / 2 ^ 55 := by unfold wordAbs; norm_num
+  rw [ew] at k
+  have t := sp64_acos_tiny k.le
+  rw [zpow_zero, one_mul] at t
+  exact .inr ⟨k.le.trans (by norm_num), near_weaken ⟨sp64_PI2h.1, t⟩ hp⟩
 
 theorem acos_good {m : Mode} (hm : m = .down ∨ m = .up ∨ m = .towardZero) {cs : List Col}
     (hl : cs.length = 10) (hT : TabOKc Asin4.A (rowOK8cM Asin4.A (3 * 2 ^ 53)) cs)
@@ -318,7 +331,7 @@ theorem acos_good {m : Mode} (hm : m = .down ∨ m = .up ∨ m = .towardZero) {c
       (fun x => fixDD m ((kerM m cs acosOps x).getD 4 (SL.word 0))
         ((kerM m cs acosOps x).getD 0 (SL.word 0)))
       (fun x => if (BitVec.ofNat 64 (ExecFloat.Binary.toNatBits x) &&& 0x7fffffffffffffff#64).toNat <
-          wLoC.toNat then anfAcosTiny m x else anfAcosF m x) x) : AcosGood m 0 g x := by
+          wLoC.toNat then d64 wPI2h else anfAcosF m x) x) : AcosGood m 0 g x := by
   rw [hg]
   rcases acos_range _ _ x with ⟨-, h0, h2, e⟩ | e <;> rw [e]
   · obtain ⟨h1, hx⟩ := in_range h2
@@ -326,7 +339,7 @@ theorem acos_good {m : Mode} (hm : m = .down ∨ m = .up ∨ m = .towardZero) {c
       (ker8cM (A := Asin4.A) m ⟨rfl, rfl⟩ rfl Asin4.ok le_rfl hl hT fx h0 h1 hx (acos_big h2))) le_rfl⟩
   · change AcosGood m 0 (if _ then _ else _) x
     split_ifs with t
-    · exact .inl (acos_tiny t)
+    · exact acos_tiny le_rfl fx t
     · exact .inl rfl
 
 theorem acosLo_good {m : Mode} {cs : List Col} (hl : cs.length = 6)
@@ -334,7 +347,7 @@ theorem acosLo_good {m : Mode} {cs : List Col} (hl : cs.length = 6)
     {x : Binary64} (fx : Fin64 x) {g : Binary64}
     (hg : g = quickShellF wLoC wHiS (fun x => (kerM m cs ops4nc x).getD 0 (SL.word 0))
       (fun x => if (BitVec.ofNat 64 (ExecFloat.Binary.toNatBits x) &&& 0x7fffffffffffffff#64).toNat <
-          wLoC.toNat then anfAcosTiny m x else anfAcosF m x) x) : AcosGood m p g x := by
+          wLoC.toNat then d64 wPI2h else anfAcosF m x) x) : AcosGood m p g x := by
   rw [hg]
   rcases acos_range _ _ x with ⟨-, h0, h2, e⟩ | e <;> rw [e]
   · obtain ⟨h1, hx⟩ := in_range h2
@@ -342,7 +355,7 @@ theorem acosLo_good {m : Mode} {cs : List Col} (hl : cs.length = 6)
     exact .inr ⟨h1, near_of_rel (q := 19) f k le_rfl (by norm_num) hp⟩
   · change AcosGood m p (if _ then _ else _) x
     split_ifs with t
-    · exact .inl (acos_tiny t)
+    · exact acos_tiny (le_trans (by norm_num) hp) fx t
     · exact .inl rfl
 
 /-! ## What a certified program with such an alternative keeps -/

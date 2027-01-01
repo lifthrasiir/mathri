@@ -34,13 +34,13 @@ open Mathri.IR (Mode)
 /-! ## The programs in the mode `m` -/
 
 private theorem asin_shell (cs : List Col) (name : String) (m : Mode) (x : Binary64) :
-    (shellIR (wLoS + 1) wHiS cs asinOps (hlIR _ 20 0 fixDDIR) (v# 0) (anfAsinFn "mathri_asin_full_any_nf")
+    (shellTIR (wLoS + 1) wHiS cs asinOps (hlIR _ 20 0 fixDDIR) (v# 0) (anfAsinFn "mathri_asin_full_any_nf")
         "asin_full_any_nf" name).runM m x =
       Mathri.Exp2.quickShellF (wLoS + 1) wHiS
         (fun x => fixDD m ((kerM m cs asinOps x).getD 20 (SL.word 0)) ((kerM m cs asinOps x).getD 0 (SL.word 0)))
         (fun x => if (BitVec.ofNat 64 (ExecFloat.Binary.toNatBits x) &&& 0x7fffffffffffffff#64).toNat <
           ((wLoS + 1)).toNat then x else anfAsinF m x) x := by
-  rw [shellIR_runM]
+  rw [shellTIR_runM m (by decide)]
   congr 1
   · funext y
     obtain ⟨τ, h⟩ := kerNIR_hl (cs := cs) (os := asinOps) m 20 0 fixDDIR y
@@ -59,20 +59,20 @@ theorem asinFn_runM (name : String) (m : Mode) (x : Binary64) :
   asin_shell _ name m x
 
 private theorem acos_shell (cs : List Col) (name : String) (m : Mode) (x : Binary64) :
-    (shellIR wLoC wHiS cs acosOps (hlIR _ 4 0 fixDDIR) anfAcosTinyIR (anfAcosFn "mathri_acos_full_any_nf")
+    (shellTIR wLoC wHiS cs acosOps (hlIR _ 4 0 fixDDIR) acosTinyPnIR (anfAcosFn "mathri_acos_full_any_nf")
         "acos_full_any_nf" name).runM m x =
       Mathri.Exp2.quickShellF wLoC wHiS
         (fun x => fixDD m ((kerM m cs acosOps x).getD 4 (SL.word 0)) ((kerM m cs acosOps x).getD 0 (SL.word 0)))
         (fun x => if (BitVec.ofNat 64 (ExecFloat.Binary.toNatBits x) &&& 0x7fffffffffffffff#64).toNat <
-          (wLoC).toNat then anfAcosTiny m x else anfAcosF m x) x := by
-  rw [shellIR_runM]
+          (wLoC).toNat then d64 wPI2h else anfAcosF m x) x := by
+  rw [shellTIR_runM m (by decide)]
   congr 1
   · funext y
     obtain ⟨τ, h⟩ := kerNIR_hl (cs := cs) (os := acosOps) m 4 0 fixDDIR y
     rw [h, fixDDIR_evalM]
   · funext y
     rw [anfAcosFn_runM]
-    simp only [anfAcosTinyIR_evalM]
+    simp only [acosTinyPnIR, Exp.evalM]
 
 theorem acosFn_runM (name : String) (m : Mode) (x : Binary64) :
     (acosFn name).runM m x =
@@ -80,16 +80,17 @@ theorem acosFn_runM (name : String) (m : Mode) (x : Binary64) :
         (fun x => fixDD m ((kerM m (cols8 P0.GeoAsinData.T P0.GeoAsinData.U) acosOps x).getD 4 (SL.word 0))
           ((kerM m (cols8 P0.GeoAsinData.T P0.GeoAsinData.U) acosOps x).getD 0 (SL.word 0)))
         (fun x => if (BitVec.ofNat 64 (ExecFloat.Binary.toNatBits x) &&& 0x7fffffffffffffff#64).toNat <
-          (wLoC).toNat then anfAcosTiny m x else anfAcosF m x) x :=
+          (wLoC).toNat then d64 wPI2h else anfAcosF m x) x :=
   acos_shell _ name m x
 
 private theorem asinLo_shell (cs : List Col) (name : String) (m : Mode) (x : Binary64) :
-    (fnN wLoS wHiS true cs ops4n (v# 0) (anfAsinFn "mathri_asin_full_any_nf")
+    (shellTIR wLoS wHiS cs ops4n (SL.varIR _ 0) (v# 0) (anfAsinFn "mathri_asin_full_any_nf")
         "asin_full_any_nf" name).runM m x =
       Mathri.Exp2.quickShellF wLoS wHiS (fun x => (kerM m cs ops4n x).getD 0 (SL.word 0))
         (fun x => if (BitVec.ofNat 64 (ExecFloat.Binary.toNatBits x) &&& 0x7fffffffffffffff#64).toNat <
           wLoS.toNat then x else anfAsinF m x) x := by
-  rw [fnN_runM]
+  rw [shellTIR_runM m (by decide)]
+  simp only [kerNIR_var]
   congr 1
   funext y
   rw [anfAsinFn_runM]
@@ -104,23 +105,24 @@ theorem asinLoFn_runM (name : String) (m : Mode) (x : Binary64) :
   asinLo_shell _ name m x
 
 private theorem acosLo_shell (cs : List Col) (name : String) (m : Mode) (x : Binary64) :
-    (fnN wLoC wHiS true cs ops4nc anfAcosTinyIR (anfAcosFn "mathri_acos_full_any_nf")
+    (shellTIR wLoC wHiS cs ops4nc (SL.varIR _ 0) acosTinyPnIR (anfAcosFn "mathri_acos_full_any_nf")
         "acos_full_any_nf" name).runM m x =
       Mathri.Exp2.quickShellF wLoC wHiS (fun x => (kerM m cs ops4nc x).getD 0 (SL.word 0))
         (fun x => if (BitVec.ofNat 64 (ExecFloat.Binary.toNatBits x) &&& 0x7fffffffffffffff#64).toNat <
-          wLoC.toNat then anfAcosTiny m x else anfAcosF m x) x := by
-  rw [fnN_runM]
+          wLoC.toNat then d64 wPI2h else anfAcosF m x) x := by
+  rw [shellTIR_runM m (by decide)]
+  simp only [kerNIR_var]
   congr 1
   funext y
   rw [anfAcosFn_runM]
-  simp only [anfAcosTinyIR_evalM]
+  simp only [acosTinyPnIR, Exp.evalM]
 
 theorem acosLoFn_runM (name : String) (m : Mode) (x : Binary64) :
     (acosLoFn name).runM m x =
       Mathri.Exp2.quickShellF wLoC wHiS
         (fun x => (kerM m (cols4 P18.GeoAsinData.T P18.GeoAsinData.U) ops4nc x).getD 0 (SL.word 0))
         (fun x => if (BitVec.ofNat 64 (ExecFloat.Binary.toNatBits x) &&& 0x7fffffffffffffff#64).toNat <
-          wLoC.toNat then anfAcosTiny m x else anfAcosF m x) x :=
+          wLoC.toNat then d64 wPI2h else anfAcosF m x) x :=
   acosLo_shell _ name m x
 
 /-! ## The entries -/
