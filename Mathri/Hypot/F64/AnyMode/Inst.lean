@@ -13,6 +13,7 @@ public import Mathri.Hypot.F64.P1.Gen
 public import Mathri.Hypot.F64.P45.Gen
 public import Mathri.Hypot.F64.P49.Gen
 public import Mathri.Hypot.F64.QuickInst
+public import Mathri.Hypot.F64.WideInst
 public import Mathri.Promise.Try
 public import Mathri.Hypot.F64.AnyMode.Spec
 import Mathri.F64.Special
@@ -93,10 +94,12 @@ def alt (c : CertifiedHypot) (hp : 0 ≤ c.p) (thm : String) : TryMode :=
     fun _ a => by cases a <;> exact Iff.rfl, ofHypot c, rtFn,
     fun m hm => try_spec hp c.sound m hm, thm⟩
 
-def p0 : TryMode := alt QuickInst.p0V (by decide) "Mathri.Hypot.F64.AnyMode.Inst.p0"
+def p0 : TryMode := alt WideInst.p0V (by decide) "Mathri.Hypot.F64.AnyMode.Inst.p0"
 def p0Scalar : TryMode := alt QuickInst.p0 (by decide) "Mathri.Hypot.F64.AnyMode.Inst.p0Scalar"
-def p1 : TryMode := alt P1.Gen.certified (by decide) "Mathri.Hypot.F64.AnyMode.Inst.p1"
+def p1 : TryMode := alt WideInst.p1V (by decide) "Mathri.Hypot.F64.AnyMode.Inst.p1"
 def p1Scalar : TryMode := alt QuickInst.p1 (by decide) "Mathri.Hypot.F64.AnyMode.Inst.p1Scalar"
+def p0Wide : TryMode := alt WideInst.p0 (by decide) "Mathri.Hypot.F64.AnyMode.Inst.p0Wide"
+def p1Wide : TryMode := alt WideInst.p1 (by decide) "Mathri.Hypot.F64.AnyMode.Inst.p1Wide"
 def p45 : TryMode := alt P45.Gen.certified (by decide) "Mathri.Hypot.F64.AnyMode.Inst.p45"
 def p49 : TryMode := alt P49.Gen.certified (by decide) "Mathri.Hypot.F64.AnyMode.Inst.p49"
 
