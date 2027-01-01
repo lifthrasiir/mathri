@@ -78,7 +78,7 @@ The kernel checks all of it: `cpExcOKS`, `cpEvalOK`, `cpEvalRun` (by `float_deci
 
 ### With FMA: `LK` at `1 + x`
 
-With FMA the scalar `mathri_log1pf_cr` runs the kernel `LK` of [logf.md](logf.md#the-fast-path-with-fma), with the table of `logf`, at `v = 1 + x` in binary64 for `|x| ≥ 2^-7`, `-1 < x < ∞`: `v` rounds once, which moves the logarithm by at most `2^-51` (`Mathri/Log/F32/CR/LK/OnePlus.lean`). Where its two ends round apart, and for every other input, it runs the program above as a cold function. Inputs below `2^-7` go there because the bracket `2^-38` is absolute and too wide for a small result. `Mathri.Log1p.F32.CR.LK.Gen.spec` proves it correctly rounded in every mode, under the same axiom.
+With FMA the scalar `mathri_log1pf_cr` runs the kernel `LK` of [logf.md](logf.md#the-fast-path-with-fma), with the table of `logf`, at `v = 1 + x` in binary64 for `|x| ≥ 2^-7`, `-1 < x < ∞`: `v` rounds once, which moves the logarithm by at most `2^-51` (`Mathri/Log/F32/CR/LK/OnePlus.lean`). For `2^-120 < |x| < 2^-7` it runs the second arm of [`_cr_v`](#both-arms-of-the-kernel-cr_v), and below `2^-25` the product at the end of that section, behind a branch, so that the typical inputs run the kernel alone (`splitFn`, `Mathri/Log1p/F32/CR/LK/Split.lean`; the arm is a function of its own, in line, to keep its constants off their path). Where the two ends round apart, and off the domain, it runs the program above as a cold function. The bracket `2^-38` is absolute, and too wide for the results below `2^-7`. `Mathri.Log1p.F32.CR.LK.Gen.spec` proves it correctly rounded in every mode, under the same axiom.
 
 ### `mathri_log1pf_p16`, `mathri_log1pf_p6` (FMA) and their FMA-free variants
 
@@ -131,7 +131,7 @@ in binary32 arithmetic, with the part of `1 + x` that `RN(1 + x)` loses kept in 
 
 ### Both arms of the kernel (`cr_v`)
 
-`LK` at `1 + x` cannot serve `|x| < 2^-7`: its bracket, `2^-38`, is absolute, and too wide for a small result. The scalar `_cr` leaves those inputs to its cold function. In SPMD code a cold call runs lane by lane, and small arguments are what `log1p` is for, so the programs there have a second arm (`Mathri/Log1p/F32/CR/LK/Arms.lean`, for `log1pf`, `log2p1f` and `log10p1f`), with `λ = 1/log b` and `x` exact in binary64:
+`LK` at `1 + x` cannot serve `|x| < 2^-7`: its bracket, `2^-38`, is absolute, and too wide for a small result. The scalar `_cr` takes a branch for them. In SPMD code a cold call runs lane by lane, and small arguments are what `log1p` is for, so the programs there have a second arm (`Mathri/Log1p/F32/CR/LK/Arms.lean`, for `log1pf`, `log2p1f` and `log10p1f`), with `λ = 1/log b` and `x` exact in binary64:
 
     2^-7 ≤ |x|, -1 < x < ∞:    k = LK at 1 + x                                 a = k,            b = k + 2^-38
     2^-120 ≤ |x| < 2^-7:       k = x·λ + x²·λ(-1/2 + x/3 - x²/4 + x³/5 - x⁴/6)    a = k - k·2^-41,  b = k + k·2^-41
