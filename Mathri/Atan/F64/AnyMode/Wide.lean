@@ -1,14 +1,16 @@
 /-
-**The binary64 `atan` in every rounding mode on every finite input**: `Mathri.Atan.amF` and `amCR` on
+**The binary64 `atan` in every rounding mode on every finite input**: the kernel of `Mathri.Atan.amF` and
+`amCR` on
 `2^-27 ≤ |x| < 2^54`, and elsewhere no kernel and no branch between the two ends, so that inputs of every
 magnitude cost no mispredicted branch:
-* `amWF`, faithful: `x` below `2^-27`, `±RN(π/2)` from `2^54` on;
+* `amWF`, faithful, with the ending `Mathri.F64.nudgeDD`: `x` below `2^-27`, `±RN(π/2)` from `2^54` on;
 * `amWCR`, rounded: the same value `b`, moved by `2^-60·|b|` in the mode, toward zero from `x`, and away
   from it from `±RN(π/2)`, which is below `π/2`.
 -/
 module
 
 public import Mathri.Atan.F64.AnyMode.Fn
+public import Mathri.F64.Nudge
 
 @[expose] public section
 
@@ -35,7 +37,7 @@ noncomputable def amEnd (x : Binary64) : Binary64 := if amLow x = true then x el
 noncomputable def amWF (m : Mode) (x : Binary64) : Binary64 :=
   if amMid x = true then
     let hl := amHL m x
-    fixDD m hl.1 hl.2
+    nudgeDD m hl.1 hl.2
   else amEnd x
 
 /-- `-2^-60`. -/
@@ -71,11 +73,11 @@ def amEndIR : Exp [.f64] .f64 :=
 
 /-- The faithful program. -/
 def amWFn (name : String) : Fn1D := ⟨name,
-  .ite (.expect amMidIR true) (amHLCall (v# 0) fixDDIR) amEndIR⟩
+  .ite (.expect amMidIR true) (amHLCall (v# 0) nudgeDDIR) amEndIR⟩
 
 theorem amWFn_runM (name : String) (m : Mode) (x : Binary64) : (amWFn name).runM m x = amWF m x := by
   unfold amWFn Fn1D.runM amWF amEnd amMid amLow
-  simp only [Exp.evalM, Env.get, amMidIR, amEndIR, amSgnIR, amHLCall_evalM, fixDDIR_evalM]
+  simp only [Exp.evalM, Env.get, amMidIR, amEndIR, amSgnIR, amHLCall_evalM, nudgeDDIR_evalM]
   rfl
 
 /-- The rounded program. -/
