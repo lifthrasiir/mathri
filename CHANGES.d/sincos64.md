@@ -39,7 +39,7 @@ Estimates by `tools/m4est.py` and `tools/zen5est.py`: of the 214 cells of these 
 * `Mathri/Sin/F64/AnyMode/HeadReal.lean` (new): the kernel on real numbers
 * `Mathri/Sin/F64/AnyMode/Inst.lean`: the registered programs
 * `Mathri/Sin/F64/AnyMode/NoFma/Spec.lean`: sin_low_all public; facts on tiny inputs as lemmas
-* `Mathri/Sin/F64/AnyMode/PHF.lean` (new): the Payne-Hanek last steps in any mode
+* `Mathri/Sin/F64/AnyMode/PHFDir.lean` (new): the Payne-Hanek last steps in any mode
 * `Mathri/Sin/F64/AnyMode/PHRed.lean` (new): the Payne-Hanek reduction in any mode
 * `Mathri/Sin/F64/AnyMode/Red.lean`: follows the above
 * `Mathri/Sin/F64/AnyMode/SinCos.lean` (new): sincos in any mode
