@@ -1,4 +1,4 @@
-/.venv/
+/.venv*/
 /build/
 /.lake/
 __pycache__/
@@ -6,6 +6,6 @@ __pycache__/
 /c/exports.txt
 /tools/cellpoly/target/
 /c/build/
-# written by tools/site_speed.py
+# written by tools/bench/site_speed.py
 /site/speed/data.js
 /site/speed/inserts/
