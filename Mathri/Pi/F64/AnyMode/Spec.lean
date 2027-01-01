@@ -178,7 +178,7 @@ private theorem pi_and127 {k : BitVec 32} {K : ℤ} (hK : (k.toNat : ℤ) % 2 ^ 
     rw [BitVec.toNat_and]; exact Nat.and_two_pow_sub_one_eq_mod _ 7
   rw [← BitVec.toNat_inj, h]; omega
 
-private theorem pi_and63 {k : BitVec 32} {K : ℤ} (hK : (k.toNat : ℤ) % 2 ^ 32 = K % 2 ^ 32) :
+theorem pi_and63 {k : BitVec 32} {K : ℤ} (hK : (k.toNat : ℤ) % 2 ^ 32 = K % 2 ^ 32) :
     k &&& 63#32 = 0#32 ↔ K % 64 = 0 := by
   have h : (k &&& 63#32).toNat = k.toNat % 64 := by
     rw [BitVec.toNat_and]; exact Nat.and_two_pow_sub_one_eq_mod _ 6
@@ -186,7 +186,7 @@ private theorem pi_and63 {k : BitVec 32} {K : ℤ} (hK : (k.toNat : ℤ) % 2 ^ 3
 
 /-! ## Lower bounds -/
 
-private theorem pi_sin_low {x : ℝ} (hg : OnGrid x) (hlo : 1 / 2 ^ 60 ≤ |x|)
+theorem pi_sin_low {x : ℝ} (hg : OnGrid x) (hlo : 1 / 2 ^ 60 ≤ |x|)
     (hn : ∀ n : ℤ, x ≠ n) : 1 / 2 ^ 61 ≤ |Real.sin (Real.pi * x)| := by
   have ga : OnGrid |x| := by
     rcases le_total 0 x with h | h
@@ -201,7 +201,7 @@ private theorem pi_sin_low {x : ℝ} (hg : OnGrid x) (hlo : 1 / 2 ^ 60 ≤ |x|)
   · rwa [abs_of_nonneg h0] at this
   · rwa [abs_of_nonpos h0, mul_neg, Real.sin_neg, abs_neg] at this
 
-private theorem pi_cos_low {x : ℝ} (hg : OnGrid x) (hn : ∀ n : ℤ, x ≠ n + 1 / 2) :
+theorem pi_cos_low {x : ℝ} (hg : OnGrid x) (hn : ∀ n : ℤ, x ≠ n + 1 / 2) :
     1 / 2 ^ 61 ≤ |Real.cos (Real.pi * x)| := by
   have ga : OnGrid |x| := by
     rcases le_total 0 x with h | h
