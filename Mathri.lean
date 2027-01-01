@@ -1618,6 +1618,7 @@ public import Mathri.Real.ArcGeo
 public import Mathri.Real.Log2Red
 public import Mathri.Log.F64.AnyMode.CrErr
 public import Mathri.Log.F64.AnyMode.CrFn
+public import Mathri.Log.F64.AnyMode.CrHL
 public import Mathri.Log.F64.AnyMode.CrInst
 public import Mathri.Log.F64.AnyMode.CrKer
 public import Mathri.Log.F64.AnyMode.CrSpec
@@ -6026,6 +6027,10 @@ public import Mathri.Special.F64.QuotMaskM.Num
 public import Mathri.Special.F64.QuotMaskM.Real
 public import Mathri.Special.F64.QuotMaskM.Spec
 public import Mathri.Special.F64.TrigQuotM
+public import Mathri.Special.Log1pmx.F64.AnyMode.Far
+public import Mathri.Special.Log1pmx.F64.AnyMode.Inst
+public import Mathri.Special.Log1pmx.F64.AnyMode.Near
+public import Mathri.Special.Log1pmx.F64.AnyMode.Tiny
 public import Mathri.Special.Logcosh.F32.P0.Any
 public import Mathri.Special.Logistic.F64.AnyMode.NoFma
 public import Mathri.Special.Logistic.F64.AnyMode.NoFma.Arms
