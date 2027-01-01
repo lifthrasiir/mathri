@@ -203,7 +203,6 @@ def tryModes : List TryMode :=
     Atan2.F64.AnyMode.NoFma.Inst.p0, Atan2.F64.AnyMode.NoFma.Inst.p4,
     Atan2.F64.AnyMode.NoFma.Inst.p6, Atanpi.F64.AnyMode.NoFma.Atan2Inst.p0,
     Atanpi.F64.AnyMode.NoFma.Atan2Inst.p4, Atanpi.F64.AnyMode.NoFma.Atan2Inst.p6,
-    Tgamma.F64.AnyMode.NoFma.Inst.altP3, Tgamma.F64.AnyMode.NoFma.Inst.altP0,
     Lgamma.F64.AnyMode.NoFma.Inst.altP0]
 
 /-- `Mathri.Registry.Entries.switchLanesNoFma`, by the timings of docs/timings.md. -/
@@ -259,7 +258,14 @@ def modesOn : List (AltMode64 × Reach) :=
 
 /-- The same where a program of `tryModes` would stand. -/
 def tryModesOn : List (TryMode × Reach) :=
-  [(Tgamma.F64.AnyMode.NoFma.Inst.altP3Fma, ⟨[1, 2], [1]⟩), (Tgamma.F64.AnyMode.NoFma.Inst.altP0Fma, ⟨[1, 2], [1]⟩),
-    (Lgamma.F64.AnyMode.NoFma.Inst.altP0Fma, ⟨[1, 2, 4], []⟩)]
+  [(Lgamma.F64.AnyMode.NoFma.Inst.altP0Fma, ⟨[1, 2, 4], []⟩)]
+
+/-- The `_pN` that can also return NaN as the result (`Mathri.Registry.Entries.tryModesNNoFma`). -/
+def tryModesN : List TryModeN :=
+  [Tgamma.F64.AnyMode.NoFma.Inst.altP3, Tgamma.F64.AnyMode.NoFma.Inst.altP0]
+
+/-- The same with FMA, on some lanes (`Mathri.Registry.Entries.tryModesNOn`). -/
+def tryModesNOn : List (TryModeN × Reach) :=
+  [(Tgamma.F64.AnyMode.NoFma.Inst.altP3Fma, ⟨[1, 2], [1]⟩), (Tgamma.F64.AnyMode.NoFma.Inst.altP0Fma, ⟨[1, 2], [1]⟩)]
 
 end Mathri.Registry.AnyNoFma

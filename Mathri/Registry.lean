@@ -5795,6 +5795,8 @@ def mainEntries : Entries where
   altDirsFma := Registry.AnyNoFma.dirsFma
   altModes64On := Registry.AnyNoFma.modesOn
   tryModesOn := Registry.AnyNoFma.tryModesOn
+  tryModesNNoFma := Registry.AnyNoFma.tryModesN
+  tryModesNOn := Registry.AnyNoFma.tryModesNOn
 
 /-- Attach the independently certified scalar and SPMD fast paths. -/
 def library : Entries :=

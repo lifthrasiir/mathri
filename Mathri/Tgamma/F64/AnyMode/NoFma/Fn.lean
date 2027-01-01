@@ -156,6 +156,15 @@ def crFn : Fn1D := ⟨"mathri_tgamma_cr_any", armIR recIR ovfIR (kerIR zivIR nan
 /-- `mathri_tgamma_pN` in the directed modes, without FMA. -/
 def pnFn : Fn1D := ⟨"mathri_tgamma_pn_any", armIR recIR pnOvIR (kerIR fixIR nanIR)⟩
 
+/-- "Undecided" where NaN is also a result (`Mathri.undW64`). -/
+def undIR (Γ : List Ty) : Exp Γ .f64 := .ofBits64 (.word 0x7ff8000000000001#64)
+
+/-- `pnFn` with the arguments up to `-2^52`, all of them integers, `-∞` and NaN: NaN (`Mathri.TryModeN`). -/
+def pnFnN : Fn1D := ⟨"mathri_tgamma_pn_any",
+  .ite (.ult (.word 0xc32fffffffffffff#64) (.bits64 (v# 0)))
+    (.note (.rem "x <= -2^52, an integer, or -inf.") (.flag .invalid (v# 0) (nanIR _)))
+    (armIR recIR pnOvIR (kerIR fixIR undIR))⟩
+
 /-- `mathri_tgamma_in` in the directed modes, without FMA. -/
 def inFn : Fn1DI := ⟨"mathri_tgamma_in", armIR recEndsIR ovEndsIR (kerIR endsIR nan2IR)⟩
 
