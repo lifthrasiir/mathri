@@ -21,6 +21,17 @@
 * `Mathri/Log1p/F32/CR/LK/TinyArm.lean` (new), `ArmsFn.lean`: `log1pf_cr_v` rounds `0 < |x| < 2^-25` with one product in front of its cold call.
 * `Mathri/Log1p/F32/{P6,P16}/Gen.lean`, `P6/GenH2.lean`: the theorems with `p0` that nothing uses any more are gone.
 
+### `_p5`, `_p16`, `_p19` of `logf`, `log2f` and `_p5`, `_p17`, `_p20` of `log10f` in every rounding mode
+
+* `Mathri/F32/ModeErr.lean` (new): the error of one binary32 operation in any mode.
+* `Mathri/Log/F32/{PnFn,PnStep,PnReal,PnKer,PnSpec}.lean`: `ltFn` (`_p5`) with FMA within its bound in every mode, `+0` at `x = 1`.
+* `Mathri/Log2/F32/AnyMode/{Magic,Pn}.lean` (new): `lm32AnyFn`, the table-free program of `_p16` and `_p19`, the same.
+* `Mathri/Log10/F32/PnFn.lean`: `lgsFn` (`_p17`, `_p20`) the same.
+* `Mathri/{Log,Log2}/F32/{P5,P16,P19}/Gen.lean`, `Mathri/Log10/F32/{P5,P17,P20}/Gen.lean`: `any`, and the certified functions from it; `p5V` and the like are the previous programs, for the SPMD versions.
+* `Mathri/{Log,Log2,Log10}/F32/CrAlt.lean`: the theorems of the SPMD versions in place of the scalar ones.
+* `Mathri/Registry.lean`: the scalar programs in `anyModes32` (no guard), the SPMD ones in `altModes32`; the SPMD versions of `log10f_p0` run `cr` on the M4 (`ladderM4`), as those of `logf_p0` do.
+* `Mathri.lean`, `docs/{logf,log2f,log10f}.md`.
+
 ## Timings
 
 Cycles, all estimates of `tools/m4est.py` and `tools/zen5est.py`, before and after; RU and RZ run the same code as RD and were not estimated apart. The last column is the library of the gap in `tools/speed_gaps.js` (measured), `—` where that machine had no gap.
@@ -74,9 +85,35 @@ Cycles, all estimates of `tools/m4est.py` and `tools/zen5est.py`, before and aft
 | log1pf_p16:1 | thr | log | RD | 20.4 | 22.6 | 26.76 | 30.51 | 15.6 pxfm / 21.9 pxfm |
 | log1pf_p6_h2:1 | lat | log | RD | 46.9 | 47.4 | 50.9 | 55.7 | — / 43.6 core-math |
 | log1pf_p6_h2:1 | thr | log | RD | 20.4 | 22.6 | 26.76 | 30.51 | — / 21.9 pxfm |
+| logf_p5:1 | thr | typical | RD | 5.0 | 5.0 | 8.03 | 6.03 | 5.0 musl / 6.7 glibc |
+| logf_p16:1 | thr | typical | RD | 5.0 | 5.0 | 8.03 | 5.03 | 5.0 musl / 6.7 glibc |
+| logf_p19:1 | thr | typical | RD | 5.0 | 5.0 | 8.03 | 5.05 | 5.0 musl / 6.7 glibc |
+| log2f_p5:1 | thr | typical | RD | 5.0 | 5.0 | 8.03 | 6.03 | 5.0 apple / 6.7 llvm-libc |
+| log2f_p16:1 | thr | typical | RD | 5.0 | 5.0 | 8.03 | 5.03 | 5.0 apple / 6.7 llvm-libc |
+| log2f_p19:1 | thr | typical | RD | 5.0 | 5.0 | 8.03 | 5.05 | 5.0 apple / 6.7 llvm-libc |
+| log10f_p0:4 | thr | typical | RD | 6.8 | 3.9 | — | — | 5.0 apple / — |
+| log10f_p0:8 | thr | typical | RD | 6.2 | 3.7 | — | — | 5.0 apple / — |
+| log10f_p0:16 | thr | typical | RD | 6.2 | 3.7 | — | — | 5.0 apple / — |
+| log10f_p5:1 | thr | typical | RD | 5.0 | 5.0 | 8.03 | 6.03 | 5.0 apple / — |
+| log10f_p17:1 | thr | typical | RD | 5.0 | 5.0 | 8.03 | 6.03 | 5.0 apple / — |
+| log10f_p20:1 | thr | typical | RD | 5.0 | 5.0 | 8.03 | 6.04 | 5.0 apple / — |
+| logf_p5:1 | thr | log | RD | 5.1 | 5.1 | 8.24 | 6.24 | 5.1 musl / 7.1 glibc |
+| logf_p16:1 | thr | log | RD | 5.1 | 5.1 | 8.24 | 5.23 | 5.1 musl / 7.1 glibc |
+| logf_p19:1 | thr | log | RD | 5.1 | 5.1 | 8.24 | 5.26 | 5.1 musl / 7.1 glibc |
+| log2f_p5:1 | thr | log | RD | 5.1 | 5.1 | 8.23 | 6.23 | 5.1 apple / 7.1 glibc |
+| log2f_p16:1 | thr | log | RD | 5.1 | 5.1 | 8.23 | 5.23 | 5.1 apple / — |
+| log2f_p19:1 | thr | log | RD | 5.1 | 5.1 | 8.23 | 5.26 | 5.1 apple / 7.1 glibc |
+| log10f_p0:4 | thr | log | RD | 6.8 | 3.9 | — | — | 5.1 apple / — |
+| log10f_p0:8 | thr | log | RD | 6.2 | 3.7 | — | — | 5.1 apple / — |
+| log10f_p0:16 | thr | log | RD | 6.2 | 3.7 | — | — | 5.1 apple / — |
+| log10f_p5:1 | thr | log | RD | 5.1 | 5.1 | 8.24 | 6.24 | 5.1 apple / — |
+| log10f_p17:1 | thr | log | RD | 5.1 | 5.1 | 8.24 | 6.23 | 5.1 apple / — |
+| log10f_p20:1 | thr | log | RD | 5.1 | 5.1 | 8.24 | 6.24 | 5.1 apple / — |
 
 Round-to-nearest gains as well, by the same estimates: `logf_in` 55.0 / 6.8 → 48.0 / 5.0 on the M4 and 54.0 / 12.3 → 48.0 / 8.0 on the 9700X, `log2p1f_in` 59.5 / 8.5 → 50.0 / 6.0 and 59.8 / 15.3 → 51.0 / 9.0. Without FMA `logf_in` 61.0 / 7.9 → 54.0 / 6.0 and 60.0 / 14.5 → 54.0 / 9.4.
 
 Tested: the scalar `_in` of the six functions, compiled with gcc for x86-64, against MPFR in the four modes on 10^6 inputs each, with FMA and, but for `log1pf_in`, without: no difference. Not tested: the SPMD versions, AArch64, all 2^32 inputs.
 
 The second step was printed by the library's printer on the six families alone (every check of the printer but that of `abi/`), compiled with gcc for x86-64 with AVX-512, and all its programs but `_in` compared with MPFR in the four modes, scalar and on 4, 8 and 16 lanes, on 130,000 to 400,000 inputs each: none outside its promise. Not tested: AArch64, the FMA-free build of this step, all 2^32 inputs. Scalar `log1pf_p6`/`_p16` outside round-to-nearest lose a tenth on log-uniform inputs (the last rows), where they were not green before either: mispredicted branches of `log1pf_cr`.
+
+The third step: on the M4 the estimator shows no gain for the scalar programs, because it does not count what the test of the mode costs there: measured, they take 7.04 cycles outside round-to-nearest and 5.0 in it, and the new programs have nothing to test, so 5.0 is to be expected. In round-to-nearest the estimates of the scalar programs are as before on the M4 and 1 cycle less in throughput for `_p16` and `_p19` on the 9700X; the SPMD versions are the same C as before, but for those of `log10f_p0` on the M4, where the measured cells of `cr` are below those of `p0` in round-to-nearest too (4.18 against 5.10 on 4 lanes). Tested as the second step: every program changed, scalar and on 4, 8 and 16 lanes, in the four modes against MPFR on 150 000 inputs each, no result outside its bound and `+0` at `x = 1` in every mode. Not tested: AArch64, the build without FMA (its C is unchanged), all 2^32 inputs.

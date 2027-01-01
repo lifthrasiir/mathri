@@ -2,7 +2,8 @@
 Real analysis of the binary32 tier `p5` of the logarithms (`Mathri.Log.F32.PnFn`), `u = 2^-24`:
 
 * `lt_abs_le_log`: `|w| ≤ 1.002·|log(1 + w)|` for `|w| ≤ 1/510`;
-* `lt_sum`: the assembly of the roundings of `y = w²·c1 + (w·c0 + s)`, with FMA or without.
+* `lt_sum`: the assembly of the roundings of `y = w²·c1 + (w·c0 + s)`, with FMA in any rounding mode or
+  without in round-to-nearest.
 -/
 module
 
@@ -37,11 +38,11 @@ theorem lt_sum {L S s w ws p c0 c1 a y Y φ σ η : ℝ} (hη0 : 0 ≤ η)
     (hw : |w - ws| ≤ 21 / 10 / 2 ^ 24 * |ws| + 2 * η) (hwW : |w| ≤ 1 / 500) (hsW : |ws| ≤ 1 / 510)
     (hc0 : |c0| * L ≤ 1001 / 1000) (hc1 : |c1| ≤ 1)
     (hp : |p - w * w * c1| ≤ 21 / 10 / 2 ^ 24 * (w * w) + 4 * η)
-    (ha : |a - (w * c0 + s)| ≤ 101 / 100 / 2 ^ 24 * (|w * c0| + |w * c0 + s|) + 4 * η)
-    (hy : |y - (p + a)| ≤ 1 / 2 ^ 24 * |p + a| + η)
+    (ha : |a - (w * c0 + s)| ≤ 101 / 100 / 2 ^ 24 * |w * c0| + 2 / 2 ^ 24 * |w * c0 + s| + 4 * η)
+    (hy : |y - (p + a)| ≤ 2 / 2 ^ 24 * |p + a| + 2 * η)
     (hP : |w * c0 + w * w * c1 - Real.log (1 + w) / L| ≤ φ * |w|) :
-    |y - Y| ≤ 202 / 100 / 2 ^ 24 * |Y| + 1001 / 1000 * (σ + φ * |w|) +
-      32 / 10 / 2 ^ 24 * (|ws| / L) + 40 * η := by
+    |y - Y| ≤ 403 / 100 / 2 ^ 24 * |Y| + 1001 / 1000 * (σ + φ * |w|) +
+      33 / 10 / 2 ^ 24 * (|ws| / L) + 60 * η := by
   have hL0 : 0 < L := by linarith only [hL1]
   have w0 := abs_nonneg w
   have ws0 := abs_nonneg ws
@@ -101,10 +102,10 @@ theorem lt_sum {L S s w ws p c0 c1 a y Y φ σ η : ℝ} (hη0 : 0 ≤ η)
     linarith only [this, hwQ]
   have e4 : p + a - V = (p - w * w * c1) + (a - (w * c0 + s)) := by rw [hV]; ring
   have e5 : |p + a - V| ≤ (21 / 10 / 2 ^ 24 * (w * w) + 4 * η) +
-      (101 / 100 / 2 ^ 24 * (|w * c0| + |w * c0 + s|) + 4 * η) := by
+      (101 / 100 / 2 ^ 24 * |w * c0| + 2 / 2 ^ 24 * |w * c0 + s| + 4 * η) := by
     rw [e4]; have := abs_add_le (p - w * w * c1) (a - (w * c0 + s)); linarith only [this, hp, ha]
   have bS : |p + a| ≤ |V| + ((21 / 10 / 2 ^ 24 * (w * w) + 4 * η) +
-      (101 / 100 / 2 ^ 24 * (|w * c0| + |w * c0 + s|) + 4 * η)) := by
+      (101 / 100 / 2 ^ 24 * |w * c0| + 2 / 2 ^ 24 * |w * c0 + s| + 4 * η)) := by
     have := abs_sub_abs_le_abs_sub (p + a) V; linarith only [this, e5]
   have e6 := abs_add_le ((y - (p + a)) + (p + a - V)) (V - Y)
   rw [show (y - (p + a)) + (p + a - V) + (V - Y) = y - Y by ring] at e6
@@ -118,12 +119,13 @@ theorem lt_total {L S s w ws p c0 c1 a y Y φ : ℝ}
     (hw : |w - ws| ≤ 21 / 10 / 2 ^ 24 * |ws| + 2 * (1 / 2 ^ 150)) (hwW : |w| ≤ 1 / 500)
     (hsW : |ws| ≤ 1 / 510) (hc0 : |c0| * L ≤ 1001 / 1000) (hc1 : |c1| ≤ 1)
     (hp : |p - w * w * c1| ≤ 21 / 10 / 2 ^ 24 * (w * w) + 4 * (1 / 2 ^ 150))
-    (ha : |a - (w * c0 + s)| ≤ 101 / 100 / 2 ^ 24 * (|w * c0| + |w * c0 + s|) + 4 * (1 / 2 ^ 150))
-    (hy : |y - (p + a)| ≤ 1 / 2 ^ 24 * |p + a| + 1 / 2 ^ 150)
+    (ha : |a - (w * c0 + s)| ≤
+      101 / 100 / 2 ^ 24 * |w * c0| + 2 / 2 ^ 24 * |w * c0 + s| + 4 * (1 / 2 ^ 150))
+    (hy : |y - (p + a)| ≤ 2 / 2 ^ 24 * |p + a| + 2 * (1 / 2 ^ 150))
     (hP : |w * c0 + w * w * c1 - Real.log (1 + w) / L| ≤ φ * |w|) (hφ0 : 0 ≤ φ)
     (hφL : φ * (L * |Y|) ≤ 219 / 10 / 2 ^ 24 * |Y|) (hφ2 : φ ≤ 1)
     (hKEY : 1 / 2 ^ 26 ≤ L * |Y| ∧ |ws| ≤ 1013 / 1000 * (L * |Y|) ∧
-        |s - S| ≤ 35 / 10 / 2 ^ 24 * |Y| + 5 * (1 / 2 ^ 150) ∨
+        |s - S| ≤ 21 / 10 / 2 ^ 24 * |Y| + 5 * (1 / 2 ^ 150) ∨
       1 / 2 ^ 26 ≤ L * |Y| ∧ |ws| ≤ 7 / 1000 * (L * |Y|) ∧
         |s - S| ≤ 15 / 2 ^ 24 * |Y| + 5 * (1 / 2 ^ 150)) :
     |y - Y| ≤ 32 / 2 ^ 24 * |Y| := by
@@ -168,7 +170,7 @@ theorem lt_log_z {z : ℝ} (hz7 : 7 / 10 ≤ z) (hz141 : z ≤ 141 / 100) : |Rea
 theorem lt_s_zero {L t ρ ws Y : ℝ} (hL0 : 0 < L) (hwsb : |ws| ≤ 1 / 511)
     (hYS : Y = -Real.log ρ / L + Real.log (1 + ws) / L) (hw1 : |ws| ≤ 1013 / 1000 * (L * |Y|))
     (hln : |t * L + Real.log ρ| ≤ L * |t| * (1001 / 1000 / 2 ^ 24)) :
-    |t - -Real.log ρ / L| ≤ 35 / 10 / 2 ^ 24 * |Y| := by
+    |t - -Real.log ρ / L| ≤ 21 / 10 / 2 ^ 24 * |Y| := by
   have hG : 0 ≤ L * |Y| := mul_nonneg hL0.le (abs_nonneg _)
   have e : t - -Real.log ρ / L = (t * L + Real.log ρ) / L := by field_simp; ring
   rw [e, abs_div, abs_of_pos hL0, div_le_iff₀ hL0]
@@ -188,7 +190,7 @@ theorem lt_s_zero {L t ρ ws Y : ℝ} (hL0 : 0 < L) (hwsb : |ws| ≤ 1 / 511)
 theorem lt_s_far {L k c t lr s Y η : ℝ} (hL0 : 0 < L) (hη0 : 0 ≤ η) (hk1 : 1 ≤ |k|) (hC0 : 0 ≤ c)
     (hG : 32 / 100 * |k| ≤ L * |Y|) (hcL : |c * L - Real.log 2| ≤ 1 / 2 ^ 24) (hlr : |lr| ≤ 36 / 100)
     (hln : |t * L + lr| ≤ L * |t| * (1001 / 1000 / 2 ^ 24))
-    (es : |s - (k * c + t)| ≤ 101 / 100 / 2 ^ 24 * (|k * c| + |k * c + t|) + 4 * η) :
+    (es : |s - (k * c + t)| ≤ 101 / 100 / 2 ^ 24 * |k * c| + 2 / 2 ^ 24 * |k * c + t| + 4 * η) :
     |s - (k * Real.log 2 - lr) / L| ≤ 15 / 2 ^ 24 * |Y| + 5 * η := by
   have hG0 := abs_nonneg Y
   have hLG := mul_nonneg hL0.le hG0

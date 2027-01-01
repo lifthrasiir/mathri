@@ -2,8 +2,9 @@
 The error of the binary32 tier `p5` of the logarithms (`Mathri.Log.F32.PnFn`): within `2^5` ulp
 (`ltFast_spec`, `ltFn_spec`), from an instance `LTInst`.
 
-With `u = 2^-24`, for `k = 0` the bound is `21.9u` for the term left out of the series and `9u` for
-the roundings: of the table, `w`, `a` and the result. For `k ≠ 0` the series' term is negligible.
+With `u = 2^-24`, for `k = 0` the bound is `21.9u` for the term left out of the series and `10u` for
+the roundings: of the table, `w`, `a` and the result. For `k ≠ 0` the series' term is negligible. With FMA
+this holds in any rounding mode, whose errors are at most `2u` each; without, in round-to-nearest.
 -/
 module
 
@@ -61,19 +62,20 @@ theorem ltPoly {L : ℝ} (hL : 69 / 100 ≤ L) {c0 c1 : ℚ} {N : ℕ} {ε φ : 
     div_le_div_of_nonneg_left (by positivity) (by norm_num) (by norm_num; linarith only [hL])
   linarith only [this, hφ]
 
-/-- At `x = 1` the fast path gives `+0`. -/
+/-- At `x = 1` the fast path gives `+0` in round-to-nearest. -/
 def ltOneOK (nf : Bool) (P : LTWords) : Bool :=
-  ExecFloat.Binary.toNatBits (ltFast nf P (d32 wOne32)) == 0
+  ExecFloat.Binary.toNatBits (ltFast .nearest nf P (d32 wOne32)) == 0
 
 /-- `s` and `ws` against `Y = log X/L`, on real numbers, by the cases of `k`. -/
 private theorem lt_key {L z ρ t c ws s X Y : ℝ} {k : ℤ} (hL0 : 0 < L) (hC0 : 0 ≤ c)
     (hcL : |c * L - Real.log 2| ≤ 1 / 2 ^ 24) (hz7 : 7 / 10 ≤ z) (hz141 : z ≤ 141 / 100) (hr0 : 0 < ρ) (hzx : z * 2 ^ k = X)
     (hwsd : ws = z * ρ - 1) (hwsb : |ws| ≤ 1 / 511) (hln : |t * L + Real.log ρ| ≤ L * |t| * (1001 / 1000 / 2 ^ 24))
     (hcase : (ρ = 1 ∧ t = 0) ∨ (|ws| ≤ 101 / 100 * |Real.log z| ∧ 1 / 1100 ≤ |Real.log z|)) (hne : k = 0 → ρ = 1 → 1 / 2 ^ 24 ≤ |ws|) (hs0 : (k : ℝ) = 0 → s = t)
-    (es : |s - (k * c + t)| ≤ 101 / 100 / 2 ^ 24 * (|(k : ℝ) * c| + |(k : ℝ) * c + t|) + 4 * (1 / 2 ^ 150)) (hYS : Y = (k * Real.log 2 - Real.log ρ) / L + Real.log (1 + ws) / L)
+    (es : |s - (k * c + t)| ≤ 101 / 100 / 2 ^ 24 * |(k : ℝ) * c| + 2 / 2 ^ 24 * |(k : ℝ) * c + t| + 4 * (1 / 2 ^ 150))
+    (hYS : Y = (k * Real.log 2 - Real.log ρ) / L + Real.log (1 + ws) / L)
     (hlY : L * |Y| = |Real.log X|) :
     1 / 2 ^ 26 ≤ L * |Y| ∧ |ws| ≤ 1013 / 1000 * (L * |Y|) ∧
-      |s - (k * Real.log 2 - Real.log ρ) / L| ≤ 35 / 10 / 2 ^ 24 * |Y| + 5 * (1 / 2 ^ 150) ∨
+      |s - (k * Real.log 2 - Real.log ρ) / L| ≤ 21 / 10 / 2 ^ 24 * |Y| + 5 * (1 / 2 ^ 150) ∨
       1 / 2 ^ 26 ≤ L * |Y| ∧ |ws| ≤ 7 / 1000 * (L * |Y|) ∧
       |s - (k * Real.log 2 - Real.log ρ) / L| ≤ 15 / 2 ^ 24 * |Y| + 5 * (1 / 2 ^ 150) := by
   have hz0 : 0 < z := by linarith only [hz7]
@@ -126,18 +128,20 @@ private theorem lt_key {L z ρ t c ws s X Y : ℝ} {k : ℤ} (hL0 : 0 < L) (hC0 
 set_option maxHeartbeats 1000000 in
 set_option maxRecDepth 8000 in
 /-- **The fast path**: within `32` ulp of `log_b x` on every positive normal `x`. -/
-theorem ltFast_spec {nf : Bool} {P : LTWords} {L : ℝ} {Llo Lhi c c0 c1 φ : ℚ}
+theorem ltFast_spec {m : IR.Mode} {nf : Bool} (hm : nf = true → m = .nearest) {P : LTWords} {L : ℝ} {Llo Lhi c c0 c1 φ : ℚ}
     (hI : LTInst nf P L Llo Lhi c c0 c1 φ) (hone : ltOneOK nf P = true) {x : Binary32}
-    (h1 : 2 ^ 23 ≤ ExecFloat.Binary.toNatBits x) (h2 : ExecFloat.Binary.toNatBits x < 0x7f800000) :
-    Fin32 (ltFast nf P x) ∧
-      |val (ltFast nf P x) - Real.log (val x) / L| ≤ 32 * ulp (Real.log (val x) / L) := by
+    (h1 : 2 ^ 23 ≤ ExecFloat.Binary.toNatBits x) (h2 : ExecFloat.Binary.toNatBits x < 0x7f800000)
+    (h1m : ExecFloat.Binary.toNatBits x = wOne32 → m = .nearest) :
+    Fin32 (ltFast m nf P x) ∧
+      |val (ltFast m nf P x) - Real.log (val x) / L| ≤ 32 * ulp (Real.log (val x) / L) := by
   by_cases hx1 : ExecFloat.Binary.toNatBits x = wOne32
   · have e : x = d32 wOne32 := by rw [← ExecFloat.Binary.ofNatBits_toNatBits x, hx1]
-    have h3 := beq_iff_eq.1 hone
     have v1 : val (d32 wOne32) = 1 := by
       have := (F32.of_decodes (w := wOne32) (q := 1) (by decide +kernel)).2; simpa using this
+    obtain rfl := h1m hx1
+    have h3 := beq_iff_eq.1 hone
     rw [e, v1, Real.log_one, zero_div]
-    generalize ltFast nf P (d32 wOne32) = y at h3
+    generalize ltFast .nearest nf P (d32 wOne32) = y at h3
     have h4 : y = d32 0 := by rw [← ExecFloat.Binary.ofNatBits_toNatBits y, h3]
     obtain ⟨f, v⟩ := F32.of_decodes (w := 0) (q := 0) (by decide +kernel)
     rw [h4]
@@ -210,34 +214,30 @@ theorem ltFast_spec {nf : Bool} {P : LTWords} {L : ℝ} {Llo Lhi c c0 c1 φ : �
   have hη0 : (0 : ℝ) ≤ 1 / 2 ^ 150 := by norm_num
   -- `w`
   set ws := z * ρ - 1 with hwsd
-  obtain ⟨fw, ew⟩ := ltW_step (nf := nf) hj hz1 hz2 fR vR hρ hz7 hc7 hzc hcr hwsb
-  set w := ltW nf (BitVec.ofNat 32 zw) (ExecFloat.Binary.ofNatBits (P.R.getD j 0).toNat)
+  obtain ⟨fw, ew⟩ := ltW_step m hm hj hz1 hz2 fR vR hρ hz7 hc7 hzc hcr hwsb
+  set w := ltW m nf (BitVec.ofNat 32 zw) (ExecFloat.Binary.ofNatBits (P.R.getD j 0).toNat)
   have hwb' : |val w| ≤ 1 / 510 := by
     have := abs_sub_abs_le_abs_sub (val w) ws
     linarith only [this, ew, hwsb, hη]
   have hwb : |val w| ≤ 1 / 500 := hwb'.trans (by norm_num)
   -- `kf`
-  have hkf0 := lq32_kf hkk hq3
-  rw [show cvtF (((BitVec.ofNat 32 (ExecFloat.Binary.toNatBits x) + wAddT) >>> 23).setWidth 64) -
-      d32 w128f = lm32Kf ((BitVec.ofNat 32 (ExecFloat.Binary.toNatBits x) + wAddT) >>> 23) from
-    (lm32Kf_eq' (by rw [hkk]; exact hq3)).symm] at hkf0
-  obtain ⟨hkf, hkv0⟩ := hkf0
+  obtain ⟨hkf, hkv0⟩ := lm32KfM_spec m hkk hq3
   set k : ℤ := (q : ℤ) - 128 with hkd
-  have hkv : val (lm32Kf ((BitVec.ofNat 32 (ExecFloat.Binary.toNatBits x) + wAddT) >>> 23)) = k := by
+  have hkv : val (lm32KfM m ((BitVec.ofNat 32 (ExecFloat.Binary.toNatBits x) + wAddT) >>> 23)) = k := by
     rw [hkv0, hkd]; push_cast; ring
   have hkb : |(k : ℝ)| ≤ 128 := by
     rw [← Int.cast_abs]
     have : |k| ≤ 128 := by rw [abs_le]; constructor <;> omega
     exact_mod_cast this
-  set kf := lm32Kf ((BitVec.ofNat 32 (ExecFloat.Binary.toNatBits x) + wAddT) >>> 23)
+  set kf := lm32KfM m ((BitVec.ofNat 32 (ExecFloat.Binary.toNatBits x) + wAddT) >>> 23)
   -- `s`
   have hkc : |(k : ℝ) * c| ≤ 128 := by
     rw [abs_mul, abs_of_nonneg hC0]
     have := mul_le_mul hkb hC1 hC0 (by norm_num); linarith only [this]
-  obtain ⟨fs, es⟩ := ltMA_step nf hkf fC fT (by rw [hkv, vC]; linarith only [hkc])
+  obtain ⟨fs, es⟩ := ltMA_step m hm hkf fC fT (by rw [hkv, vC]; linarith only [hkc])
     (by rw [vT]; linarith only [htb])
   rw [hkv, vC, vT] at es
-  set s := ltMA nf kf (d32 P.wC) (ExecFloat.Binary.ofNatBits (P.T.getD j 0).toNat)
+  set s := ltMA m nf kf (d32 P.wC) (ExecFloat.Binary.ofNatBits (P.T.getD j 0).toNat)
   have hsb : |val s| ≤ 140 := by
     have a1 := abs_sub_abs_le_abs_sub (val s) ((k : ℝ) * c + t)
     have a2 := abs_add_le ((k : ℝ) * c) t
@@ -247,12 +247,9 @@ theorem ltFast_spec {nf : Bool} {P : LTWords} {L : ℝ} {Llo Lhi c c0 c1 φ : �
   have hWb : val w * val w ≤ 1 / 1000 := by
     rw [← abs_mul_abs_self]
     have := mul_le_mul hwb hwb (abs_nonneg _) (by norm_num); linarith only [this]
-  have fw2 := mul_fin fw fw (big32 (by rw [abs_of_nonneg hW0]; linarith only [hWb]))
-  have ew2 := mul_err fw2
-  rw [uη32, abs_of_nonneg hW0] at ew2
   -- `a`
-  obtain ⟨fA, eA⟩ := ltA_step (nf := nf) fC0 vC0 hadd' fw fs hwb hc03 hsb
-  set a := ltA nf P w s
+  obtain ⟨fA, eA⟩ := ltA_step m hm fC0 vC0 hadd' fw fs hwb hc03 hsb
+  set a := ltA m nf P w s
   have hwc : |val w * c0| ≤ 1 := by
     rw [abs_mul]; have := mul_le_mul hwb hc03 (abs_nonneg _) (by norm_num); linarith only [this]
   have hab : |val a| ≤ 150 := by
@@ -260,9 +257,9 @@ theorem ltFast_spec {nf : Bool} {P : LTWords} {L : ℝ} {Llo Lhi c c0 c1 φ : �
     have a2 := abs_add_le (val w * c0) (val s)
     linarith only [a1, a2, eA, hwc, hsb, hη]
   -- `y`
-  obtain ⟨fy, p, hp, hy⟩ := ltY_step (nf := nf) fw2 ew2 hWb fC1 vC1 hc1b fA hab
+  obtain ⟨fy, p, hp, hy⟩ := ltY_step m hm fw hWb fC1 vC1 hc1b fA hab
   refine ⟨fy, ?_⟩
-  set y := ltMA nf (w * w) (d32 P.c1) a
+  set y := ltMA m nf (ExecFloat.Binary.mul w w m) (d32 P.c1) a
   -- `log_b x`
   have hdecm := lq_decomp (L := L) hz0 hr0 (k := k) hzx
   rw [← hwsd] at hdecm
@@ -287,7 +284,7 @@ theorem ltFast_spec {nf : Bool} {P : LTWords} {L : ℝ} {Llo Lhi c c0 c1 φ : �
       have e : z - 1 = ws := by rw [hwsd, r1]; ring
       have := near1_grid32 hzg (by rw [e]; linarith only [hwsb]) hne
       rwa [e] at this)
-    (fun hk0' => ltS_zero hkf fC fT vT (by rw [hkv, hk0']) fs) es hYS hlY
+    (fun hk0' => ltS_zero m hkf fC fT vT htb (by rw [hkv, hk0'])) es hYS hlY
   -- the bound
   have hR := lt_total hL1 hL2 hYS ew hwb (hwsb.trans (by norm_num)) hc0L hc1b hp eA hy hP hφ0 hφL hφ2 hKEY
   have hul := ulp_ge Y
@@ -295,25 +292,40 @@ theorem ltFast_spec {nf : Bool} {P : LTWords} {L : ℝ} {Llo Lhi c c0 c1 φ : �
   linarith only [hR, hul]
 
 /-- **The whole function**: within `2^5` ulp, given a faithful slow path. -/
-theorem ltFn_spec {nf : Bool} {P : LTWords} {L : ℝ} {Llo Lhi c c0 c1 φ : ℚ}
+theorem ltFn_spec {m : IR.Mode} {o nf : Bool} (hm : nf = true → m = .nearest) (ho : o = false → m = .nearest) {P : LTWords} {L : ℝ} {Llo Lhi c c0 c1 φ : ℚ}
     (hI : LTInst nf P L Llo Lhi c c0 c1 φ) (hone : ltOneOK nf P = true) {g : Fn1}
-    (hg : (∀ x : Binary32, Fin32 x → 0 < val x → Fin32 (g.run x) ∧
-      |val (g.run x) - Real.log (val x) / L| ≤ 2 ^ (0 : ℤ) * ulp (Real.log (val x) / L)) ∧
-      Log2SpecEnds32 g.run) (name : String) :
-    (∀ x : Binary32, Fin32 x → 0 < val x → Fin32 ((ltFn nf P g name).run x) ∧
-      |val ((ltFn nf P g name).run x) - Real.log (val x) / L| ≤
-        2 ^ (5 : ℤ) * ulp (Real.log (val x) / L)) ∧ Log2SpecEnds32 (ltFn nf P g name).run := by
-  rw [show (ltFn nf P g name).run = ltF nf P g.run from funext (ltFn_run nf P g name)]
+    (hg : (∀ x : Binary32, Fin32 x → 0 < val x → Fin32 (g.runM m x) ∧
+      |val (g.runM m x) - Real.log (val x) / L| ≤ 2 ^ (0 : ℤ) * ulp (Real.log (val x) / L)) ∧
+      Log2SpecEnds32 (g.runM m)) (name : String) :
+    (∀ x : Binary32, Fin32 x → 0 < val x → Fin32 ((ltFn o nf P g name).runM m x) ∧
+      |val ((ltFn o nf P g name).runM m x) - Real.log (val x) / L| ≤
+        2 ^ (5 : ℤ) * ulp (Real.log (val x) / L)) ∧ Log2SpecEnds32 ((ltFn o nf P g name).runM m) := by
+  rw [show (ltFn o nf P g name).runM m = ltF m o nf P (g.runM m) from
+    funext (ltFn_runM m o nf P g name)]
   obtain ⟨hs, hz, hneg, hnan, hinf, hninf⟩ := hg
-  have hslow : ∀ x : Binary32, ¬ (Fin32 x ∧ 0 < val x) → ltF nf P g.run x = g.run x := by
+  have hslow : ∀ x : Binary32, ¬ (Fin32 x ∧ 0 < val x) → ltF m o nf P (g.runM m) x = g.runM m x := by
     intro x hx
     unfold ltF
     rw [ite_eq_right_iff.2 (fun h => absurd (lq32_pos (lq32_cond h).1 (lq32_cond h).2) hx)]
   refine ⟨fun x hx hpos => ?_, fun x hx h => ?_, fun x hx h => ?_, fun x hx => ?_, ?_, ?_⟩
   · unfold ltF
     split_ifs with hc
-    · rw [show (2 : ℝ) ^ (5 : ℤ) = 32 by norm_num]
-      exact ltFast_spec hI hone (lq32_cond hc).1 (lq32_cond hc).2
+    · rename_i h1
+      obtain ⟨f, v⟩ := F32.of_decodes (w := 0) (q := 0) (by decide +kernel)
+      have v1 := (F32.of_decodes (w := 0x3f800000) (q := 1) (by decide +kernel)).2
+      have e : val x = 1 := by
+        have hw := congrArg BitVec.toNat h1.2
+        rw [BitVec.toNat_ofNat, Nat.mod_eq_of_lt (bits32_lt x)] at hw
+        rw [← ExecFloat.Binary.ofNatBits_toNatBits x, hw]
+        simpa using v1
+      refine ⟨f, ?_⟩
+      rw [e, Real.log_one, zero_div, show val (d32 0) = 0 by rw [v]; norm_num, sub_zero, abs_zero]
+      exact mul_nonneg (by positivity) ((mul_nonneg (by positivity) (abs_nonneg _)).trans (ulp_ge 0))
+    · rename_i h1
+      rw [show (2 : ℝ) ^ (5 : ℤ) = 32 by norm_num]
+      refine ltFast_spec hm hI hone (lq32_cond hc).1 (lq32_cond hc).2 fun h => ho ?_
+      by_contra hn
+      exact h1 ⟨Bool.eq_true_of_not_eq_false hn, by rw [h]; rfl⟩
     · obtain ⟨hf, hb⟩ := hs x hx hpos
       refine ⟨hf, hb.trans (mul_le_mul_of_nonneg_right (by norm_num) ?_)⟩
       exact (mul_nonneg (by positivity) (abs_nonneg _)).trans (ulp_ge _)
@@ -327,11 +339,11 @@ theorem ltFn_spec {nf : Bool} {P : LTWords} {L : ℝ} {Llo Lhi c c0 c1 φ : ℚ}
   · rw [hslow ninf32 (fun hc => absurd hc.1 (by decide))]; exact hninf
 
 /-- `ltFn_spec` in base `e`. -/
-theorem ltFn_log {nf : Bool} {P : LTWords} {Llo Lhi c c0 c1 φ : ℚ}
+theorem ltFn_log {m : IR.Mode} {o nf : Bool} (hm : nf = true → m = .nearest) (ho : o = false → m = .nearest) {P : LTWords} {Llo Lhi c c0 c1 φ : ℚ}
     (hI : LTInst nf P 1 Llo Lhi c c0 c1 φ) (hone : ltOneOK nf P = true) {g : Fn1}
-    (hg : LogSpec32 g.run 0) (name : String) : LogSpec32 (ltFn nf P g name).run 5 := by
+    (hg : LogSpec32 (g.runM m) 0) (name : String) : LogSpec32 ((ltFn o nf P g name).runM m) 5 := by
   unfold LogSpec32 at hg ⊢
-  have h := ltFn_spec hI hone (g := g) (by simpa only [div_one] using hg) name
+  have h := ltFn_spec hm ho hI hone (g := g) (by simpa only [div_one] using hg) name
   simpa only [div_one] using h
 
 end Mathri.Log.LT
