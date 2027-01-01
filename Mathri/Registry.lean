@@ -70,9 +70,13 @@ public import Mathri.Cos.F64.CR.Gen
 public import Mathri.Cos.F64.CR.GenDd
 public import Mathri.Cos.F64.CR.GenAcc
 public import Mathri.Tan.F64.P0.Gen
+public import Mathri.Tan.F64.P0.GenSpmd
 public import Mathri.Tan.F64.P2.Gen
+public import Mathri.Tan.F64.P2.GenSpmd
 public import Mathri.Tan.F64.P10.Gen
+public import Mathri.Tan.F64.P10.GenSpmd
 public import Mathri.Tan.F64.P27.Gen
+public import Mathri.Tan.F64.P27.GenSpmd
 public import Mathri.Tan.F64.CR.Gen
 public import Mathri.Tan.F64.CR.GenDd
 public import Mathri.Tan.F64.CR.GenAcc
@@ -2239,11 +2243,12 @@ def cos : Fam where
 
 def tan : Fam where
   F := Tan.tan
+  -- the SPMD versions have Payne–Hanek in binary64 (docs/tan.md)
   ladder := [
-    prog Tan.ofTan Tan.F64.P27.Gen.certified,
-    prog Tan.ofTan Tan.F64.P10.Gen.certified,
-    prog Tan.ofTan Tan.F64.P2.Gen.certified,
-    prog Tan.ofTan Tan.F64.P0.Gen.certified,
+    rungAt (.p 27) (prog Tan.ofTan Tan.F64.P27.Gen.certified) (prog Tan.ofTan Tan.F64.P27.GenSpmd.certified),
+    rungAt (.p 10) (prog Tan.ofTan Tan.F64.P10.Gen.certified) (prog Tan.ofTan Tan.F64.P10.GenSpmd.certified),
+    rungAt (.p 2) (prog Tan.ofTan Tan.F64.P2.Gen.certified) (prog Tan.ofTan Tan.F64.P2.GenSpmd.certified),
+    rungAt (.p 0) (prog Tan.ofTan Tan.F64.P0.Gen.certified) (prog Tan.ofTan Tan.F64.P0.GenSpmd.certified),
     prog Tan.ofTanCR Tan.F64.CR.Gen.certified]
   ladderNoFma := [
     prog Tan.ofTan Tan.F64.P27.NoFma.certified,
@@ -5464,7 +5469,9 @@ def altModes64 : List AltMode64 :=
     Cos.F64.AnyMode.Inst.p0, Cos.F64.AnyMode.Inst.p2, Cos.F64.AnyMode.Inst.p9,
     Cos.F64.AnyMode.Inst.p26,
     Tan.F64.AnyMode.Inst.p0, Tan.F64.AnyMode.Inst.p2, Tan.F64.AnyMode.Inst.p10,
-    Tan.F64.AnyMode.Inst.p27, Pi.F64.AnyMode.Inst.sinpi_p0, Pi.F64.AnyMode.Inst.sinpi_p2,
+    Tan.F64.AnyMode.Inst.p27,
+    Tan.F64.AnyMode.Inst.p0v, Tan.F64.AnyMode.Inst.p2v, Tan.F64.AnyMode.Inst.p10v,
+    Tan.F64.AnyMode.Inst.p27v, Pi.F64.AnyMode.Inst.sinpi_p0, Pi.F64.AnyMode.Inst.sinpi_p2,
     Pi.F64.AnyMode.Inst.sinpi_p7, Pi.F64.AnyMode.Inst.sinpi_p25, Pi.F64.AnyMode.Inst.cospi_p0,
     Pi.F64.AnyMode.Inst.cospi_p2, Pi.F64.AnyMode.Inst.cospi_p7, Pi.F64.AnyMode.Inst.cospi_p25,
     Pi.F64.AnyMode.Inst.tanpi_p0, Pi.F64.AnyMode.Inst.tanpi_p2, Pi.F64.AnyMode.Inst.tanpi_p19,
