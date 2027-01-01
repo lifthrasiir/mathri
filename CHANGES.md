@@ -4,11 +4,12 @@ Programs for the configurations that the speed page shows more than 1.1 times sl
 
 ## State
 
-* The merged tree was built without errors up to the first merge round (73785964). The later merges are not built yet.
+* Built without errors: the merged tree up to the first merge round (73785964). **Everything merged after it has not been built as a whole**, and some conflicts in the registries were solved word by word.
+* The topics under "Not fully merged" conflict in the registries or the printer (`Mathri/Registry/Base.lean`, `Mathri/Emit/Library.lean`), where sessions added similar fields independently. What only those branches hold is not in this tree nor in the tables below.
 * The C under `c/` is not printed again, so it still holds the old programs, but for hand edits of `c/prelude.h`. No merged program was tested on this branch; the tests named below were run by the sessions on their own branches.
 * Every number under "after" is an estimate of `tools/m4est.py` (M4) or `tools/zen5est.py` (9700X), in cycles, by the session of the topic, not a measurement. Differences under 10% are noise; the directed modes on the 9700X and single cells can be off by much more. Complex functions and `pown` have no estimator.
 * Most tables give round-down only. Where a topic has no numbers, none were taken.
-* Not fully merged (newer commits on `claude/opt-20270101-<topic>`): asin64, asinpi64, atanf, log1p64, pif, sincos64.
+* Not fully merged (newer commits on `claude/opt-20270101-<topic>`): asin64, asinh64, asinpi64, atanf, log1p64, pif, sincos64, sinh64, tan64.
 * Special functions without a topic below were not worked on.
 
 ## Topics and estimated speeds
@@ -194,6 +195,34 @@ versions of 4, 8 and 16 lanes against the scalar ones on 29 million vectors that
   on Zen 5), was slower on log-uniform ones (8.9 to 12.0) and in SPMD code.
 * The SPMD versions of `_cr` and `_pN` are as they were.
 
+#### Unfinished: one path for SPMD code (not registered, no effect on the C)
+
+`Mathri/Atan/F32/CR/Lane/`, `Mathri/Atanpi/F32/CR/Lane/`: one branch-free path for all inputs of the four `_cr` (a select, a square
+root, the polynomial of the binary64 `asin_p0` or `asinpi_p0`), in every rounding mode. It was to replace the SPMD `_cr`, which the SPMD
+`_pN` call outside round-to-nearest.
+
+* Built with their proofs: `Fn`, `Acc` (within `2^-49` in every mode), `Spec`, `Arc`, `Data` in `Atan`, `Data` in `Atanpi`.
+* `Mathri/Atanpi/F32/CR/Lane/Arc.lean` passed Lean before four lemmas were added to `Spec`, and was not built again after that.
+* `SqErr.lean` and `ArcRow/SmallSpec.lean` have lemmas made public (`acospi_tiny` for any kernel of its form). Both were built, but
+  `Mathri.Registry` was not built again after that.
+* None of these modules is in `Mathri.lean`.
+* Missing: the evaluations of the listed inputs, which `tools/gen_asinf_lane.py` writes to `Lane/Run/` (most were not built, and none
+  is committed); the modules of the four certified functions, which join them to `asin_spec`, `acos_spec`, `asinpi_spec` and
+  `acospi_spec`; then `asinfRow` and the like, `crModes32Spmd`, `Mathri.lean` and a section "One path" in `docs/atanf.md`.
+* The C printed from these terms, 16 lanes, against the committed `_cr` in the four hardware modes: every word of `[-1, 1]` and a sample of
+  the others, 0 differ. Run with the compiled evaluator, not the kernel, all listed inputs pass in all six modes.
+* Estimated throughput, the same for both domains and all modes, 4 / 8 / 16 lanes:
+
+| | M4 | 9700X |
+|---|---|---|
+| `asinpif_cr` | 5.3 / 5.9 / 6.1 | 4.59 / 2.58 / 2.78 |
+| `acospif_cr` | 5.5 / 6.1 / 6.5 | 4.72 / 2.68 / 2.98 |
+| `asinf_cr` | 5.1 / 5.6 / 6.1 | 4.51 / 2.63 / 2.64 |
+| `acosf_cr` | 5.5 / 6.1 / 6.4 | 4.81 / 2.62 / 2.67 |
+
+At 4 lanes the present ones take, typical / log-uniform: `asinpif_cr` 8.0 / 11.3 and 7.75 / 12.21, `acospif_cr` 6.6 / 10.0 and 6.85 / 9.71,
+`asinf_cr` 7.2 / 6.8 and 6.51 / 13.81, `acosf_cr` 6.9 / 6.9 and 6.55 / 22.34. The latency on typical inputs is higher in `asinf` and `acosf`.
+
 ### asinh, acosh, atanh (binary64)
 
 #### Files
@@ -341,7 +370,10 @@ Not tested: the library as a whole, `_p1`, `_p2`, `_p3` and `_p26` apart from `p
 * `Mathri/Atanpi/F64/AnyMode/Atan2Inst.lean`: `atan2pi_p0` tries `a2pFn`, `_p4`, `_p6` and `_p13` `a2pLooseFn`, in place of `a2Fn`.
 * `Mathri/Atan2/F64/Far.lean`, `CR/FarFails.lean`: the far quotients of every `atan2` and `atan2pi` in round-to-nearest take one branch, not one on each sign and one on the order. Every value is as before.
 * `Mathri/Atan/F64/Ends.lean`, `Mathri/Atan/F64/Geo/EndsFn.lean` (new), `Mathri/Atan/F64/P0/GeoInst.lean`, `P22/Gen.lean`, `CR/ZFn.lean`, `CR/ZInst.lean`: the scalar `atan_p0`, `_p22` and `_cr` in round-to-nearest take the two ends with no branch between them. Every value is as before.
-* `Mathri/Registry.lean`: `atan_p12` and `atan_p27` in `altModes64`.
+* `Mathri/Atan2/F64/AnyMode/ZFn.lean`, `ZReal.lean`, `ZQuot.lean`, `ZKer.lean`, `ZSpec.lean` (new): `zmCRFn`, the scalar `atan2_cr` of the directed modes on the rows of round-to-nearest, one division. `Inst.lean` runs it; the SPMD versions keep `aoCRFn`.
+* `Mathri/F64/ScaledStep.lean`: `fmaStep_isRound_lt`.
+* `Mathri/Promise/TryDirSplit.lean` (new), `Mathri/Registry/Base.lean`, `Mathri/Emit/Library.lean`: `tryDirSplit`, a `TryDir` with another program in the SPMD versions, as `trySplit` for `TryMode`.
+* `Mathri/Registry.lean`: `atan_p12` and `atan_p27` in `altModes64`; `atan2` from `tryDirs` to `tryDirSplit`.
 * `Mathri.lean`, `docs/atan.md`, `docs/atan2.md`, `docs/atan2pi.md`.
 
 #### Estimates
@@ -383,10 +415,12 @@ program behind the same guard in a wrapper, not the printed library. The best li
 | atan2_p0:1 | lat | typical | RD, RU, RZ | 115.0 | 73.0 | 117.1 | 76.6 | 68.7 pxfm / 77.9 pxfm |
 | atan2_p3:1 | lat | typical | RD, RU, RZ | 115.0 | 73.0 | 117.1 | 76.6 | 68.7 pxfm / 77.9 pxfm |
 | atan2_p6:1 | lat | typical | RD, RU, RZ | 115.0 | 73.0 | 117.1 | 76.6 | 68.7 pxfm / 77.9 pxfm |
+| atan2_cr:1 | lat | typical | RD, RU, RZ | 111.0 | 77.0 | 109.0 | 84.0 | 73.7 core-math / 93.4 core-math |
 | atan2_p0:1 | lat | log | RD, RU, RZ | 105.5 | 30.8 | 140.6 | 45.6 | 32.9 pxfm / 42.1 pxfm |
 | atan2_p6:1 | lat | log | RD, RU, RZ | 105.5 | 30.8 | 140.6 | 45.6 | 32.9 pxfm / 42.1 pxfm |
 | atan2_p3:1 | lat | log | RD, RU, RZ | 105.5 | 30.8 | 140.6 | 45.6 | 32.9 pxfm / 42.1 pxfm |
 | atan2_cr:1 | thr | typical | RN | 21.7 | 21.5 | 38.86 | 38.75 | 17.1 pxfm / no gap |
+| atan2_cr:1 | thr | typical | RD, RU, RZ | 27.7 | 15.7 | 47.13 | 28.88 | 20.0 core-math / 37.5 core-math |
 | atan2_p6:1 | thr | typical | RD, RU, RZ | 26.7 | 13.7 | 47.13 | 28.51 | 16.9 pxfm / 31.5 pxfm |
 | atan2_p0:1 | thr | typical | RD, RU, RZ | 26.7 | 13.7 | 47.13 | 28.51 | 16.9 pxfm / 31.5 pxfm |
 | atan2_p3:1 | thr | typical | RD, RU, RZ | 26.7 | 13.7 | 47.13 | 28.51 | 16.9 pxfm / 31.5 pxfm |
@@ -463,11 +497,183 @@ program behind the same guard in a wrapper, not the printed library. The best li
 
 By these estimates, with their ratio to the best libm.
 
-* `atan2_cr`, typical: directed modes 1.51 (latency, M4), 1.17 (9700X), 1.39 and 1.26 (throughput); RN throughput on M4 1.25 to 1.38. Not done.
+* `atan2_cr`, throughput, typical, RN, M4: 1.25 to 1.38. Not done.
 * `atan2_in`, typical, directed modes: 1.41 (latency), 4.86 (throughput), M4. Not done.
 * `atan2_cr:2`, throughput, log-uniform, RN, 9700X: 1.24.
 * `atan2_*:2` and `atan2pi_*:2`, throughput, log-uniform, directed modes, 9700X: 1.15 to 1.25.
 * `atan2pi_p0`, `_cr`, log-uniform, RN, 9700X: 1.18 and 1.29 (throughput), 1.17 (latency of `_cr`). Their far quotient takes two divisions and a rounding on integers.
+
+#### Not checked
+
+* `Mathri.Registry` was not built with these entries; `Mathri.Registry.Base`, `Mathri.Emit.Library` and the entries' modules were.
+* The library was not printed, and the tests of `c/` were not run.
+* No timing on real hardware, and no test of the flags.
+
+### Binary64 i0, i1, i2, i0e, i1e, k0, k1, k0e, k1e
+
+With FMA, outside round-to-nearest, all nine run a program proved in the caller's mode first (`MATHRI_RM_TRY`), in place of two
+writes of the mode. In round-to-nearest the ends of `i0`, `i1`, `i2`, `i0e`, `i1e` and `k1`, half or more of all exponents, are
+selections in place of a call (this one without FMA too).
+
+#### Files
+
+* `Mathri/Special/BesselI/F64/RowM.lean`, `FarM.lean`, `PairM.lean` (new): the rows, the far rows over `√a` and the products of pairs in any mode, with the check of the rows' rounding errors.
+* `Mathri/Special/BesselI/F64/Rows.lean`, `Far.lean`: lemmas no longer private.
+* `Mathri/Special/BesselIn/F64/EndM.lean` (new): a pair times `e^x`, faithful in the directed modes.
+* `Mathri/Special/BesselIn/F64/AnyMode/{Fn,Run,Spec,Scaled,Cert,Inst}.lean` (new): the programs of `i0`, `i1`, `i2`, `i0e`, `i1e` in the caller's mode, their proof, and the registrations.
+* `Mathri/Special/BesselIn/F64/Fn.lean`, `Range.lean`: the ends inline; `Main.lean`: lemmas no longer private.
+* `Mathri/Special/BesselK/F64/AnyMode/{Fn,Low,Spec,Cert,Inst}.lean` (new): the same for `k0`, `k1`, `k0e`, `k1e`.
+* `Mathri/Special/BesselK/F64/Fn.lean`, `Range.lean`: `k1` below `2^-60` and from 745 on inline; `Main.lean`: lemmas no longer private.
+* `Mathri/Registry/Special/BesselIn.lean`, `BesselK.lean`: `tryModes`.
+* `docs/besselin.md`, `docs/besselk.md`: the above.
+
+#### Timings
+
+All of Mathri's numbers are estimates (`tools/m4est.py`, `tools/zen5est.py`), before of `c/`, after of `tools/mini_emit.py`'s C with the public entry and the
+fallback; those of the library are the measured ones of `docs/timings`. RD stands for RD, RU and RZ. The cells that changed by more than 10%:
+
+| program:lanes | metric | domain | mode | M4 before | M4 after | 9700X before | 9700X after | best libm M4 / 9700X (pxfm) |
+|---|---|---|---|---|---|---|---|---|
+| i0:1 | lat | log | RD | 162.4 | 23.2 | 71.7 | 19.1 | 26.18 / 30.39 |
+| i0:1 | thr | log | RD | 158.4 | 6.5 | 51.4 | 10.0 | 21.34 / 29.54 |
+| i0:2 | thr | log | RD | 106.8 | 10.1 | 37.3 | 13.8 | 21.34 / 29.54 |
+| i0:4 | thr | log | RD | 64.9 | 5.9 | 50.7 | 6.7 | 21.34 / 29.54 |
+| i0:8 | thr | log | RD | 46.0 | 5.4 | 45.0 | 7.2 | 21.34 / 29.54 |
+| i1:1 | lat | log | RD | 166.5 | 24.2 | 93.3 | 20.5 | 30.65 / 34.04 |
+| i1:1 | thr | log | RD | 162.5 | 6.5 | 72.1 | 10.6 | 24.06 / 31.77 |
+| i1:2 | thr | log | RD | 107.9 | 4.4 | 64.0 | 7.3 | 24.06 / 31.77 |
+| i1:4 | thr | log | RD | 66.9 | 5.4 | 65.3 | 6.3 | 24.06 / 31.77 |
+| i1:8 | thr | log | RD | 47.9 | 5.3 | 54.2 | 7.3 | 24.06 / 31.77 |
+| i2:1 | lat | log | RD | 164.5 | 34.3 | 101.1 | 49.0 | 38.67 / 49.02 |
+| i2:1 | thr | log | RD | 160.4 | 11.0 | 80.2 | 32.8 | 30.77 / 45.58 |
+| i2:2 | thr | log | RD | 107.5 | 8.9 | 65.0 | 23.4 | 30.77 / 45.58 |
+| i2:4 | thr | log | RD | 66.7 | 10.1 | 65.0 | 18.5 | 30.77 / 45.58 |
+| i2:8 | thr | log | RD | 48.3 | 11.0 | 65.8 | 16.0 | 30.77 / 45.58 |
+| i0e:1 | lat | log | RD | 188.5 | 66.7 | 109.8 | 76.7 | 71.33 / 99.07 |
+| i0e:1 | thr | log | RD | 184.5 | 22.7 | 51.3 | 35.5 | 25.16 / 58.58 |
+| i0e:2 | thr | log | RD | 113.8 | 23.7 | 65.1 | 45.0 | 25.16 / 58.58 |
+| i0e:4 | thr | log | RD | 66.7 | 17.3 | 56.0 | 39.2 | 25.16 / 58.58 |
+| i0e:8 | thr | log | RD | 42.7 | 17.4 | 45.3 | 33.4 | 25.16 / 58.58 |
+| i1e:1 | lat | log | RD | 191.9 | 69.5 | 113.3 | 79.7 | 88.88 / 110.51 |
+| i1e:1 | thr | log | RD | 187.9 | 22.8 | 51.8 | 36.2 | 27.24 / 58.55 |
+| i1e:2 | thr | log | RD | 117.1 | 23.9 | 66.6 | 46.0 | 27.24 / 58.55 |
+| i1e:4 | thr | log | RD | 68.8 | 17.7 | 56.9 | 40.4 | 27.24 / 58.55 |
+| i1e:8 | thr | log | RD | 44.4 | 17.7 | 46.2 | 33.5 | 27.24 / 58.55 |
+| k0:1 | lat | log | RD | 168.3 | 53.9 | 114.7 | 59.5 | 80.70 / 123.58 |
+| k0:1 | thr | log | RD | 164.1 | 24.4 | 101.4 | 29.6 | 44.69 / 102.94 |
+| k0:2 | thr | log | RD | 106.6 | 19.9 | 85.0 | 24.4 | 44.69 / 102.94 |
+| k0:4 | thr | log | RD | 61.9 | 15.5 | 67.4 | 17.1 | 44.69 / 102.94 |
+| k0:8 | thr | log | RD | 51.0 | 15.4 | 53.3 | 11.1 | 44.69 / 102.94 |
+| k1:1 | lat | log | RD | 168.3 | 34.7 | 111.6 | 43.2 | 26.00 / 34.16 |
+| k1:1 | thr | log | RD | 164.1 | 10.6 | 94.4 | 15.1 | 19.90 / 30.22 |
+| k1:2 | thr | log | RD | 106.3 | 9.3 | 84.1 | 10.5 | 19.90 / 30.22 |
+| k1:4 | thr | log | RD | 62.4 | 10.4 | 65.0 | 10.5 | 19.90 / 30.22 |
+| k1:8 | thr | log | RD | 50.9 | 10.0 | 52.8 | 6.8 | 19.90 / 30.22 |
+| k0e:1 | lat | log | RD | 208.2 | 91.2 | 160.1 | 107.7 | 164.22 / 244.87 |
+| k0e:1 | thr | log | RD | 204.2 | 30.6 | 96.6 | 43.8 | 84.96 / 180.54 |
+| k0e:2 | thr | log | RD | 121.0 | 32.0 | 92.0 | 49.5 | 84.96 / 180.54 |
+| k0e:4 | thr | log | RD | 74.8 | 30.4 | 73.3 | 45.1 | 84.96 / 180.54 |
+| k0e:8 | thr | log | RD | 53.2 | 30.3 | 53.9 | 38.2 | 84.96 / 180.54 |
+| k1e:1 | lat | log | RD | 208.1 | 92.3 | 154.4 | 106.4 | 101.76 / 135.12 |
+| k1e:1 | thr | log | RD | 204.1 | 32.6 | 89.2 | 45.0 | 55.36 / 98.96 |
+| k1e:2 | thr | log | RD | 121.8 | 31.8 | 89.5 | 47.8 | 55.36 / 98.96 |
+| k1e:4 | thr | log | RD | 74.6 | 27.8 | 71.5 | 45.4 | 55.36 / 98.96 |
+| k1e:8 | thr | log | RD | 53.6 | 26.7 | 53.8 | 40.3 | 55.36 / 98.96 |
+| i0:1 | lat | log | RN | 41.1 | 21.2 | 54.1 | 18.8 | 22.78 / 28.69 |
+| i0:1 | thr | log | RN | 21.9 | 5.6 | 33.0 | 8.1 | 19.63 / 27.90 |
+| i0:2 | thr | log | RN | 28.3 | 9.3 | 32.0 | 12.6 | 19.63 / 27.90 |
+| i0:4 | thr | log | RN | 30.1 | 4.7 | 44.9 | 5.0 | 19.63 / 27.90 |
+| i0:8 | thr | log | RN | 28.9 | 4.7 | 41.9 | 5.3 | 19.63 / 27.90 |
+| i1:1 | lat | log | RN | 47.3 | 23.2 | 72.8 | 27.0 | 28.49 / 30.73 |
+| i1:1 | thr | log | RN | 22.2 | 6.6 | 56.0 | 9.3 | 21.76 / 28.17 |
+| i1:2 | thr | log | RN | 31.8 | 3.5 | 58.1 | 6.3 | 21.76 / 28.17 |
+| i1:4 | thr | log | RN | 31.9 | 4.1 | 59.6 | 5.6 | 21.76 / 28.17 |
+| i1:8 | thr | log | RN | 30.4 | 4.8 | 51.1 | 6.7 | 21.76 / 28.17 |
+| i2:1 | lat | log | RN | 42.8 | 26.1 | 81.9 | 37.0 | 38.86 / 49.19 |
+| i2:1 | thr | log | RN | 22.2 | 6.6 | 63.6 | 19.6 | 31.25 / 45.57 |
+| i2:2 | thr | log | RN | 31.7 | 3.4 | 59.6 | 13.4 | 31.25 / 45.57 |
+| i2:4 | thr | log | RN | 32.0 | 4.2 | 59.3 | 10.6 | 31.25 / 45.57 |
+| i2:8 | thr | log | RN | 31.2 | 4.8 | 62.6 | 10.5 | 31.25 / 45.57 |
+| i0e:1 | lat | log | RN | 73.0 | 60.3 | 89.8 | 69.8 | 71.11 / 98.39 |
+| i0e:2 | thr | log | RN | 25.2 | 20.9 | 60.7 | 49.2 | 25.26 / 56.65 |
+| i0e:4 | thr | log | RN | 22.6 | 16.3 | 54.0 | 42.0 | 25.26 / 56.65 |
+| i0e:8 | thr | log | RN | 21.4 | 16.9 | 44.3 | 34.6 | 25.26 / 56.65 |
+| i1e:1 | lat | log | RN | 76.2 | 64.0 | 93.3 | 75.1 | 88.32 / 110.50 |
+| i1e:1 | thr | log | RN | 23.5 | 22.1 | 39.8 | 34.8 | 27.78 / 59.06 |
+| i1e:2 | thr | log | RN | 26.6 | 21.1 | 61.4 | 49.7 | 27.78 / 59.06 |
+| i1e:4 | thr | log | RN | 24.0 | 16.5 | 55.3 | 42.1 | 27.78 / 59.06 |
+| i1e:8 | thr | log | RN | 23.1 | 17.6 | 45.0 | 35.0 | 27.78 / 59.06 |
+| k1:1 | lat | log | RN | 48.6 | 18.0 | 88.9 | 24.3 | 26.18 / 33.76 |
+| k1:1 | thr | log | RN | 22.5 | 5.8 | 72.1 | 10.9 | 19.88 / 30.54 |
+| k1:2 | thr | log | RN | 26.3 | 12.0 | 71.2 | 16.6 | 19.88 / 30.54 |
+| k1:4 | thr | log | RN | 25.3 | 7.2 | 59.0 | 10.2 | 19.88 / 30.54 |
+| k1:8 | thr | log | RN | 31.7 | 8.0 | 49.9 | 8.1 | 19.88 / 30.54 |
+| i0:1 | lat | typ | RD | 175.3 | 65.0 | 93.1 | 81.1 | 111.36 / 104.69 |
+| i0:1 | thr | typ | RD | 171.1 | 14.6 | 51.0 | 28.0 | 36.73 / 57.24 |
+| i0:2 | thr | typ | RD | 103.6 | 16.8 | 30.5 | 26.5 | 36.73 / 57.24 |
+| i0:4 | thr | typ | RD | 59.3 | 16.4 | 25.4 | 20.7 | 36.73 / 57.24 |
+| i0:8 | thr | typ | RD | 35.8 | 15.2 | 21.3 | 18.3 | 36.73 / 57.24 |
+| i1:1 | lat | typ | RD | 182.3 | 69.0 | 98.1 | 87.0 | 143.65 / 149.89 |
+| i1:1 | thr | typ | RD | 178.1 | 16.5 | 51.0 | 30.4 | 59.56 / 100.35 |
+| i1:2 | thr | typ | RD | 104.6 | 17.6 | 32.0 | 28.6 | 59.56 / 100.35 |
+| i1:4 | thr | typ | RD | 60.3 | 16.8 | 25.2 | 20.8 | 59.56 / 100.35 |
+| i1:8 | thr | typ | RD | 37.0 | 15.7 | 21.5 | 18.7 | 59.56 / 100.35 |
+| i2:1 | lat | typ | RD | 180.3 | 69.0 | 99.1 | 88.1 | 131.76 / 152.42 |
+| i2:1 | thr | typ | RD | 176.1 | 15.6 | 51.0 | 31.0 | 76.08 / 112.02 |
+| i2:2 | thr | typ | RD | 104.6 | 17.9 | 32.2 | 27.5 | 76.08 / 112.02 |
+| i2:4 | thr | typ | RD | 60.3 | 17.0 | 25.6 | 21.2 | 76.08 / 112.02 |
+| i2:8 | thr | typ | RD | 37.4 | 16.4 | 21.6 | 18.4 | 76.08 / 112.02 |
+| i0e:1 | lat | typ | RD | 162.3 | 57.0 | 81.1 | 73.1 | 120.80 / 129.68 |
+| i0e:1 | thr | typ | RD | 158.1 | 10.1 | 51.0 | 19.5 | 46.27 / 75.20 |
+| i0e:2 | thr | typ | RD | 91.6 | 13.3 | 26.0 | 21.8 | 46.27 / 75.20 |
+| i0e:4 | thr | typ | RD | 52.1 | 11.9 | 19.0 | 17.7 | 46.27 / 75.20 |
+| i0e:8 | thr | typ | RD | 31.2 | 12.1 | 16.5 | 15.8 | 46.27 / 75.20 |
+| i1e:1 | lat | typ | RD | 167.3 | 59.0 | 86.1 | 76.0 | 156.42 / 170.54 |
+| i1e:1 | thr | typ | RD | 163.1 | 11.7 | 51.0 | 21.5 | 75.00 / 124.07 |
+| i1e:2 | thr | typ | RD | 95.6 | 14.0 | 26.5 | 22.0 | 75.00 / 124.07 |
+| i1e:4 | thr | typ | RD | 53.6 | 12.5 | 19.8 | 18.4 | 75.00 / 124.07 |
+| i1e:8 | thr | typ | RD | 31.8 | 12.4 | 16.7 | 15.9 | 75.00 / 124.07 |
+| k0:1 | lat | typ | RD | 183.4 | 89.5 | 90.0 | 81.9 | 155.79 / 182.39 |
+| k0:1 | thr | typ | RD | 179.4 | 50.9 | 51.1 | 32.2 | 81.02 / 126.38 |
+| k0:2 | thr | typ | RD | 109.6 | 56.8 | 37.4 | 35.2 | 81.02 / 126.38 |
+| k0:4 | thr | typ | RD | 68.7 | 53.8 | 33.8 | 37.7 | 81.02 / 126.38 |
+| k0:8 | thr | typ | RD | 46.8 | 47.5 | 25.7 | 38.6 | 81.02 / 126.38 |
+| k1:1 | lat | typ | RD | 183.4 | 87.4 | 89.9 | 83.0 | 161.44 / 193.10 |
+| k1:1 | thr | typ | RD | 179.4 | 46.9 | 51.1 | 33.4 | 89.63 / 137.57 |
+| k1:2 | thr | typ | RD | 110.0 | 56.3 | 37.1 | 34.7 | 89.63 / 137.57 |
+| k1:4 | thr | typ | RD | 68.7 | 54.1 | 33.4 | 36.8 | 89.63 / 137.57 |
+| k1:8 | thr | typ | RD | 46.4 | 47.4 | 25.4 | 38.4 | 89.63 / 137.57 |
+| k0e:1 | lat | typ | RD | 168.3 | 84.5 | 79.7 | 78.1 | 160.57 / 191.02 |
+| k0e:1 | thr | typ | RD | 164.3 | 49.7 | 51.7 | 29.6 | 83.36 / 132.34 |
+| k0e:2 | thr | typ | RD | 104.4 | 54.1 | 33.8 | 31.0 | 83.36 / 132.34 |
+| k0e:4 | thr | typ | RD | 65.1 | 50.8 | 31.1 | 34.5 | 83.36 / 132.34 |
+| k0e:8 | thr | typ | RD | 46.0 | 45.0 | 24.0 | 36.3 | 83.36 / 132.34 |
+| k1e:1 | lat | typ | RD | 168.3 | 87.0 | 79.6 | 80.5 | 165.76 / 196.04 |
+| k1e:1 | thr | typ | RD | 164.3 | 50.8 | 51.7 | 32.3 | 91.79 / 141.42 |
+| k1e:2 | thr | typ | RD | 104.4 | 55.4 | 33.7 | 31.6 | 91.79 / 141.42 |
+| k1e:4 | thr | typ | RD | 65.5 | 53.0 | 30.9 | 35.0 | 91.79 / 141.42 |
+| k1e:8 | thr | typ | RD | 46.3 | 45.5 | 24.1 | 37.1 | 91.79 / 141.42 |
+
+#### Gaps left
+
+* `k1` latency, one lane, log-uniform, RD, RU, RZ: 34.7 against 26.0 (M4) and 43.2 against 34.2 (9700X). The program alone takes 28 and 37; the rest is the
+  entry's. Its `1/x` must not round above `1/x`, which takes two additions before the division.
+* `k0`, `k1`, `k0e`, `k1e` with 4 and 8 lanes outside round-to-nearest on the usual arguments are slower on the 9700X than before (still far ahead of the
+  libraries): `x < 1/4`, a sixth of them, needs the series and is undecided.
+
+#### Tests
+
+* `tools/check_ext.py --c build/mini besselin`, with FMA and without, the four modes: no bad result. It ran before the last change of `i2`'s ends outside
+  round-to-nearest (the selection in the floating-point registers), which is proved but was not tested again.
+* `besselk` was not tested against MPFR: the run was stopped. Its programs are proved and the registration builds.
+* The FMA-free build was not estimated.
+
+#### Not finished, not in this branch
+
+* Rows of `K₀` and `K₁` from `2^-6` in place of `1/4` would remove the second gap above. Estimates of the programs alone, usual arguments, throughput, M4:
+  `k0` in round-to-nearest 18.9 to 14.6, `k1e` 15.7 to 9.4. The programs' proofs passed, but not all certificates of the new rows were checked.
+* `k1`'s `1/x` outside round-to-nearest without the selection before it: 20.2 (M4) and 26.5 (9700X) for the program alone in the first gap's cell, in place of
+  28 and 37. Its error proof passed, the registration was not built. It raises invalid at `+∞`. (`-(-1/x)` is no way out: GCC folds it to `1/x`.)
 
 ### `besselikf`: `i0f`, `i1f`, `i2f`, `i0ef`, `i1ef`, `k0f`, `k1f`, `k2f`, `k0ef`, `k1ef`
 
@@ -701,6 +907,29 @@ Before and after by `tools/m4est.py` and `tools/zen5est.py --mode RD` (RU and RZ
 | `y1f_p0:16` | thr | typical | RN | 14.3 | 9.9 | 16.53 | 14.65 | 15.86 / 21.60 |
 | `y1f_p0:16` | thr | log-uniform | RN | 18.9 | 19.6 | 12.63 | 15.09 | 39.24 / 79.68 |
 
+
+#### Binary64 `jincpi`
+
+With FMA, `x ≥ 2^55` takes a short path, `-(2/π²)·x^(-3/2)` from one square root and one division, in round-to-nearest too. Outside round-to-nearest the program
+first tries one of the caller's mode, which decides below `2^-28`, from `2^55` to `2^678` and from `2^715` on. The registry module builds.
+**Not tested against MPFR and not estimated** (the session was stopped): run `tools/check_ext.py jincpi` before relying on it. Typical arguments in the directed modes
+still change the mode, after a try that gives NaN, so they may be a little slower than before.
+
+| file | |
+|---|---|
+| `Mathri/Special/Jincpi/F64/{BigK,Big,BigIR,P0/Any}.lean` | new: the short path in every mode, and the program of the directed modes |
+| `Mathri/Special/Jincpi/F64/{Range,Fn}.lean`, `Mathri/Registry/Special/Jincpi.lean`, `docs/jincpi.md` | its use |
+| `Mathri/Special/BesselJ/F64/{KerM,RowM,TabM,FnM}.lean` | new: the table rows of the binary64 `J` in the directed modes; only lemmas of `FnM` are used so far |
+
+#### Gaps left
+
+* `j0`, `j1`, directed: programs of the caller's mode below 44 were written, proved and tested (`ext_besselj64`, 0 bad; RD throughput on M4 estimated at 166 before,
+  10 after), but **are not here**: they move the centre of the row 7 of the `j0` table, and the certificate `BesselN/F64/Cert/PairJ00` of `jn` fails on the new row.
+  It needs a bound of its own for that row in `tools/gen_bessel_n64_rows.py`, or the centre another shift. `j1` does not need the move.
+* `y0`, `y1`, directed: the same rows from `1/2` on, tried first, made the SPMD and log-uniform cases slower by the estimates. They need rows below `1/2`.
+* `jincpi`, directed, typical: no rows of the caller's mode.
+* `j0f`, `y0f`, `y1f`, `jincpif`: latency on typical arguments (the last rounding on the words); `jincpif` log-uniform throughput, 1 and 4 lanes.
+
 ### cbrt: rcbrtf, rcbrt, rsqrt, cbrt, cbrtf
 
 #### Files
@@ -787,8 +1016,12 @@ mode column says so. RU and RZ run the same program as RD. Every row is of the b
   * `rsqrt_p2` (scalar, RN only): 3.2M, 0 over 4 ulp.
   * `cbrt_p15`, `_p24`, their directed programs, with FMA and without, scalar and 2, 4, 8 lanes: 28M, 0 over the bound.
   * `cbrtf_p6` (scalar, GCC, against `cbrtl`, itself checked against MPFR on a sample): every binary32 in the four modes, 17.1G results, 0 over the bound (at most 46.5 ulp).
-* Not tested: the public names and their wrappers (`MATHRI_RM_ALT` in the place of `MATHRI_RM_ALT64`), which need the full print; exception
-  flags; AArch64; the FMA-free `rsqrt_p2`.
+* `Mathri.Registry` builds and `mathri-emit --check` passes (interpreted; it needed `vm.max_map_count` above 65530 here).
+* The whole library printed to a directory outside `c/` (not committed), and its public names against MPFR in the four modes, GCC, x86-64, every lane count of the target:
+  `cbrt_cr`, `_p0`, `_p5`, `_p12`, `_p15`, `_p21`, `_p24`, `_p31`, `_p40`, `rsqrt_cr`, `_p2`, `rsqrt_in`, `cbrtf_p6`. With FMA (AVX-512) 123.6M results, without FMA
+  92.8M (AVX2) and 62.1M (SSE), 0 bad. The estimates above hold for that C.
+* Not tested: AArch64 and the M4 (`rsqrt_cr_wide` is what its public SPMD names run; here it was tested under its own name, on x86), exception flags,
+  the repository's own `tools/check_c.py` and `check_c64.py`.
 
 #### Gaps left
 
@@ -801,6 +1034,62 @@ None of the gaps `tools/speed_gaps.js` lists for these functions is left by the 
 * `cbrt_p5:2`, `:4`, `:8`, `cbrt_p12:4` on the M4 in the directed modes: estimated at the throughput of RN, which is measured at 6.65, 6.37, 5.90 and 5.86 (limit 6.69).
 * `cbrtf_p6:1`, latency on the Ryzen: estimated 40.1 where the old program was estimated 46.1 and measured 49.47 (limit 45.7 in RZ).
 * `rsqrt_cr:2`, typical, RN on the Ryzen is estimated at 8.25 for 7.09 before (the latency at 41 for 47): one divider does both, so perhaps an artifact of the estimate.
+
+### complex: stopped early, on the main session's request (usage limit)
+
+**No program of the library has changed yet, so no gap is closed.** One new program, `csqrt_pe2` for every rounding
+mode without a change of mode, is proved, but it is not registered.
+
+#### Files
+
+* `Mathri/Complex/Sqrt/F64/PE2/Bias.lean`, `Core.lean`, `Words.lean`: the errors, the parts and the words of the new
+  `csqrt`. Built by `lake build`. Nothing imports them yet.
+* `CHANGES.d/complex-csqrt.patch`: the program and its theorem (`PE2/Fn.lean`, `fn_spec : m.InC → CsqrtSpec64 (fn.runM m) 2`)
+  and the switch to it (`Mathri/Complex/Registry.lean`, `Mathri.lean`, `MathriEmitComplex.lean`, which also takes names
+  of functions to print). With the patch `Fn.lean` elaborates with no error and no `sorry`. **`Mathri.Complex.Registry` and
+  `MathriEmitComplex.lean` were not built with it**: the build was stopped at 30 of 85 modules.
+* `tools/complexest.py`: the estimators of the M4 and the 9700X for complex functions.
+
+To finish: `git apply CHANGES.d/complex-csqrt.patch`; `git rm Mathri/Complex/Sqrt/F64/AnyMode/*.lean
+Mathri/Complex/Sqrt/F64/PE2/Fast.lean` (nothing else imports them; `Words.lean` and `Fast.lean` both declare `mid_spec`);
+build `Mathri.Complex.Registry`, `Inst` and `InstM`; print; run `tools/check_complex.py --rm csqrt`; update `docs/complex.md`
+(the scale of the squares; `csqrt` no longer calls `hypot`) and delete the patch.
+
+#### csqrt_pe2, if the switch is made
+
+Estimates by `tools/complexest.py`, latency / throughput. "After" is a C prototype written by hand with the same
+operations, not the printed program. Libraries: measured.
+
+| program:lanes | metric | domain | mode | M4 before | M4 after | 9700X before | 9700X after | best libm M4 / 9700X |
+|---|---|---|---|---|---|---|---|---|
+| csqrt_pe2:1 | lat | typical | RN | 62.0 | 60.0 | 81.0 | 78.5 | 56.1 / 110.8 |
+| csqrt_pe2:1 | thr | typical | RN | 7.0 | 7.1 | 17.7 | 16.8 | 7.28 / 42.2 |
+| csqrt_pe2:1 | lat | typical | RU | — | 60.0 | — | 78.5 | 56.1 / 111.5 |
+| csqrt_pe2:1 | thr | typical | RU | — | 7.1 | — | 16.8 | 5.91 / 42.6 |
+| csqrt_pe2:1 | lat | typical | RD | 156.0 | 60.0 | 169.0 | 78.5 | 123.8 / — |
+| csqrt_pe2:1 | thr | typical | RD | 27.2 | 7.1 | 57.0 | 16.8 | — |
+| csqrt_pe2:1 | lat | log | RN | 73.4 | 75.1 | 103.1 | 104.8 | 68.2 / 120.4 |
+| csqrt_pe2:1 | thr | log | RN | 25.2 | 9.6 | 52.2 | 56.7 | 23.2 / 61.3 |
+| csqrt_pe2:1 | lat | log | RD | 157.8 | 75.1 | 180.2 | 104.8 | 67.9 / 120.0 |
+| csqrt_pe2:1 | thr | log | RD | 28.2 | 9.6 | 82.3 | 56.7 | — / 61.7 |
+
+Left even then: throughput on typical inputs in RU and RZ on the M4 (about 1.2 times Apple's), and the latency on
+log-uniform inputs there, at the limit (about 1.10 times musl's).
+
+Against MPFR the prototype erred by at most 2.63 ulp (400,000 draws for each mode and domain; 4 are promised).
+The plain formula without the factor of the squares was not proved in the directed modes: its bound there is just above 4 ulp.
+
+#### Gaps left, not started
+
+* `csin`, `ccos`, `csinh`, `ccosh`, `cexp`, `ctan`, `ctanh` and the `f` versions: in the directed modes they call the real
+  `sin`, `cos`, `sinh`, `cosh` and `exp` one by one, and on log-uniform inputs the estimates are far above round-to-nearest on the M4
+  (`csin_pe3` throughput 241 in RD, 99 in RN). A change of mode in the real functions for large arguments is the
+  likely cause; not verified. Programs of the real functions without it would carry over, as they are called by name.
+* `casin`, `cacos`, `casinh`, `cacosh`: log-uniform inputs, in every mode; typical latency in the directed modes for all but
+  `cacosh`. Not studied.
+* `catan`, `catanh`, `clog`, `clog10`: small gaps (at most 1.31). Not studied.
+
+The estimates above are at the branch's C of 73785964.
 
 ### erf64: binary64 erf, erfc, rerf, erfcx, ndtri, ndtr, dawson
 
@@ -818,6 +1107,11 @@ None of the gaps `tools/speed_gaps.js` lists for these functions is left by the 
 * `Mathri/Erfc/F64/{P0,P5}/Row/Gen.lean`: `alt` runs them on the rows.
 * `Mathri/Erfc/F64/CR/DirInst.lean`: new, `erfc_cr` with them; `Mathri/Registry.lean` takes it in place of `Mathri.Erfc.F64.CR.Row.Gen` (the ladder and `crModes64`).
 * `Mathri/Special/Ndtri/F64/AnyMode/Row/{Fn,Model,Rel,Table,Cell,Ker,Spec}.lean`: new, the directed modes of `ndtri_p3` with FMA on the table of round-to-nearest, and their proof from its checks; `Mathri/Special/Ndtri/F64/P3/Inst.lean` (`altRow`) and `Mathri/Registry/Special/Ndtri.lean` (`altModes64`) register them.
+* `Mathri/Special/F64/RelM.lean`: new, the error bounds of sums and products of `Mathri.Special.Erfinv.Rel` in every rounding mode.
+* `Mathri/Special/Dawson/F64/Fma/{Fn,Poly,Cells,Kernel}.lean`, `Mathri/Special/Dawson/F64/P4/Fma/{Spec,Gen}.lean`: new, `dawson_p4` with FMA, one program for every rounding mode; `Mathri/Registry/Special/Dawson.lean` registers it (`ladder`, `altModes64`). The program without FMA is unchanged, and its directed modes are now under `altModes64NoFma`.
+* `Mathri/Special/F64/ErfcxFma/{Fn,Spec}.lean`: new, `erfcx` on the cells of `erfc` and `e^x` as one binary64 each, with FMA in every rounding mode, for kernels that multiply them on.
+* `Mathri/Special/Ndtr/F64/P5/Fma/{Fn,Kernel,Spec,Gen}.lean`: new, `ndtr_p5` with FMA, one program for every rounding mode; `Mathri/Registry/Special/Ndtr.lean` registers it (`ladder`, `altModes64`). The program without FMA is unchanged, and its directed modes are now under `altModes64NoFma`.
+* `Mathri/Special/Erfcx/F64/P3/Fma/{Fn,Kernel}.lean`: new, unfinished and not registered: a program of `erfcx_p3` with FMA for every rounding mode, and the bounds of its new branches. `mathri_erfcx_p3` is unchanged.
 
 #### Cells
 
@@ -866,6 +1160,39 @@ Every number is an estimate, by `tools/m4est.py` and `tools/zen5est.py`, before 
 | ndtri_p3:2 | thr | log | RD | 31.2 | 19.5 | 44.5 | 37.9 | 19.6 / 36 |
 | ndtri_p3:4 | thr | log | RD | 36.0 | 18.8 | 29.7 | 24.4 | 19.6 / 36 |
 | ndtri_p3:8 | thr | log | RD | 26.1 | 16.6 | 18.6 | 14.9 | 19.6 / 36 |
+| dawson_p4:1 | lat | typical | RN | 84.0 (measured) | 51.2 | 92.1 (measured) | 57.5 | 61.5 / 77.2 |
+| dawson_p4:1 | lat | typical | RD | 84.0 (measured) | 51.2 | 92.7 (measured) | 57.7 | 61.0 / 77.2 |
+| dawson_p4:1 | thr | typical | RN | 17.6 | 16.3 | 23.9 | 21.8 | — / 20.4 |
+| dawson_p4:1 | thr | typical | RD | 18.5 | 17.6 | 24.2 | 22.9 | — / 20.1 |
+| dawson_p4:2 | thr | typical | RN | 18.1 | 16.6 | 32.2 | 26.0 | — / 20.4 |
+| dawson_p4:2 | thr | typical | RD | 19.2 | 18.2 | 32.4 | 26.6 | — / 20.1 |
+| dawson_p4:4 | thr | typical | RN | 13.8 | 12.0 | 18.9 | 18.5 | — / 20.4 |
+| dawson_p4:8 | thr | typical | RN | 12.2 | 10.0 | 11.0 | 11.0 | — / 20.4 |
+| ndtr_p5:1 | lat | typical | RN | 93.3 (measured) | 74.6 | 106.4 | 86.9 | 67.3 / — |
+| ndtr_p5:1 | lat | typical | RD | 93.1 (measured) | 74.6 | 105.9 | 86.9 | 67.5 / — |
+| ndtr_p5:1 | thr | typical | RN | 32.1 | 22.2 | 50.1 (measured) | 36.3 | — / 42.5 |
+| ndtr_p5:1 | thr | typical | RD | 33.6 | 23.4 | 53.1 (measured) | 36.7 | — / 42.5 |
+| ndtr_p5:2 | thr | typical | RD | 25.0 | 21.7 | 39.3 | 31.5 | — / 42.5 |
+| ndtr_p5:4 | thr | typical | RD | 19.3 | 15.7 | 22.5 | 16.9 | — / 42.5 |
+| ndtr_p5:8 | thr | typical | RD | 16.7 | 12.8 | 14.7 | 11.3 | — / 42.5 |
+
+The estimate of `dawson_p4:2` on the 9700X before is 1.27 (RN) and 1.20 (RD) times what was measured (25.4 and 27.0), so that the cell after is likely nearer to 20–22 than to 26.
+
+The latency of `ndtr_p5:1` on the M4 is at the limit of 1.1: 74.6 against 74.0. The estimate before, 95.7, was 1.025 times what was measured, which would make it 72.8.
+
+#### Gaps that are left
+
+* `erfcx_p3`, typical domain, throughput (M4 `:2`, `:4`, `:8` RN and `:4`, `:8` RD; 9700X `:1`, `:2`, `:4` RN): the program of `Mathri/Special/Erfcx/F64/P3/Fma/Fn.lean` is estimated at 30, 25, 25 on the M4 (GSL 42) and 37, 47, 33 on the 9700X (GSL 59) in RN. Every branch has its bound (`Kernel.lean`). What is missing is the theorem that puts the branches together, after `fin_spec` of `P3/NoFma/Spec.lean` (the first attempt, `P3/Fma/Spec.lean.draft`, runs out of heartbeats in `finF_spec`; `Gen.lean.draft` depends on it and was never checked; neither is a module, rename them to go on), the certified program and its registration, and the tests.
+* `erf_p4:1` latency on the M4 (RD estimated 30.9, glibc 27.2), `erf_p4:1` and `erf_p0:1` throughput on the 9700X (RD estimated 27.6, best 25.2 to 26.1), log-uniform, directed modes: half of the calls mispredict the branch between tiny and huge inputs. Not tried.
+* `ndtri_p3:1` throughput, log-uniform: 27.3 against 19.6 on the M4, 43.1 against 36 on the 9700X, and `:2` on the 9700X at 37.9: the logarithm for tiny arguments, without FMA.
+* `dawson_p4` throughput on the 9700X, typical: estimated 22.9 for `:1` in RD against 20.1, and 26 for `:2`, which the estimator overstates: mispredicted branches between the series and the cells. Cells from 1/8 on would need new certificates; a table by rows did not help.
+* `erfc_p5:1` latency in the directed modes on the M4, typical: 81.0 against 72.8. It runs the faithful program of `erfc_p0`; not tried further.
+* At the limit, to be measured: `erf_cr` typical throughput on the M4 (20.2 to 21.0, limit 20.1) and log-uniform latency (RN 34.7, RD 37.4), `rerf_p0:1` latency (94.0, limit 94.2), `ndtr_p5:1` latency on the M4.
+* `erfc_p5:1` latency, log-uniform, RN on the M4 (1.18, measured): not tried.
+
+#### Not tested
+
+The full `Mathri.Registry`, the full print and the tests of `c/`, anything on real hardware or on AArch64, and the C without FMA. The programs changed here were tested against MPFR with FMA on x86, in the four modes and every number of lanes. All the cells above are estimates unless marked as measured.
 
 ### `erff`, `erfcf`, `tgammaf`, `lgammaf`, `rgammaf`
 
@@ -966,6 +1293,30 @@ Left: `erff_p2` and `erff_p16`, scalar throughput on typical inputs in the direc
 
 Typical inputs in round-to-nearest stay (M4 44.0 / 8.5 → 44.0 / 8.8, 9700X 54.1 / 16.04 → 54.1 / 16.20). The SPMD versions are unchanged.
 
+#### `lgammaf`
+
+* `Mathri/Lgamma/F32/CR/Estrin/{RimFn,RimStir,RimSpec}.lean`: the ends before the cells, for scalar code, and their proof.
+* `Mathri/Lgamma/F32/CR/Estrin/LanesFn.lean`: the cells with one exit, for SPMD code to nearest.
+* `Mathri/Lgamma/F32/CR/Estrin/GenDual.lean`: the programs `cr` and `lanes`. `Mathri/Registry.lean`: `progV`, an entry in
+  `crModes32Spmd`. `Mathri.lean`: the modules. `docs/lgamma.md`.
+
+| program:lanes | metric | domain | mode | M4 before | M4 after | 9700X before | 9700X after | best libm M4 / 9700X |
+| --- | --- | --- | --- | ---: | ---: | ---: | ---: | --- |
+| `lgammaf_cr:1` | lat | log | RN | 116.1 | 87.7 | 130.9 | 89.9 | 74.87 core-math / 92.75 metallic |
+| `lgammaf_cr:1` | lat | log | RD RU RZ | 96.8 | 88.6 | 108.8 | 92.0 | 74.89 core-math / 105.15 core-math |
+| `lgammaf_cr:1` | thr | log | RN | 61.8 | 28.0 | 80.95 | 36.71 | 34.75 metallic / 41.19 metallic |
+| `lgammaf_cr:4` | thr | log | RN | 100.8 | 36.4 | 106.42 | 47.26 | 34.75 metallic / 41.19 metallic |
+| `lgammaf_cr:8` | thr | log | RN | 81.2 | 36.4 | 72.53 | 42.73 | 34.75 metallic / 41.19 metallic |
+| `lgammaf_cr:16` | thr | log | RN | 84.7 | 36.0 | 63.09 | 44.90 | 34.75 metallic / 41.19 metallic |
+
+Typical inputs to nearest stay within 5%.
+
+Left: `lgammaf_cr:1` latency on log-uniform inputs on the M4 (1.17 times `core-math`) and `lgammaf_cr:4` throughput on them on the
+9700X (1.15 times `metallic`); `lgammaf_in`, `erff_in` and `erfcf_in` in the directed modes, not attempted. `RimStir` takes 12 to
+15 s to compile, over the limit of 10 s.
+
+Not tested: the whole `Mathri.Registry` and `mathri-emit` were not built (the changed entries were checked in a scratch file).
+
 ### exp64: binary64 exp, exp2, exp10
 
 Files:
@@ -1061,12 +1412,20 @@ Gaps left (estimates against the measured library):
 
 * `exp_p1:1`, `exp10_p1:1`, throughput on the M4, typical, RD/RU/RZ: 6.0 against 5.02 and 5.35. 2 ulp in round-up need the table's tail and the
   bias, 46 instructions where the kernel of round-to-nearest has 39.
+  The lighter kernel of `p4` does not do: in RU it rounds past a power of two just above the value, 2.26 ulp for `exp(-42.281978014156664)` and
+  2.06 for `exp10(-0.3010299956639812)`.
 * `exp_cr:1`, `exp2_cr:1`, throughput on the 9700X, typical: 11.9 and 11.7 against 11.3 and 11.0 where the first stage decides. The second stage
   (2 to 3% of the inputs) and the inputs it leaves (0.57%) add about 2 cycles, estimated by hand, so the whole is likely still above 1.1 times.
 
 The estimates do not count the second stage of the scalar `_cr`. Measured with it on a cloud Xeon (2.6 GHz, AVX2 build, RD, typical inputs, TSC cycles;
 twice, alternating, same to 1%), without and with the first stage: `exp_cr` throughput 17.4, 14.9, latency 50.5, 40.9; `exp2_cr` 18.7, 14.2 and 52.6, 38.0; `exp10_cr` 17.4, 15.4
 and 48.8, 41.7.
+
+Tested, on the C of these programs as the printer's own functions give it (run on the three families alone): `_cr` against MPFR, scalar and 2, 4, 8 lanes,
+AVX2 and AVX-512, in the four modes, values bit by bit and overflow, underflow and invalid of the scalar code; `p1`, `p4`, `p30`, `p49` against MPFR in the directed modes;
+AArch64 under qemu, with `MATHRI_M4` and without, bit for bit as x86-64 (`_cr`, `p1`, `p4`, `p30`, `p49`; scalar, 2 and 4 lanes). `MathriEmit.lean --check` passes.
+Not tested: a whole run of `mathri-emit`, `tools/check_c64.py`, the hard cases of CORE-MATH, an M4 or a 9700X (their figures are estimates), the FMA-free build,
+and `exp_in`, `exp2_in`, `exp10_in` on 8 lanes, whose entry only changed.
 
 ### expf, exp2f, exp10f, expm1f, exp2m1f, exp10m1f, exprelf
 
@@ -1428,82 +1787,162 @@ Cycles, latency (`lat`) or per element (`thr`). "Before" is the estimate of `too
   `TryBaseSpec.lean` follows. No FMA-free program changed.
 * `Mathri.lean`, `docs/expm1.md`, `docs/exp2m1.md`, `docs/exp10m1.md`.
 
-No axiom, no change of a statement or of the ABI.
+#### Later steps
+
+* `Mathri/Expm1/F64/AnyMode/WideFn.lean`, `Mathri/F64/QuickLin.lean`: a variable for each choice, so that the lanes get selects and no branch.
+* `Mathri/Exp10m1/F64/PnEnds.lean` (new), `Quick.lean`, `P0/Gen.lean`, `P8/Gen.lean`: `exp10m1_p0`, `p8`, `p9`, tiny and huge arguments on one path.
+* `Mathri/F64/QuickEnds.lean` (new), `Mathri/Exp{2,10}m1/F64/CR/{Trivial,QuickInst}.lean`, `docs/optimizing.md`: the trivial results of `exp2m1_cr` and
+  `exp10m1_cr` behind one predictable branch, without a select on `x`.
+* `Mathri/Special/Powm1/F64/Any{Fn,Paths,Tiny,Spec}.lean`, `P0/Any.lean` (new), `Mathri/Expm1/F64/AnyMode/BaseArm.lean` (`ddArm` factored out),
+  `Mathri/Registry/Special/Powm1.lean`: `powm1_p0` in the caller's mode, tried first outside round-to-nearest.
+* `Mathri/Special/Powm1/F64/Ends{Fn,Tiny,Spec}.lean` (new), `P0/Gen.lean`, `Spec.lean`, `Run.lean`, `Tiny.lean` (parts made public): `powm1_p0` in
+  round-to-nearest, tiny and huge exponents on one path, for both signs of `x`.
+* `docs/powm1.md`, `docs/exp2m1.md`, `docs/exp10m1.md`.
+
+No new axiom, no change of a promise or of the ABI. The FMA-free programs are unchanged.
 
 #### Estimates
 
-Cycles by `tools/m4est.py` and `tools/zen5est.py`, before and after, both estimates; the libraries' are the measured ones of
-`docs/timings`, shown where the speed page had a gap. The estimates after are of the program of the directed modes alone, without the
-test of the mode and the call in front of it (about 2 cycles; in the estimates before they are included). `exp10m1_p8` runs the program of `exp10m1_p9`, `p17` and `p10` those of `p9`.
+Cycles by `tools/m4est.py` and `tools/zen5est.py`, before and after; the libraries' are measured (`docs/timings`), shown where the speed page had a gap.
+For `expm1`, `exp2m1` and `exp10m1` in RD the estimates after are of the program of the directed modes alone, without the test of the mode and the
+call in front of it; those of `powm1` include them. RU and RZ were estimated only for `powm1_p0` (1 and 8 lanes), where they equal RD.
 
 | program:lanes | metric | domain | mode | M4 before | M4 after | 9700X before | 9700X after | best libm M4 / 9700X |
 |---|---|---|---|---|---|---|---|---|
-| exp2m1_p0:1 | lat | log | RD (RU, RZ alike) | 106.7 | 29.5 | 62.0 | 35.5 | 37.6 core-math / 50.4 core-math |
-| exp2m1_p0:1 | thr | log | RD (RU, RZ alike) | 92.1 | 7.3 | 42.5 | 12.0 | 21.1 core-math / 32.0 core-math |
-| exp2m1_p0:2 | thr | log | RD (RU, RZ alike) | 91.8 | 12.7 | 61.2 | 18.0 | 21.1 core-math / 32.0 core-math |
-| exp2m1_p0:4 | thr | log | RD (RU, RZ alike) | 65.1 | 7.7 | 62.8 | 10.6 | 21.1 core-math / 32.0 core-math |
-| exp2m1_p0:8 | thr | log | RD (RU, RZ alike) | 43.0 | 8.0 | 21.7 | 6.4 | 21.1 core-math / — |
-| exp2m1_p9:1 | lat | log | RD (RU, RZ alike) | 107.2 | 20.8 | 62.7 | 25.9 | 37.1 pxfm / 46.6 pxfm |
-| exp2m1_p9:1 | thr | log | RD (RU, RZ alike) | 92.4 | 5.8 | 43.1 | 9.8 | 21.1 core-math / 31.7 pxfm |
-| exp2m1_p9:2 | thr | log | RD (RU, RZ alike) | 93.7 | 10.4 | 63.3 | 13.9 | 21.1 core-math / 31.7 pxfm |
-| exp2m1_p9:4 | thr | log | RD (RU, RZ alike) | 65.5 | 5.2 | 63.0 | 6.9 | 21.1 core-math / 31.7 pxfm |
-| exp2m1_p9:8 | thr | log | RD (RU, RZ alike) | 43.3 | 5.5 | 22.3 | 4.4 | 21.1 core-math / — |
-| exp2m1_cr:1 | lat | log | RD (RU, RZ alike) | 182.5 | 40.2 | 80.3 | 43.3 | 37.6 core-math / 50.4 core-math |
-| exp2m1_cr:1 | thr | log | RD (RU, RZ alike) | 178.2 | 8.9 | 71.5 | 28.2 | 21.1 core-math / 32.0 core-math |
-| exp2m1_cr:2 | thr | log | RD (RU, RZ alike) | 158.6 | 11.8 | 106.7 | 15.8 | 21.1 core-math / 32.0 core-math |
-| exp2m1_cr:4 | thr | log | RD (RU, RZ alike) | 90.6 | 7.9 | 62.4 | 8.6 | 21.1 core-math / 32.0 core-math |
-| exp2m1_cr:8 | thr | log | RD (RU, RZ alike) | 56.7 | 8.2 | 35.3 | 5.2 | 21.1 core-math / 32.0 core-math |
-| exp10m1_p0:1 | lat | log | RD (RU, RZ alike) | 106.7 | 33.2 | 61.4 | 42.1 | 37.7 core-math / 49.1 core-math |
-| exp10m1_p0:1 | thr | log | RD (RU, RZ alike) | 92.1 | 8.2 | 42.1 | 12.9 | 20.5 core-math / 32.1 core-math |
-| exp10m1_p0:2 | thr | log | RD (RU, RZ alike) | 98.4 | 12.8 | 56.9 | 18.3 | 20.5 core-math / 32.1 core-math |
-| exp10m1_p0:4 | thr | log | RD (RU, RZ alike) | 70.2 | 7.9 | 55.5 | 10.4 | 20.5 core-math / — |
-| exp10m1_p0:8 | thr | log | RD (RU, RZ alike) | 44.2 | 8.2 | 14.3 | 5.8 | 20.5 core-math / — |
-| exp10m1_p9:1 | lat | log | RD (RU, RZ alike) | 107.2 | 20.8 | 62.3 | 25.8 | 37.5 pxfm / 45.3 pxfm |
-| exp10m1_p9:1 | thr | log | RD (RU, RZ alike) | 92.6 | 6.7 | 42.6 | 11.5 | 20.5 core-math / 32.1 core-math |
-| exp10m1_p9:2 | thr | log | RD (RU, RZ alike) | 100.7 | 10.4 | 60.3 | 13.9 | 20.5 core-math / 32.1 core-math |
-| exp10m1_p9:4 | thr | log | RD (RU, RZ alike) | 75.3 | 5.2 | 57.4 | 6.9 | 20.5 core-math / — |
-| exp10m1_p9:8 | thr | log | RD (RU, RZ alike) | 46.5 | 5.3 | 16.5 | 3.9 | 20.5 core-math / — |
-| exp10m1_cr:1 | lat | log | RD (RU, RZ alike) | 183.3 | 40.2 | 78.9 | 43.3 | 37.7 core-math / 49.1 core-math |
-| exp10m1_cr:1 | thr | log | RD (RU, RZ alike) | 178.9 | 8.9 | 72.5 | 28.2 | 20.5 core-math / 32.1 core-math |
-| exp10m1_cr:2 | thr | log | RD (RU, RZ alike) | 161.8 | 11.8 | 106.8 | 15.8 | 20.5 core-math / 32.1 core-math |
-| exp10m1_cr:4 | thr | log | RD (RU, RZ alike) | 94.3 | 7.9 | 57.3 | 8.6 | 20.5 core-math / 32.1 core-math |
-| exp10m1_cr:8 | thr | log | RD (RU, RZ alike) | 59.3 | 8.1 | 28.8 | 4.7 | 20.5 core-math / 32.1 core-math |
-| expm1_p0:1 | lat | log | RD (RU, RZ alike) | 88.3 | 16.9 | 47.3 | 22.9 | 30.2 core-math / 38.4 core-math |
-| expm1_p0:1 | thr | log | RD (RU, RZ alike) | 84.5 | 6.7 | 35.1 | 9.7 | 23.4 core-math / 35.9 core-math |
-| expm1_p0:2 | thr | log | RD (RU, RZ alike) | 84.1 | 10.4 | 44.4 | 13.8 | 23.4 core-math / 35.9 core-math |
-| expm1_p0:4 | thr | log | RD (RU, RZ alike) | 62.2 | 4.8 | 49.2 | 6.8 | 23.4 core-math / — |
-| expm1_p0:8 | thr | log | RD (RU, RZ alike) | 38.1 | 4.7 | 13.0 | 3.9 | 23.4 core-math / — |
-| expm1_cr:1 | lat | log | RD (RU, RZ alike) | 160.1 | 17.9 | 75.4 | 38.1 | 30.2 core-math / 38.4 core-math |
-| expm1_cr:1 | thr | log | RD (RU, RZ alike) | 155.8 | 6.0 | 72.7 | 27.7 | 23.4 core-math / 35.9 core-math |
-| expm1_cr:2 | thr | log | RD (RU, RZ alike) | 113.9 | 10.6 | 69.2 | 24.4 | 23.4 core-math / 35.9 core-math |
-| expm1_cr:4 | thr | log | RD (RU, RZ alike) | 71.0 | 5.3 | 38.0 | 12.4 | 23.4 core-math / 35.9 core-math |
-| expm1_cr:8 | thr | log | RD (RU, RZ alike) | 45.2 | 5.5 | 23.5 | 7.7 | 23.4 core-math / — |
-| exp2m1_p0:1 | lat | typical | RD (RU, RZ alike) | 50.5 | 50.6 | 61.5 | 61.6 | — / — |
-| exp2m1_p0:1 | thr | typical | RD (RU, RZ alike) | 11.4 | 10.2 | 18.1 | 18.2 | — / — |
-| exp2m1_p9:1 | lat | typical | RD (RU, RZ alike) | 50.5 | 50.6 | 61.5 | 61.6 | — / — |
-| exp2m1_p9:1 | thr | typical | RD (RU, RZ alike) | 11.4 | 10.2 | 18.1 | 18.2 | — / — |
-| exp2m1_cr:1 | lat | typical | RD (RU, RZ alike) | 52.5 | 44.9 | 57.1 | 52.4 | — / — |
-| exp2m1_cr:1 | thr | typical | RD (RU, RZ alike) | 19.3 | 12.1 | 24.6 | 20.2 | — / — |
-| exp10m1_p0:1 | lat | typical | RD (RU, RZ alike) | 50.4 | 50.4 | 58.0 | 58.1 | — / — |
-| exp10m1_p0:1 | thr | typical | RD (RU, RZ alike) | 10.3 | 8.3 | 16.1 | 16.2 | — / — |
-| exp10m1_p9:1 | lat | typical | RD (RU, RZ alike) | 50.4 | 50.4 | 58.0 | 58.1 | — / — |
-| exp10m1_p9:1 | thr | typical | RD (RU, RZ alike) | 10.3 | 8.3 | 16.1 | 16.2 | — / — |
-| exp10m1_cr:1 | lat | typical | RD (RU, RZ alike) | 48.8 | 44.5 | 49.0 | 49.1 | — / — |
-| exp10m1_cr:1 | thr | typical | RD (RU, RZ alike) | 14.1 | 10.0 | 17.9 | 16.7 | — / — |
-| expm1_p0:1 | lat | typical | RD (RU, RZ alike) | 53.7 | 53.8 | 62.4 | 62.5 | — / — |
-| expm1_p0:1 | thr | typical | RD (RU, RZ alike) | 11.1 | 9.5 | 17.7 | 17.7 | — / — |
-| expm1_cr:1 | lat | typical | RD (RU, RZ alike) | 55.3 | 48.3 | 55.0 | 53.6 | — / — |
-| expm1_cr:1 | thr | typical | RD (RU, RZ alike) | 19.2 | 12.3 | 21.6 | 19.2 | 13.8 llvm-libc / — |
-| expm1_cr:2 | thr | typical | RD (RU, RZ alike) | 19.0 | 9.6 | 19.6 | 14.3 | 13.8 llvm-libc / — |
-| expm1_cr:4 | thr | typical | RD (RU, RZ alike) | 19.7 | 9.7 | 13.9 | 9.8 | 13.8 llvm-libc / — |
-| expm1_cr:8 | thr | typical | RD (RU, RZ alike) | 19.9 | 10.9 | 13.2 | 6.1 | 13.8 llvm-libc / — |
+| exp2m1_p0:1 | lat | log | RD | 106.7 | 29.5 | 62.0 | 35.5 | 37.6 core-math / 50.4 core-math |
+| exp2m1_p0:1 | thr | log | RD | 92.1 | 7.3 | 42.5 | 12.0 | 21.1 core-math / 32.0 core-math |
+| exp2m1_p0:2 | thr | log | RD | 91.8 | 6.8 | 61.2 | 11.2 | 21.1 core-math / 32.0 core-math |
+| exp2m1_p0:4 | thr | log | RD | 65.1 | 7.0 | 62.8 | 9.6 | 21.1 core-math / 32.0 core-math |
+| exp2m1_p0:8 | thr | log | RD | 43.0 | 7.7 | 21.7 | 6.1 | 21.1 core-math / — |
+| exp2m1_p9:1 | lat | log | RD | 107.2 | 20.8 | 62.7 | 25.9 | 37.1 pxfm / 46.6 pxfm |
+| exp2m1_p9:1 | thr | log | RD | 92.4 | 5.8 | 43.1 | 9.8 | 21.1 core-math / 31.7 pxfm |
+| exp2m1_p9:2 | thr | log | RD | 93.7 | 4.4 | 63.3 | 6.7 | 21.1 core-math / 31.7 pxfm |
+| exp2m1_p9:4 | thr | log | RD | 65.5 | 4.3 | 63.0 | 5.9 | 21.1 core-math / 31.7 pxfm |
+| exp2m1_p9:8 | thr | log | RD | 43.3 | 4.8 | 22.3 | 4.3 | 21.1 core-math / — |
+| exp2m1_cr:1 | lat | log | RD | 182.5 | 40.2 | 80.3 | 43.3 | 37.6 core-math / 50.4 core-math |
+| exp2m1_cr:1 | thr | log | RD | 178.2 | 8.9 | 71.5 | 28.2 | 21.1 core-math / 32.0 core-math |
+| exp2m1_cr:2 | thr | log | RD | 158.6 | 6.9 | 106.7 | 9.1 | 21.1 core-math / 32.0 core-math |
+| exp2m1_cr:4 | thr | log | RD | 90.6 | 7.0 | 62.4 | — | 21.1 core-math / 32.0 core-math |
+| exp2m1_cr:8 | thr | log | RD | 56.7 | 7.9 | 35.3 | 4.8 | 21.1 core-math / 32.0 core-math |
+| exp10m1_p0:1 | lat | log | RD | 106.7 | 33.2 | 61.4 | 42.1 | 37.7 core-math / 49.1 core-math |
+| exp10m1_p0:1 | thr | log | RD | 92.1 | 8.2 | 42.1 | 12.9 | 20.5 core-math / 32.1 core-math |
+| exp10m1_p0:2 | thr | log | RD | 98.4 | 7.0 | 56.9 | 11.7 | 20.5 core-math / 32.1 core-math |
+| exp10m1_p0:4 | thr | log | RD | 70.2 | 7.2 | 55.5 | 9.6 | 20.5 core-math / — |
+| exp10m1_p0:8 | thr | log | RD | 44.2 | 7.8 | 14.3 | 6.0 | 20.5 core-math / — |
+| exp10m1_p9:1 | lat | log | RD | 107.2 | 20.8 | 62.3 | 25.8 | 37.5 pxfm / 45.3 pxfm |
+| exp10m1_p9:1 | thr | log | RD | 92.6 | 6.7 | 42.6 | 11.5 | 20.5 core-math / 32.1 core-math |
+| exp10m1_p9:2 | thr | log | RD | 100.7 | 4.5 | 60.3 | 6.7 | 20.5 core-math / 32.1 core-math |
+| exp10m1_p9:4 | thr | log | RD | 75.3 | 4.3 | 57.4 | 5.9 | 20.5 core-math / — |
+| exp10m1_p9:8 | thr | log | RD | 46.5 | 4.7 | 16.5 | 3.8 | 20.5 core-math / — |
+| exp10m1_cr:1 | lat | log | RD | 183.3 | 40.2 | 78.9 | 43.3 | 37.7 core-math / 49.1 core-math |
+| exp10m1_cr:1 | thr | log | RD | 178.9 | 8.9 | 72.5 | 28.2 | 20.5 core-math / 32.1 core-math |
+| exp10m1_cr:2 | thr | log | RD | 161.8 | 6.9 | 106.8 | 9.1 | 20.5 core-math / 32.1 core-math |
+| exp10m1_cr:4 | thr | log | RD | 94.3 | 7.0 | 57.3 | 7.6 | 20.5 core-math / 32.1 core-math |
+| exp10m1_cr:8 | thr | log | RD | 59.3 | 7.9 | 28.8 | 4.3 | 20.5 core-math / 32.1 core-math |
+| expm1_p0:1 | lat | log | RD | 88.3 | 16.9 | 47.3 | 22.9 | 30.2 core-math / 38.4 core-math |
+| expm1_p0:1 | thr | log | RD | 84.5 | 6.7 | 35.1 | 9.7 | 23.4 core-math / 35.9 core-math |
+| expm1_p0:2 | thr | log | RD | 84.1 | 4.2 | 44.4 | 6.6 | 23.4 core-math / 35.9 core-math |
+| expm1_p0:4 | thr | log | RD | 62.2 | 4.2 | 49.2 | 5.8 | 23.4 core-math / — |
+| expm1_p0:8 | thr | log | RD | 38.1 | 4.4 | 13.0 | 3.7 | 23.4 core-math / — |
+| expm1_cr:1 | lat | log | RD | 160.1 | 17.9 | 75.4 | 38.1 | 30.2 core-math / 38.4 core-math |
+| expm1_cr:1 | thr | log | RD | 155.8 | 6.0 | 72.7 | 27.7 | 23.4 core-math / 35.9 core-math |
+| expm1_cr:2 | thr | log | RD | 113.9 | 4.6 | 69.2 | 18.0 | 23.4 core-math / 35.9 core-math |
+| expm1_cr:4 | thr | log | RD | 71.0 | 4.6 | 38.0 | 11.4 | 23.4 core-math / 35.9 core-math |
+| expm1_cr:8 | thr | log | RD | 45.2 | 5.1 | 23.5 | 6.7 | 23.4 core-math / — |
+| exp2m1_p0:1 | lat | typical | RD | 50.5 | 50.6 | 61.5 | 61.6 | — / — |
+| exp2m1_p0:1 | thr | typical | RD | 11.4 | 10.2 | 18.1 | 18.2 | — / — |
+| exp2m1_p9:1 | lat | typical | RD | 50.5 | 50.6 | 61.5 | 61.6 | — / — |
+| exp2m1_p9:1 | thr | typical | RD | 11.4 | 10.2 | 18.1 | 18.2 | — / — |
+| exp2m1_cr:1 | lat | typical | RD | 52.5 | 44.9 | 57.1 | 52.4 | — / — |
+| exp2m1_cr:1 | thr | typical | RD | 19.3 | 12.1 | 24.6 | 20.2 | — / — |
+| exp10m1_p0:1 | lat | typical | RD | 50.4 | 50.4 | 58.0 | 58.1 | — / — |
+| exp10m1_p0:1 | thr | typical | RD | 10.3 | 8.3 | 16.1 | 16.2 | — / — |
+| exp10m1_p9:1 | lat | typical | RD | 50.4 | 50.4 | 58.0 | 58.1 | — / — |
+| exp10m1_p9:1 | thr | typical | RD | 10.3 | 8.3 | 16.1 | 16.2 | — / — |
+| exp10m1_cr:1 | lat | typical | RD | 48.8 | 44.5 | 49.0 | 49.1 | — / — |
+| exp10m1_cr:1 | thr | typical | RD | 14.1 | 10.0 | 17.9 | 16.7 | — / — |
+| expm1_p0:1 | lat | typical | RD | 53.7 | 53.8 | 62.4 | 62.5 | — / — |
+| expm1_p0:1 | thr | typical | RD | 11.1 | 9.5 | 17.7 | 17.7 | — / — |
+| expm1_cr:1 | lat | typical | RD | 55.3 | 48.3 | 55.0 | 53.6 | — / — |
+| expm1_cr:1 | thr | typical | RD | 19.2 | 12.3 | 21.6 | 19.2 | 13.8 llvm-libc / — |
+| expm1_cr:2 | thr | typical | RD | 19.0 | 9.6 | 19.6 | 14.3 | 13.8 llvm-libc / — |
+| expm1_cr:4 | thr | typical | RD | 19.7 | 9.7 | 13.9 | 9.7 | 13.8 llvm-libc / — |
+| expm1_cr:8 | thr | typical | RD | 19.9 | 11.4 | 13.2 | 6.1 | 13.8 llvm-libc / — |
+| exp10m1_p0:1 | lat | log | RN | 46.1 | 22.6 | 52.3 | 29.7 | 37.5 pxfm / 45.0 pxfm |
+| exp10m1_p0:1 | thr | log | RN | 22.4 | 7.8 | 29.5 | 10.7 | — / — |
+| exp10m1_p0:2 | thr | log | RN | 20.6 | 5.8 | — | 7.9 | — / — |
+| exp10m1_p0:4 | thr | log | RN | 12.0 | 5.0 | — | 5.5 | — / — |
+| exp10m1_p0:8 | thr | log | RN | 10.0 | 5.7 | — | 3.8 | — / — |
+| exp10m1_p8:1 | lat | log | RN | 47.9 | 22.7 | — | 29.7 | 37.5 pxfm / 45.0 pxfm |
+| exp10m1_p8:1 | thr | log | RN | 25.2 | 7.9 | — | 11.7 | 20.6 core-math / 31.3 core-math |
+| exp10m1_p8:2 | thr | log | RN | 18.9 | 6.9 | 22.2 | 8.4 | — / — |
+| exp10m1_p8:4 | thr | log | RN | 12.6 | 6.4 | — | 5.8 | — / — |
+| exp10m1_p8:8 | thr | log | RN | 11.9 | 6.7 | 3.6 | 3.6 | — / — |
+| exp10m1_p9:1 | lat | log | RN | 46.5 | 21.8 | 55.3 | 29.1 | 37.5 pxfm / 45.0 pxfm |
+| exp10m1_p9:1 | thr | log | RN | 23.5 | 8.6 | 32.4 | 11.5 | — / — |
+| exp10m1_p9:2 | thr | log | RN | 23.3 | 6.5 | 26.8 | 8.3 | — / — |
+| exp10m1_p9:4 | thr | log | RN | 15.2 | 6.0 | 12.9 | 6.3 | — / — |
+| exp10m1_p9:8 | thr | log | RN | 12.3 | 6.2 | 6.1 | 4.8 | — / — |
+| exp10m1_p0:1 | lat | typical | RN | 41.6 | 41.6 | 46.0 | 46.0 | — / — |
+| exp10m1_p0:1 | thr | typical | RN | 6.6 | 6.6 | 11.4 | 10.9 | — / — |
+| exp10m1_p8:1 | lat | typical | RN | 40.6 | 40.6 | 43.0 | 43.0 | — / — |
+| exp10m1_p8:1 | thr | typical | RN | 6.5 | 6.6 | 9.9 | 8.0 | — / — |
+| exp10m1_p9:1 | lat | typical | RN | 30.0 | 30.0 | 32.0 | 32.0 | — / — |
+| exp10m1_p9:1 | thr | typical | RN | 5.0 | 5.0 | 7.0 | 7.0 | — / — |
+| exp10m1_cr:1 | lat | log | RN | 39.0 | 26.1 | 51.3 | 43.1 | 37.5 pxfm / 45.0 pxfm |
+| exp10m1_cr:1 | thr | log | RN | 16.4 | 14.5 | 32.2 | 26.6 | — / — |
+| exp10m1_cr:2 | thr | log | RN | 30.1 | 16.4 | 37.9 | 30.9 | 20.6 core-math / — |
+| exp10m1_cr:4 | thr | log | RN | 20.7 | 16.1 | 30.4 | 29.2 | 20.6 core-math / — |
+| exp10m1_cr:8 | thr | log | RN | 19.6 | 16.0 | 22.6 | 21.8 | 20.6 core-math / — |
+| exp2m1_cr:1 | lat | log | RN | 32.0 | 19.4 | 36.4 | 29.9 | — / — |
+| exp2m1_cr:1 | thr | log | RN | 12.1 | 9.2 | 20.1 | 15.1 | — / — |
+| exp2m1_cr:2 | thr | log | RN | 24.1 | 11.0 | 27.3 | 20.1 | — / — |
+| exp2m1_cr:4 | thr | log | RN | 16.1 | 11.3 | 19.8 | 17.3 | — / — |
+| exp2m1_cr:8 | thr | log | RN | 14.3 | 10.9 | 12.4 | 12.6 | — / — |
+| exp10m1_cr:1 | lat | typical | RN | 46.8 | 46.8 | 49.6 | 49.5 | — / — |
+| exp10m1_cr:1 | thr | typical | RN | 9.6 | 9.6 | 15.6 | 15.3 | — / — |
+| exp2m1_cr:1 | lat | typical | RN | 48.4 | 48.3 | 55.4 | 55.4 | — / — |
+| exp2m1_cr:1 | thr | typical | RN | 13.9 | 13.1 | 22.8 | 22.6 | 11.8 pxfm / — |
+| exp2m1_cr:2 | thr | typical | RN | 13.1 | 12.6 | 20.9 | 21.1 | 11.8 pxfm / — |
+| exp2m1_cr:4 | thr | typical | RN | 12.9 | 13.0 | 17.8 | 19.1 | 11.8 pxfm / — |
+| exp2m1_cr:8 | thr | typical | RN | 14.5 | 13.2 | 12.5 | 13.6 | 11.8 pxfm / — |
+| powm1_p0:1 | thr | log | RN | 74.7 | 24.0 | 107.2 | 47.0 | 53.4 pxfm / 72.8 pxfm |
+| powm1_p0:2 | thr | log | RN | 102.7 | 20.2 | 134.3 | 35.0 | 53.4 pxfm / 72.8 pxfm |
+| powm1_p0:4 | thr | log | RN | 99.5 | 18.8 | 144.0 | 23.0 | 53.4 pxfm / 72.8 pxfm |
+| powm1_p0:8 | thr | log | RN | 93.6 | 19.3 | 131.8 | 15.5 | 53.4 pxfm / 72.8 pxfm |
+| powm1_p0:1 | lat | log | RN | 87.1 | 87.0 | 116.5 | 97.2 | 80.8 pxfm / 95.3 pxfm |
+| powm1_p0:1 | lat | typical | RN | 104.4 | 106.6 | 118.8 | 121.0 | — / — |
+| powm1_p0:1 | thr | typical | RN | 32.7 | 34.0 | 56.1 | 57.2 | — / — |
+| powm1_p0:2 | thr | typical | RN | 29.8 | 30.0 | 50.7 | 52.7 | — / — |
+| powm1_p0:4 | thr | typical | RN | 26.2 | 27.5 | 32.6 | 32.7 | — / — |
+| powm1_p0:8 | thr | typical | RN | 23.1 | 23.7 | 17.7 | 18.0 | — / — |
+| powm1_p0:1 | lat | log | RD | 212.2 | 77.3 | 147.1 | 82.4 | 80.8 pxfm / 95.1 pxfm |
+| powm1_p0:1 | thr | log | RD | 208.3 | 19.2 | 137.4 | 30.9 | 53.3 pxfm / 72.3 pxfm |
+| powm1_p0:2 | thr | log | RD | 167.9 | 19.3 | 153.8 | 28.8 | 53.3 pxfm / 72.3 pxfm |
+| powm1_p0:4 | thr | log | RD | 133.2 | 18.3 | 149.7 | 18.4 | 53.3 pxfm / 72.3 pxfm |
+| powm1_p0:8 | thr | log | RD | 110.2 | 18.5 | 133.9 | 14.6 | 53.3 pxfm / 72.3 pxfm |
+| powm1_p0:1 | lat | typical | RD | 219.3 | 109.3 | 138.8 | 119.8 | 120.1 pxfm / — |
+| powm1_p0:1 | thr | typical | RD | 215.3 | 28.1 | 65.0 | 45.2 | 42.3 pxfm / 68.6 pxfm |
+| powm1_p0:2 | thr | typical | RD | 129.5 | 25.8 | 56.0 | 37.6 | 42.3 pxfm / — |
+| powm1_p0:4 | thr | typical | RD | 70.2 | 25.0 | 34.7 | 25.5 | 42.3 pxfm / — |
+| powm1_p0:8 | thr | typical | RD | 42.5 | 23.0 | 18.9 | 15.6 | — / — |
+
+#### Gaps left
+
+* `exp2m1_cr`, throughput on typical inputs in RN on the M4, every lane count (1.16 to 1.22 measured): the estimate goes from 13.4 to 13.1 only. 2.7% of these
+  inputs fail the rounding test of the fast path, whose bound is `1.125·2^-61`; the largest error seen on 4 million inputs is `0.81·2^-61`, so a tighter bound
+  could gain little.
+* `exp2m1_in`, `exp10m1_in`, `expm1_in` on the 9700X: no change here; the estimates of the present programs show no gap, the measurements are older.
 
 #### Tests
 
-The printed programs (x86-64, gcc) against MPFR in RD, RU and RZ: `p0` and `p9` of the three functions within their bounds, every result of
-`cr` correctly rounded or undecided, on 0.3 to 0.7 million inputs each (random words, the typical range, the middle, 64 words on each
-side of every threshold), and the 2, 4 and 8 lanes equal to the scalar program bit for bit. Not tested: the printed library (its entries, flags, AArch64,
-the FMA-free build, whose programs are unchanged).
+* `tools/check_ext.py --c build/mini powm1` (x86-64, FMA and FMA-free builds, the four modes): 11.4 million results each, 0 bad.
+* The printed programs (x86-64, gcc) against MPFR, 1 lane, and the 2, 4 and 8 lanes against it bit for bit: `p0`, `p9` and `cr` of `expm1`, `exp2m1`, `exp10m1` in RD,
+  RU, RZ; `exp10m1_p0`, `p8`, `p9`, `exp2m1_cr`, `exp10m1_cr` and `powm1_p0` in RN: 0 bad.
+* Values and exception flags of `exp2m1_cr` and `exp10m1_cr` in RN against the programs before, 30 million inputs each: the same. `powm1_p0` (no promise on flags) no
+  longer raises underflow for a result of -1, and rarely does for results near 2^-1014, where it did not.
+* `Mathri.Registry` and `Mathri.Registry.Special.Powm1` build.
+* Not tested: the printed library of `expm1`, `exp2m1`, `exp10m1` (entries, flags in the directed modes), AArch64, and real timings on either machine.
 
 ### gamma: tgamma, lgamma, rgamma, digamma(f), trigamma(f), betaf, lbetaf, gamma_p, zetaf
 
@@ -1521,6 +1960,9 @@ All "before" and "after" numbers are estimates of `tools/m4est.py` and `tools/ze
 * `Mathri/Special/Digamma/F32/P0/Gen.lean`, `Mathri/Registry/Special/Digamma.lean`, `docs/digamma.md`: `mathri_digammaf_p0` runs it in round-to-nearest, and tries it first in the directed modes.
 * `Mathri/Special/Digamma/Spec.lean`: a deprecated name.
 * `Mathri/Tgamma/F64/AnyMode/NoFma/{Fn,Inst}.lean`, `Mathri/Registry/AnyNoFma.lean`, `Mathri/Registry.lean`, `docs/tgamma.md`: the program of `tgamma_p0` and `tgamma_p3` for the directed modes also returns NaN for `x <= -2^52`, as a `TryModeN`.
+* `Mathri/Special/Digamma/F64/AnyMode/*.lean` (new), `Mathri/Registry/Special/Digamma.lean`, `docs/digamma.md`: a program of the binary64 `digamma` for the directed modes, by the recurrence `psi(x + 3) - 1/x - 1/(x + 1) - 1/(x + 2)` and the same table.
+* `Mathri/Special/Trigamma/F64/AnyMode/*.lean` (new), `Mathri/Special/Trigamma/F64/Row.lean`: a proved program of the binary64 `trigamma` for the directed modes, **not registered**: the library's `trigamma_p0` is unchanged.
+* `Mathri/Registry/AnyNoFma.lean`: `lgamma_p0`, `lgamma_cr` and `lgamma_in` with FMA run their program of the directed modes on 1, 2, 4 and 8 lanes on the M4, and on 4 and 8 elsewhere. Not tested against MPFR on these lanes.
 
 #### Cells
 
@@ -1553,6 +1995,27 @@ All "before" and "after" numbers are estimates of `tools/m4est.py` and `tools/ze
 | digammaf_p0:16 | thr | log | RD | — | 20.8 | — | 12.9 | 28.34 / 54.36 |
 | tgamma_p0:1, tgamma_p3:1 | lat | log | RD | 76.3 | 42.1 | 57.9 | 52.0 | 39.03 / 54.57 |
 | tgamma_p0:1, tgamma_p3:1 | thr | log | RD | 67.4 | 31.7 | 47.7 | 39.1 | 28.77 / 41.41 |
+| tgamma_p0:2, tgamma_p3:2 | thr | typical | RD | as before | as before | 29.0 | 38.8 | — / — |
+| tgamma_p0:2, tgamma_p3:2 | thr | log | RD | 106.9 | 30.8 | 48.3 | 27.9 | 28.77 / 41.41 |
+| tgamma_p0:4, tgamma_p3:4 | thr | typical | RD | 55.1 | 25.7 | as before | as before | 45.91 / — |
+| tgamma_p0:4, tgamma_p3:4 | thr | log | RD | 55.3 | 16.5 | as before | as before | 28.77 / — |
+| tgamma_p0:8, tgamma_p3:8 | thr | typical | RD | 33.2 | 25.8 | as before | as before | — / — |
+| tgamma_p0:8, tgamma_p3:8 | thr | log | RD | 33.5 | 14.1 | as before | as before | 28.77 / — |
+| digamma_p0a:1 | lat | typical | RD | 188.1 | 101.9 | 109.6 | 114.2 | 118.61 / — |
+| digamma_p0a:1 | lat | log | RD | 164.2 | 85.0 | 92.6 | 102.7 | 96.86 / — |
+| digamma_p0a:1 | thr | typical | RD | 184.1 | 44.1 | 55.2 | 61.7 | 46.13 / — |
+| digamma_p0a:1 | thr | log | RD | 160.1 | 40.3 | 70.2 | 58.7 | 42.31 / — |
+| digamma_p0a:2 | thr | typical | RD | 126.5 | 41.0 | 62.8 | 48.4 | 46.13 / — |
+| digamma_p0a:2 | thr | log | RD | 111.4 | 46.9 | 70.9 | 58.9 | 42.31 / — |
+| digamma_p0a:4 | thr | typical | RD | 77.6 | 39.6 | 42.3 | 38.9 | 46.13 / — |
+| digamma_p0a:4 | thr | log | RD | 70.1 | 43.3 | 60.2 | 45.7 | 42.31 / — |
+| digamma_p0a:8 | thr | typical | RD | 51.4 | 39.8 | 34.2 | 32.2 | 46.13 / — |
+| digamma_p0a:8 | thr | log | RD | 54.1 | 38.2 | 50.3 | 34.1 | 42.31 / — |
+| lgamma_p0:8 | thr | typical | RD | 46.9 | 32.3 | 28.9 | 29.1 | — / — |
+| lgamma_p0:8 | thr | log | RD | 56.7 | 22.5 | 37.2 | 17.8 | 38.94 / — |
+| lgamma_in:2 | thr | log | RD | 195.4 | 32.4 | as before | as before | 77.87 / — |
+| lgamma_in:4 | thr | log | RD | 137.0 | 26.4 | 116.3 | 29.1 | 77.87 / — |
+| lgamma_in:8 | thr | log | RD | 110.5 | 28.4 | 99.1 | 20.1 | 77.87 / — |
 
 RU and RZ run the same program as RD.
 
@@ -1560,7 +2023,13 @@ RU and RZ run the same program as RD.
 
 * `trigammaf_p0:1`, M4, latency, log-uniform, directed modes: 1.15 by the estimate; the rounding on the words costs about 10 cycles.
 * `digammaf_p0:1`, M4, latency, log-uniform, directed modes: 1.15 by the estimate, for the same reason.
-* `tgamma_p0`, `tgamma_p3`, M4, log-uniform, directed modes: 1.08 (latency) and 1.10 (throughput) by the estimate. The 2-lane version has the same change, not estimated; at 4 and 8 lanes nothing changed.
+* `tgamma_p0`, `tgamma_p3`, M4, log-uniform, directed modes: 1.08 (latency) and 1.10 (throughput) in scalar code by the estimate. The estimates of the 2, 4 and 8 lanes are of the new program alone, without the 5% of the log-uniform arguments that it leaves to the program of round-to-nearest. The old cells of 2 lanes on the 9700X measure 49 cycles where the estimate is 29 and 48.
+* `digamma_p0a:2`, M4, log-uniform, directed modes: 1.11 by the estimate. 4% of these arguments (`2^4` to `2^70`, `-2^52` to `-2`, below `2^-990`) still change the mode.
+* `digamma_p0a:1`, 9700X, directed modes: the estimate of the latency is 4-11% above the old one, of the throughput between -16% and +12%. The docs measure 92 and 89 cycles for the old throughput, where the estimate is 55 and 70: a change of the mode costs more there than the estimate has.
+* `trigamma_p0:1` and `:2`, M4, throughput, typical, directed modes: 1.74 and 1.13 stay. The new program is estimated at 88.0 / 24.0 cycles in scalar code (170.3 / 166.2 now), but `check_ext.py trigamma64` failed with FMA when scalar code and vectors ran different programs: 183 of 5,053,320 results differed in the last place between widths. It must run at every width or at none, and on vectors it slows the log-uniform inputs until it also covers `x < 2^-480` and `x >= 16`.
+* **To check**: for the same reason `tgamma_p0`, `tgamma_p3` and `lgamma_p0` may differ in the last place between widths on processors other than the M4, where only some widths run the new programs. They did so before too, on other widths. To undo it, narrow the `Reach` in `Mathri/Registry/AnyNoFma.lean`.
+* `lgamma`: the estimates after are of the new program alone, without the log-uniform arguments it leaves undecided. `lgamma_cr` on vectors was not estimated. On four lanes of the 9700X the typical estimate rises (`lgamma_p0` 37.6 to 42.3, `lgamma_in` 37.0 to 51.1; the docs measure 40 and 50 for the old ones). `lgamma_p0:1` and `lgamma_cr:1`, `:2` on the 9700X stay: a change of the mode is cheaper there. `lgamma_cr` in round-to-nearest stays.
+* `zetaf`, `betaf`, `lbetaf`, `rgamma_p2`, `gamma_p_p3:8`, `tgamma_cr`, `tgamma_in`: not started, for lack of time. `tgamma_cr` and `tgamma_in` need a program that can also return NaN for the negative integers in the directed modes.
 
 ### hypot, hypotf, cathetus, sqrt1pm1, sqrt1pm1f
 
@@ -1576,7 +2045,13 @@ RU and RZ run the same program as RD.
 * `Mathri/Hypot/F64/AnyMode/Inst.lean`: the entries run `rtFn` and `crFn`.
 * `Mathri/Hypot/F64/Direct.lean` (new): `hypot_p45`, `_p49`: `|x| + |y|`, then `√(x² + y²)`, in front of the old programs,
   in scalar code to nearest and in every lane count in the directed modes.
-* `Mathri/Registry.lean`: the ladder of `hypot` with FMA and its entries of `tryModes`.
+* `Mathri/Hypot/F64/Wide.lean`, `WideFn.lean`, `WideInst.lean` (new): `hypot_cr`, `_p0`, `_p1` with FMA to nearest, whose
+  far pairs, and near pairs of any magnitude, need no slow program: every SPMD version, and the scalar code of all but the M4
+  (`hypot_cr_wide`, `_p0_wide`, `_p1_wide`).
+* `Mathri/Hypot/F64/IN/Wide.lean` (new, **proved but not registered**): the same for `hypot_in`, `scalar` and `spmd`.
+* `Mathri/Hypot/F64/Far.lean`, `IN/Quick.lean`, `AnyMode/NoFma/In.lean`: `far_spec`, `far_off`, `far_encl`, `nEnds_encl`,
+  `enclX_scale` public.
+* `Mathri/Registry.lean`: the ladder of `hypot` with FMA, its `ladderM4` and its entries of `tryModes`.
 * `Mathri/Hypot/F32/AnyMode/Fn.lean`, `Inst.lean`: the directed modes of `hypotf_p1`, `_p20`, `_cr` up to the largest
   binary32 and with two zeros, by a test of the root: before, lanes from `2^127` on took a change of the mode.
 * `Mathri/Special/Cathetus/F64/AnyMode.lean` (new), `Mathri/Registry/Special/Cathetus.lean`: `cathetus_p0` with FMA in the
@@ -1657,6 +2132,18 @@ Estimates of `tools/m4est.py` and `tools/zen5est.py` before and after, in cycles
 | hypotf_p20:4 | thr | log | RD | 3.1 | 1.7 | 4.02 | 1.78 | 3.01 apple / — |
 | hypotf_p20:8 | thr | log | RD | 3.3 | 1.9 | 3.59 | 1.26 | 3.01 apple / — |
 | hypotf_p20:16 | thr | log | RD | 3.2 | 1.8 | 3.84 | 1.40 | 3.01 apple / — |
+| hypot_p0_scalar:1 | thr | log | RN | 9.4 | 9.4 | 12.72 | 8.63 | 6.46 metallic / 8.12 core-math |
+| hypot_p0:2 | thr | log | RN | 22.9 | 6.4 | 35.43 | 7.70 | 6.46 metallic / 8.12 core-math |
+| hypot_p0:4 | thr | log | RN | 15.7 | 6.1 | 25.74 | 6.22 | 6.46 metallic / 8.12 core-math |
+| hypot_p0:8 | thr | log | RN | 13.2 | 7.0 | 18.09 | 4.55 | 6.46 metallic / 8.12 core-math |
+| hypot_p1_scalar:1 | thr | log | RN | 9.8 | 9.8 | 13.08 | 8.58 | 6.46 metallic / 8.12 core-math |
+| hypot_p1:2 | thr | log | RN | 19.1 | 6.5 | 36.07 | 8.24 | 6.46 metallic / 8.12 core-math |
+| hypot_p1:4 | thr | log | RN | 10.5 | 6.1 | 20.59 | 6.78 | 6.46 metallic / 8.12 core-math |
+| hypot_p1:8 | thr | log | RN | 9.8 | 7.0 | 12.87 | 4.39 | 6.46 metallic / 8.12 core-math |
+| hypot_cr_scalar:1 | thr | log | RN | 9.4 | 9.4 | 13.09 | 8.95 | 6.46 metallic / 8.12 core-math |
+| hypot_cr:2 | thr | log | RN | 23.8 | 6.7 | 41.52 | 9.79 | 6.46 metallic / 8.12 core-math |
+| hypot_cr:4 | thr | log | RN | 17.7 | 6.5 | 28.61 | 7.38 | 6.46 metallic / 8.12 core-math |
+| hypot_cr:8 | thr | log | RN | 15.5 | 7.7 | 18.81 | 4.86 | 6.46 metallic / 8.12 core-math |
 
 #### Gaps left
 
@@ -1672,7 +2159,15 @@ Estimates of `tools/m4est.py` and `tools/zen5est.py` before and after, in cycles
   throughput than these programs take.
 * `hypotf_p20`, `_cr`, M4, throughput: Apple's function and ours take a binary64 root each; the estimator gives 5 cycles
   to every program with one, so a shorter test around it could not be told from the present one.
-* `hypot_in`, the SPMD `hypot` to nearest on log-uniform inputs: not done yet.
+* `hypot_cr:8`, log-uniform, to nearest, M4, throughput: 7.7 against 7.1; eight lanes hold a near pair in one vector of five.
+* `hypot_cr:2`, log-uniform, to nearest, 9700X, throughput: 9.8 against 8.9.
+* scalar `hypot_p0`, `_p1`, `_cr`, log-uniform, to nearest, M4, throughput: the program of the other targets would close it (7.0
+  for 9.4) at 1.6 cycles more of latency, which is green now.
+* `hypot_in`, log-uniform, to nearest: `IN/Wide.lean` is proved and waits for its registration: `IN.Wide.scalar` in place of
+  `IN.Gen.certified` in `inFams` and `dirs64Of2`, and `IN.Wide.spmd` in `inSpmd`. Its C was never run. Estimates of a prototype
+  of the same programs, throughput before and after, M4 / 9700X: scalar 25.0 to 6.8 / 46.0 to 9.7, x2 23.5 to 7.3 / 45.8 to
+  10.3, x4 17.2 to 7.3 / 30.3 to 8.0, x8 18.1 to 8.5 / 18.8 to 5.3; scalar latency 36.4 to 22.0 / 51.1 to 18.9.
+* `hypot_in`, directed modes: not touched.
 
 ### log64: binary64 `log`, `log2`, `log10`
 
@@ -1873,6 +2368,15 @@ Measured on the cloud machine (Intel Xeon, AVX-512, gcc `-O3 -march=native`; not
 * `Mathri/Log2p1/F32/PnSpec.lean`, `Mathri/Log10p1/F32/{PnFn,PnSpec}.lean`: the two bases; the scaling to base 10 now holds for subnormal results.
 * `Mathri/{Log1p,Log2p1}/F32/{P6,P16}/Gen.lean`, `Mathri/Log10p1/F32/{P7,P17}/Gen.lean`: headers. `docs/{log1pf,log2p1f,log10p1f}.md`.
 
+##### `log1pf_p16`, `log2p1f_p16` and `log10p1f_p17` in every rounding mode
+
+* `Mathri/Log1p/F32/AnyMode/{Cvt,Red,Pn}.lean`, `Mathri/Log10p1/F32/AnyMode/Pn.lean` (new): the fast path with FMA in any mode: the exponent, the reduction, the bound.
+* `Mathri/F32/ModeErr.lean`: `addM_big`, `subM_big`, `mulM_big`, for results up to `2^127`.
+* `Mathri/{Log1p,Log2p1}/F32/P16/Gen.lean`, `Mathri/Log10p1/F32/P17/Gen.lean`: `log1pf_p16_any`, `p16_any`, `p17_any`. The programs are the same.
+* `Mathri/{Log1p,Log2p1,Log10p1}/F32/CrAlt.lean`, `Mathri/Registry.lean`: from `altModes32` to `anyModes32`, scalar and on lanes: no guard, and no axiom outside round-to-nearest.
+* `Mathri/Log2/F32/AnyMode/Pn.lean`, `Mathri/Log1p/F32/PnCore.lean`, `Mathri/Log10p1/F32/PnSpec.lean`: lemmas used here are no longer private.
+* `Mathri.lean`, `docs/{log1pf,log2p1f,log10p1f}.md`.
+
 #### Timings
 
 Cycles, all estimates of `tools/m4est.py` and `tools/zen5est.py`, before and after; RU and RZ run the same code as RD and were not estimated apart. The last column is the library of the gap in `tools/speed_gaps.js` (measured), `—` where that machine had no gap.
@@ -1980,6 +2484,21 @@ Cycles, all estimates of `tools/m4est.py` and `tools/zen5est.py`, before and aft
 | log10p1f_p17:1 | thr | log | RN | 23.7 | 5.3 | 44.48 | 8.29 | 13.0 metallic / 11.7 metallic |
 | log10p1f_p7:4 | thr | log | RN | 16.6 | 8.0 | 22.04 | 4.81 | 13.0 metallic / 11.7 metallic |
 | log10p1f_p17:4 | thr | log | RN | 16.5 | 4.7 | 21.78 | 4.28 | 13.0 metallic / 11.7 metallic |
+| log1pf_p16:1 | lat | typical | RD | 41.1 | 37.1 | 41.0 | 37.1 | 41.2 apple / 44.1 core-math |
+| log1pf_p16:1 | thr | typical | RD | 6.0 | 5.0 | 9.01 | 7.03 | 7.0 apple / 10.1 pxfm |
+| log2p1f_p16:4 | thr | typical | RD | 6.3 | 2.4 | 5.44 | 1.99 | 7.2 pxfm / — |
+| log2p1f_p16:8 | thr | typical | RD | 6.1 | 2.2 | 4.95 | 1.02 | 7.2 pxfm / — |
+| log2p1f_p16:16 | thr | typical | RD | 6.1 | 2.2 | 4.04 | 0.51 | 7.2 pxfm / — |
+| log10p1f_p17:4 | thr | typical | RD | 6.3 | 5.0 | 5.44 | 2.25 | 7.3 pxfm / 9.7 pxfm |
+| log10p1f_p17:8 | thr | typical | RD | 6.1 | 2.4 | 4.95 | 1.14 | 7.3 pxfm / — |
+| log10p1f_p17:16 | thr | typical | RD | 6.2 | 2.5 | 4.04 | 0.57 | 7.3 pxfm / — |
+| log1pf_p16:1 | lat | log | RD | 44.7 | 37.5 | 52.0 | 38.0 | 34.7 apple / 43.6 core-math |
+| log1pf_p16:1 | thr | log | RD | 21.7 | 5.3 | 29.42 | 8.18 | 15.6 pxfm / 21.9 pxfm |
+| log2p1f_p16:1 | lat | log | RD | 49.2 | 37.6 | 53.1 | 38.1 | — / 50.0 pxfm |
+| log2p1f_p16:1 | thr | log | RD | 19.8 | 5.3 | 26.12 | 8.32 | 14.8 pxfm / 21.6 pxfm |
+| log10p1f_p17:1 | lat | log | RD | 49.4 | 41.6 | 53.4 | 41.3 | 44.5 pxfm / 49.9 pxfm |
+| log10p1f_p17:1 | thr | log | RD | 19.9 | 5.4 | 26.15 | 8.49 | 13.0 metallic / 11.6 metallic |
+| log10p1f_p17:4 | thr | log | RD | 11.1 | 5.2 | 11.46 | 4.30 | — / 11.6 metallic |
 
 Round-to-nearest gains as well, by the same estimates: `logf_in` 55.0 / 6.8 → 48.0 / 5.0 on the M4 and 54.0 / 12.3 → 48.0 / 8.0 on the 9700X, `log2p1f_in` 59.5 / 8.5 → 50.0 / 6.0 and 59.8 / 15.3 → 51.0 / 9.0. Without FMA `logf_in` 61.0 / 7.9 → 54.0 / 6.0 and 60.0 / 14.5 → 54.0 / 9.4.
 
@@ -1992,6 +2511,18 @@ The third step: on the M4 the estimator shows no gain for the scalar programs, b
 The fourth step: on the typical inputs the estimates are as before on the M4 and 0.6–0.7 cycle higher in throughput on the 9700X (7.4 → 8.0, under 10 %: two instructions more in front of the kernel). Tested as the second step: the three functions, scalar and on lanes, in the four modes against MPFR on 250 000 inputs each, no difference. `Mathri.Registry` builds with the four steps. Not tested: AArch64, all 2^32 inputs.
 
 The fifth step, in round-to-nearest: on the typical inputs the estimates are as before or better (`log10p1f_p17` 12.6 → 7.0 cycles in throughput on the 9700X, the other scalar programs 1 cycle less there). Cells that were no gap gain as much on log-uniform inputs: `log1pf_p16` on 8 lanes 7.6 → 2.8 (M4) and 6.5 → 1.9 (9700X). Tested as the second step: all programs of the three functions but `_in`, scalar and on lanes, in the four modes against MPFR on 120 000 inputs each or more, no result outside its bound. Not tested: AArch64, all 2^32 inputs. The FMA-free programs are the same C.
+
+The sixth step: on lanes outside round-to-nearest the three functions now take what they take in it, also where there was no gap (9700X, 16 lanes: 4.04 → 0.57 cycles; M4, 8 lanes: 6.5 → 2.3). Round-to-nearest is as before, 0–10 % less on lanes (no test of the mode). Tested as the second step, on 300 000 inputs for each of the three in each of the four modes, scalar and on lanes: no result outside its bound. Not tested: AArch64, all 2^32 inputs. The FMA-free programs are the same C.
+
+#### Gaps left
+
+* `log1pf_p6_h2`, `log2p1f_p6_h2`, scalar, log-uniform, outside round-to-nearest (9700X): they run `_cr` there. Without the guard they stayed within 22.2 of their 64 ulp in every mode on 300 000 inputs, so the kernel of `_p16` in any mode should serve them too, with a tighter bound than `fast1pM_spec`'s. The proof was begun and not finished; nothing of it is here.
+* `log1pf_cr`, scalar, log-uniform: about half of these inputs are on each side of `|x| = 2^-7`, a branch that cannot be predicted. Running both arms always would slow down the typical inputs.
+* `log10p1f_cr`, scalar, log-uniform, against metallic: the same branch.
+* `logf_p1`, `log2f_p1`, scalar (9700X): the estimates show no gain from removing the guard; not pursued.
+* `log2p1f_p6_h2`, scalar, latency on typical inputs (9700X, 1.10): unchanged.
+
+The estimates, not measurements, say that the other gaps are closed. Cells close to the limit of 1.1 are to be measured.
 
 ### pow, powf, pown
 
@@ -2014,7 +2545,9 @@ F32, `Mathri/Pow/F32/`:
 * `AnyMode/Inst.lean`, `ClampInst.lean`: the instances no name runs any more are gone.
 * `P9/Inst.lean`, `P14/Inst.lean`, `PnLanes.lean`: one vector call for the lanes the binary32 kernel leaves.
 
-Shared: `Mathri/Registry.lean` (the ladders of `pow`, `pown`, `powf`, `powrf`; `tryModes`, `trySplit`), `Mathri.lean` (imports), `docs/pow.md`, `docs/powf.md`, `tools/m4cyc/m4cyc.py` (`mvni` only writes its destination: a false dependency made binary32 lanes look slower).
+Tools: `tools/checklib.py` (the random test of an integer function whose SPMD versions run a program of their own: `pown_p12`, `_p25`), `tools/m4cyc/m4cyc.py` (`mvni` only writes its destination: a false dependency made binary32 lanes look slower).
+
+Shared: `Mathri/Registry.lean` (the ladders of `pow`, `pown`, `powf`, `powrf`; `tryModes`, `trySplit`), `Mathri.lean` (imports), `docs/pow.md`, `docs/powf.md`.
 
 #### Cycles
 
@@ -2046,6 +2579,14 @@ Before and after are estimates of `tools/m4est.py` and `tools/zen5est.py`; they 
 | pow_p25:1 | thr | typical | RD | 18.7 | 10.4 | 31.67 | 16.07 | 14.8 / — |
 | pow_p25:1 | lat | log | RD | 193.6 | 28.0 | 95.3 | 24.0 | 40.2 / 60.9 |
 | pow_p25:1 | thr | log | RD | 190.4 | 13.3 | 50.84 | 16.46 | 36.9 / 57.4 |
+| pow_p0:2 | lat | typical | RD | 126.0 | 126.0 | 112.0 | 112.0 | — |
+| pow_p0:2 | thr | typical | RD | 17.5 | 18.7 | 28.76 | 28.51 | — |
+| pow_p0:2 | lat | log | RD | 279.5 | 65.3 | 149.5 | 49.5 | — |
+| pow_p0:2 | thr | log | RD | 132.5 | 24.1 | 57.36 | 18.35 | 53.8 / — |
+| pow_p0:4 | lat | typical | RD | 161.0 | 161.0 | 128.8 | 129.1 | — |
+| pow_p0:4 | thr | typical | RD | 17.8 | 18.0 | 17.26 | 17.51 | — |
+| pow_p0:4 | lat | log | RD | 324.0 | 118.2 | 192.5 | 73.4 | — |
+| pow_p0:4 | thr | log | RD | 75.8 | 24.2 | 39.66 | 16.01 | 53.8 / — |
 | pow_p12:2, pow_p25:2 | lat | typical | RD | 126 | 96.0 | 112 | 80.0 | — |
 | pow_p12:2, pow_p25:2 | thr | typical | RD | 17.5 | 12.5 | 28.76 | 18.00 | 14.8 / — |
 | pow_p12:2, pow_p25:2 | lat | log | RD | 281.4 | 47.1 | 122.8 | 41.3 | — |
@@ -2060,22 +2601,22 @@ Before and after are estimates of `tools/m4est.py` and `tools/zen5est.py`; they 
 | pown_p25:1 | thr | typical | RN | 10.0 | 6.0 | 14.68 | 9.02 | — / 40.4 |
 | pown_p12:1, pown_p25:1 | lat | typical | RD | 89.5 | 28.0 | 94.0 | 28.0 | 23.8 / 37.0 |
 | pown_p12:1, pown_p25:1 | thr | typical | RD | 22.5 | 8.0 | 35.80 | 10.03 | — |
-| powf_p0_f64:1 | lat | typical | RN | 82.1 | 70.0 | 68.1 | 63.5 | 65.5 / 63.1 |
-| powf_p0_f64:1 | thr | typical | RN | 11.2 | 9.9 | 15.53 | 14.52 | — / 12.9 |
-| powf_p0_f64:1 | lat | log | RN | 82.4 | 70.5 | 68.5 | 63.9 | — |
-| powf_p0_f64:1 | thr | log | RN | 12.0 | 10.8 | 15.90 | 14.95 | — |
+| powf_p0_f64:1 | lat | typical | RN | 82.1 | 70.0 | 68.1 | 63.7 | 65.5 / 63.1 |
+| powf_p0_f64:1 | thr | typical | RN | 11.2 | 10.0 | 15.53 | 14.19 | — / 12.9 |
+| powf_p0_f64:1 | lat | log | RN | 82.4 | 70.5 | 68.5 | 64.1 | — |
+| powf_p0_f64:1 | thr | log | RN | 12.0 | 10.9 | 15.90 | 14.59 | — |
 | powf_p0_f64:1 | lat | typical | RD | 115.1 | 84.1 | 102.1 | 73.3 | 83.2 / 83.9 |
 | powf_p0_f64:1 | thr | typical | RD | 21.9 | 13.1 | 28.81 | 17.79 | 12.5 / — |
 | powf_p0_f64:1 | lat | log | RD | 48.5 | 85.6 | 38.9 | 73.9 | — |
 | powf_p0_f64:1 | thr | log | RD | 19.2 | 15.5 | 21.51 | 18.42 | — |
-| powf_p7:1 | lat | typical | RN | 78.1 | 66.0 | 65.1 | 59.5 | — |
-| powf_p7:1 | thr | typical | RN | 10.3 | 9.1 | 13.39 | 12.69 | — / 12.9 |
+| powf_p7:1 | lat | typical | RN | 78.1 | 66.0 | 65.1 | 60.7 | — |
+| powf_p7:1 | thr | typical | RN | 10.3 | 9.0 | 13.39 | 12.55 | — / 12.9 |
 | powf_p7:1 | lat | typical | RD | 115.1 | 68.0 | 102.1 | 61.6 | 65.5 / 63.1 |
 | powf_p7:1 | thr | typical | RD | 21.9 | 10.5 | 28.81 | 14.32 | 9.0 / 12.8 |
 | powf_p7:1 | lat | log | RD | 48.5 | 69.7 | 38.9 | 62.2 | — |
 | powf_p7:1 | thr | log | RD | 19.2 | 12.8 | 21.51 | 14.96 | 15.2 / — |
-| powf_p14_f64:1 | lat | typical | RN | 78.1 | 66.0 | 64.1 | 59.5 | — |
-| powf_p14_f64:1 | thr | typical | RN | 10.1 | 9.1 | 13.06 | 12.35 | — / 12.9 |
+| powf_p14_f64:1 | lat | typical | RN | 78.1 | 66.0 | 64.1 | 59.7 | — |
+| powf_p14_f64:1 | thr | typical | RN | 10.1 | 9.0 | 13.06 | 12.03 | — / 12.9 |
 | powf_p14_f64:1 | lat | typical | RD | 115.1 | 68.0 | 102.1 | 60.4 | 65.5 / 63.1 |
 | powf_p14_f64:1 | thr | typical | RD | 21.9 | 10.4 | 28.81 | 13.54 | 9.0 / 12.8 |
 | powf_p14_f64:1 | lat | log | RD | 48.5 | 69.7 | 38.9 | 61.1 | — |
@@ -2117,9 +2658,15 @@ Before and after are estimates of `tools/m4est.py` and `tools/zen5est.py`; they 
 
 Slower than before, and still ahead of the libraries: `powf_p0_f64`, `_p7`, `_p14_f64` scalar in the directed modes on inputs of every magnitude, latency only. The branch that decided a tiny or huge `y` there is gone with the long kernel; the throughput gains.
 
+#### Tests
+
+The six families of `pow`, `powr`, `pown` and their binary32 versions alone, printed by the library's printer from a registry cut down to them, passed `tools/check_c64.py` and `tools/check_c.py` on this x86-64 machine, with FMA and (`NOFMA=1`) without: MPFR in the four modes, the lanes against the scalar functions, the directed modes. The link of the whole default library was left out, as the rest of it was not printed. `mathri-emit --check` passes on the full registry. Not run: the full print, the differential tests of the printer, AArch64, and any timing on the M4 or the 9700X.
+
+`mathri-emit --check` needs `vm.max_map_count` above the usual 65530 when Lean interprets it: it maps every `.olean`.
+
 #### Gaps left
 
-* `powf_p0_f64`, `_p7`, `_p14_f64`, scalar, 9700X, throughput: the estimates fall by 5 to 8% in round-to-nearest and by about a half in the directed modes, which leaves about 1.1 to 1.2 times glibc. Ours pay for the selects that take overflow and underflow without a branch; on inputs of every magnitude glibc's throughput is 69.5 cycles in RD.
+* `powf_p0_f64`, `_p7`, `_p14_f64`, scalar, 9700X, throughput in round-to-nearest: the estimates fall by 6 to 9%; scaled by the measured cycles before, that leaves about 1.15, 1.12 and 1.09 times glibc. Ours pay for the selects that take overflow and underflow without a branch and for the rounding-mode guard; on inputs of every magnitude glibc's throughput is 69.5 cycles in RD.
 * `powf_in`, scalar, 9700X, throughput in the directed modes (1.57): it changes the rounding mode and back. The program that does not, compiled with FMA, is estimated at 107 / 34 cycles against the 95.8 / 85.1 measured now, so it would trade this gap for one in latency (llvm-libc 88.1).
 * `pown_p12`, `_p25`, M4, latency: 26 and 28 estimated against 23.8 of gsl, on the edge of the 1.1.
 
@@ -2134,14 +2681,15 @@ Estimates are those of `tools/m4est.py` and `tools/zen5est.py` before and after,
 * `Mathri/IR/RnDir.lean`: a program of two, for round-to-nearest and for the other modes.
 * `Mathri/Sin/F32/AnyMode/RowErr.lean`, `Row.lean`, `RowDir.lean`: the row kernel of `sinf` and `cosf` in every mode.
 * `Mathri/{Sin,Cos}/F32/CR/RowCert.lean`, `RowInst.lean`: `mathri_sinf_cr` and `mathri_cosf_cr` with it in the directed modes.
-* `Mathri/{Sin,Cos}/F32/CrAlt.lean`: these as the `_p0` programs of every mode that the scalar `_p0`, `_p3` and `_p12` run outside round-to-nearest.
-* `Mathri/F64/Snap.lean`: a binary64 value rounded to 40 bits on its word converts to binary32 faithfully in every mode.
+* `Mathri/{Sin,Cos}/F32/CrAlt.lean`: these as `_p0` programs of every mode. Not used by the registry yet (see the gaps).
+* `Mathri/F64/Snap.lean`: a binary64 value rounded to 24 bits on its word converts to binary32 faithfully in every mode.
 * `Mathri/Emit/CVec.lean`, `CVecLayer.lean`: `rintd`, `rintw`, `snapd` in the vector layers.
 * `Mathri/Special/Sincos/F32/Any.lean`, `Far.lean`, `P0/Gen.lean`, `Mathri/Registry/Special/Sincos.lean`: `mathri_sincosf_p0` in the directed modes without a change of mode, and one Payne–Hanek reduction for both results in every mode.
 * `Mathri/Special/F32/SinAny.lean`, `Mathri/Special/{Sinc,Cosm1,Sinmx}/F32/P0/Any.lean`, `Mathri/Registry/Special/{Sinc,Cosm1,Sinmx}.lean`: the sine of these three in the directed modes is the row kernel below `2^20` with FMA.
 * `Mathri/Tan/F32/AnyMode/RowErr.lean`, `Row.lean`, `RowDir.lean`: the row kernel of `tanf` in every mode.
 * `Mathri/Tan/F32/CR/RowCert.lean`, `RowCert/`, `RowInst.lean`: `mathri_tanf_cr` with it in the directed modes.
 * `Mathri/Tan/F32/P0/RowAny.lean`, `Gen.lean`: `mathri_tanf_p0` (and its SPMD versions) with it, which `mathri_tanf_p3` returns in the directed modes.
+* `Mathri/Sin/F32/P0/RowAny.lean`, `Mathri/{Sin,Cos}/F32/P0/GenAny.lean`: `mathri_sinf_p0_any` and `mathri_cosf_p0_any`, which `_p0`, `_p3` and `_p12`, scalar and SPMD, run in the directed modes, with the row kernel (no axiom).
 
 #### Estimates
 
@@ -2169,16 +2717,18 @@ Estimates are those of `tools/m4est.py` and `tools/zen5est.py` before and after,
 | sincosf_p0:4 | thr | log | RN | 20.7 | 13.7 | 32.22 | 23.06 | — |
 | sincosf_p0:1 | lat | log | RD | — | 55.4 | — | 58.6 | 46.5 / 67.5 |
 | sincosf_p0:1 | thr | log | RD | — | 23.7 | — | 38.01 | 21.4 / 31.9 |
-| sincf_p0:1 | lat | typical | RU | 79.0 | 66.0 | 72.0 | 69.0 | 56.2 / 62.5 |
-| sincf_p0:1 | thr | typical | RU | 11.3 | 8.1 | 14.03 | 12.88 | 9.05 / 13.28 |
-| cosm1f_p0:1 | lat | typical | RU | 81.0 | 68.0 | 68.0 | 65.0 | 58.8 / 60.93 |
-| cosm1f_p0:1 | thr | typical | RU | 11.8 | 8.9 | 15.36 | 13.03 | — |
-| sinmxf_p0:1 | lat | typical | RU | 61.0 | 61.0 | 55.0 | 55.0 | 49.7 / 54.25 |
-| sincf_p0:1 | lat | log | RD | 65.8 | 64.0 | — | — | — |
-| sincf_p0:1 | thr | log | RD | 23.8 | 23.5 | — | — | — |
-| cosm1f_p0:1 | lat | log | RD | 77.6 | 75.8 | — | — | — |
-| cosm1f_p0:1 | thr | log | RD | 27.3 | 27.0 | — | — | — |
-| sinmxf_p0:1 | lat | log | RD | 58.7 | 57.6 | — | — | — |
+| sincf_p0:1 | lat | typical | RU | 79.0 | 55.0 | 72.0 | 63.1 | 56.2 / 62.5 |
+| sincf_p0:1 | thr | typical | RU | 11.3 | 7.0 | 14.03 | 13.03 | 9.05 / 13.28 |
+| cosm1f_p0:1 | lat | typical | RU | 81.0 | 57.0 | 68.0 | 59.1 | 58.8 / 60.93 |
+| cosm1f_p0:1 | thr | typical | RU | 11.8 | 7.3 | 15.36 | 14.47 | — |
+| sinmxf_p0:1 | lat | typical | RU | 61.0 | 52.0 | 55.0 | 49.0 | 49.7 / 54.25 |
+| sinmxf_p0:1 | thr | typical | RU | 6.0 | 6.0 | 9.03 | 8.03 | — / 12.9 |
+| sincf_p0:1 | lat | log | RD | 65.8 | 62.8 | — | 58.1 | — |
+| sincf_p0:1 | thr | log | RD | 23.8 | 25.3 | — | 33.40 | — |
+| cosm1f_p0:1 | lat | log | RD | 77.6 | 69.6 | — | 75.1 | — |
+| cosm1f_p0:1 | thr | log | RD | 27.3 | 26.5 | — | 42.67 | — |
+| sinmxf_p0:1 | lat | log | RD | 58.7 | 53.4 | — | 70.4 | — |
+| sinmxf_p0:1 | thr | log | RD | 32.4 | 25.6 | — | 55.39 | — |
 | tanf_cr:1 | lat | typical | RD | 87.0 | 47.1 | 84.0 | 55.1 | 52.17 / 56.6 |
 | tanf_cr:1 | thr | typical | RD | 15.8 | 8.0 | 35.77 | 9.38 | 10.02 / 11.03 |
 | tanf_cr:1 | lat | log | RD | 72.7 | 67.5 | 73.2 | 67.1 | — |
@@ -2190,6 +2740,34 @@ Estimates are those of `tools/m4est.py` and `tools/zen5est.py` before and after,
 | tanf_p0:4 | thr | typical | RD | — | 5.6 | — | 11.50 | — |
 | tanf_p0:8 | thr | typical | RD | — | 5.1 | — | 7.68 | — |
 | tanf_p0:16 | thr | typical | RD | — | 5.8 | — | 6.87 | — |
+| sinf_p0:4 (also _p3, _p12) | thr | typical | RD | 7.4 | 4.5 | 9.12 | 6.38 | 7.37 / 8.25 |
+| sinf_p0:8 (also _p3, _p12) | thr | typical | RD | 7.2 | 4.0 | 5.83 | 4.06 | 7.37 / 8.25 |
+| sinf_p0:16 (also _p3, _p12) | thr | typical | RD | 7.1 | 4.4 | 3.92 | 4.14 | 7.37 / 8.25 |
+| cosf_p0:4 (also _p3, _p12) | thr | typical | RD | 7.5 | 4.5 | 9.62 | 6.69 | 10.01 / 8.46 |
+| cosf_p0:8 (also _p3, _p12) | thr | typical | RD | 7.4 | 4.6 | 5.90 | 4.01 | 10.01 / 8.46 |
+| cosf_p0:16 (also _p3, _p12) | thr | typical | RD | 7.3 | 4.4 | 4.67 | 4.26 | 10.01 / 8.46 |
+| sinf_p0:4 (also _p3, _p12) | thr | log | RU | 15.3 | 15.7 | 23.21 | 23.22 | — |
+| cosf_p0:4 (also _p3, _p12) | thr | log | RU | 15.1 | 15.5 | 23.84 | 23.55 | — |
+| sinf_p0:1 (also _p3, _p12) | lat | typical | RD | 63.0 | 45.0 | 56.0 | 50.1 | 42.10 / 43.17 |
+| sinf_p0:1 (also _p3, _p12) | thr | typical | RD | 10.0 | 5.3 | 14.03 | 10.03 | 7.37 / 8.25 |
+| cosf_p0:1 (also _p3, _p12) | lat | typical | RD | 66.0 | 47.0 | — | 51.1 | 42.27 / 43.09 |
+| cosf_p0:1 (also _p3, _p12) | thr | typical | RD | 11.0 | 5.3 | — | 10.36 | 10.01 / 8.46 |
+| sinf_p0:1 (also _p3, _p12) | lat | log | RU | — | 55.1 | — | 57.3 | 47.0 / 49.02 |
+| cosf_p0:1 (also _p3, _p12) | lat | log | RU | — | 51.1 | — | 49.1 | 40.09 / 44.59 |
+
+#### Gaps left
+
+* `sinf`, `cosf` scalar `_p0`, `_p3`, `_p12`, directed, typical: latency on the 9700X, and `cosf` by a hair on the M4. Running `_cr` there (`CrAlt`) is about 4 cycles shorter and would close them, on the axioms `sinf_cell` and `cosf_cell`: point their `altModes32` entries at `CrAlt.cr0`, `cr0_any` and `p0_any`, `p3_any`, `p12_any`. Written but never built with the registry, so not applied: `git apply CHANGES.d/sinf-registry.patch`, then build `Mathri.Registry`, and correct the two sentences on `mathri_sinf_p0_any` in `docs/sinf.md` and the one in `docs/cosf.md`.
+* Scalar throughput on the 9700X, typical: `sinf`, `cosf` and `tanf_p0`, `_p3` in the directed modes; also `_cr` and `tanf_p3` in round-to-nearest, not touched.
+* `sinf`, `cosf`, `tanf` scalar on log-uniform inputs: the branches between tiny, middle and large arguments cannot be predicted.
+* `cosf_p3`, `_p12`, log, round-to-nearest: the far program of `cosf_p0` would close the latency but raises the throughput figure on the M4 from 16 to 23 cycles. `tanf_p3`: likewise with the program of `tanf_cr` (19 to 25), and the latency stays above the limit. Not done, as both slow round-to-nearest.
+* `tanf_p0:4`, 9700X, typical throughput: 11.5 against 8.26.
+* `sinf_cr:4`, `tanf_cr:4`, `tanf_cr:16`, M4, typical throughput: still the cell polynomials; the row kernel in SPMD code was not evaluated.
+* `sinf_in`, `cosf_in`, `tanf_in` on the 9700X, `sincosf` log latency in the directed modes, and `sincf`, `cosm1f` SPMD on log-uniform inputs: not worked on or not closed.
+
+#### Not checked
+
+`Mathri.Registry` was not built to the end after these changes; the modules changed were built, and so were `Mathri.Registry.Special.{Sincos,Sinc,Cosm1,Sinmx}` before the last change to `GenAny.lean`. The full library was not printed.
 
 ### sinh64: binary64 `sinh`, `cosh`, `tanh`, `logistic`, `logit`
 
@@ -2344,8 +2922,9 @@ thresholds), the 2, 4 and 8 lanes against the scalar code bit by bit, on x86 wit
 * `Mathri/Registry.lean` (`inSpmd`): the SPMD versions of `tanhf_in` run the same program as the scalar one.
 * `Mathri/Asinh/F32/IN/Arm.lean`, `AsinhTab.lean`, `AcoshTab.lean`, `AtanhTab.lean`, `Lanes.lean` (new; for `Tab.lean` and `Big.lean`), `TinyEnds.lean`, `Gen.lean`: the same for `mathri_{asinhf,acoshf,atanhf}_in` with FMA, on the kernels of `_cr`; `Lanes.lean` is for the SPMD versions.
 * `Mathri/Registry.lean` (`inSpmd`): `asinhf_in` and `atanhf_in` run those in vectors.
+* `Mathri/Special/Logcosh/F32/P0/Tab.lean`, `TabReal.lean`, `TabKer.lean`, `TabSmall.lean`, `TabRnd.lean` (new), `Gen.lean`, `Any.lean`, `Mathri/Registry/Special/Logcosh.lean`: `mathri_logcoshf_p0` with FMA is one new program for every rounding mode, with no axiom; the earlier ones serve the build without FMA.
 * `tools/gen_exptab.py`, `Mathri/Sinh/F32/CR/Gen{Sinh,Cosh}.lean`: a header comment.
-* `Mathri.lean`, `docs/sinhf.md`, `docs/asinhf.md`, `docs/optimizing.md`.
+* `Mathri.lean`, `docs/sinhf.md`, `docs/asinhf.md`, `docs/logcosh.md`, `docs/optimizing.md`.
 
 **To note**: in the directed modes `sinhf_p2`, `coshf_p2` and the `p0` programs of both now rest on the cell axiom of `_cr`, as `tanhf`'s already did and as the FMA-free ones do; before, they needed no axiom there. In round-to-nearest they still need none.
 
@@ -2604,12 +3183,53 @@ Before: the C of `c/`. After: the same tree with the changed programs as `tools/
 | `atanhf_in:16` | thr | log | RN | — | — | 5.26 | 5.10 | 7.45 core-math / 8.87 core-math |
 | `atanhf_in:16` | lat | typical | RN | — | — | 151.6 | 147.9 | 47.08 core-math / 48.34 core-math |
 | `atanhf_in:16` | thr | typical | RN | — | — | 7.24 | 6.75 | 10.17 core-math / 13.7 llvm-libc |
+| `logcoshf_p0:1` | lat | log | RD | 70.3 | 47.7 | 77.4 | 43.1 | — / — |
+| `logcoshf_p0:1` | thr | log | RD | 44.9 | 6.9 | 64.83 | 9.23 | 30.1 gsl / 46.05 gsl |
+| `logcoshf_p0:1` | lat | typical | RD | 149.8 | 88.8 | 149.6 | 86.6 | — / 130.12 gsl |
+| `logcoshf_p0:1` | thr | typical | RD | 40.8 | 12.2 | 90.31 | 19.46 | 34.35 gsl / 52.75 gsl |
+| `logcoshf_p0:1` | lat | log | RN | 46.5 | 47.7 | 45.2 | 43.1 | — / — |
+| `logcoshf_p0:1` | thr | log | RN | 22.7 | 6.9 | 25.22 | 9.23 | — / — |
+| `logcoshf_p0:1` | lat | typical | RN | 125.9 | 88.8 | 128.8 | 86.6 | — / — |
+| `logcoshf_p0:1` | thr | typical | RN | 29.8 | 12.2 | 70.24 | 19.46 | — / 52.11 gsl |
+| `logcoshf_p0:16` | lat | log | RD | — | — | 194.8 | 110.5 | — / — |
+| `logcoshf_p0:16` | thr | log | RD | — | — | 10.47 | 4.80 | — / — |
+| `logcoshf_p0:16` | lat | typical | RD | — | — | 273.0 | 139.8 | — / — |
+| `logcoshf_p0:16` | thr | typical | RD | — | — | 14.33 | 6.96 | — / — |
+| `logcoshf_p0:16` | lat | log | RN | — | — | 167.2 | 110.5 | — / — |
+| `logcoshf_p0:16` | thr | log | RN | — | — | 7.62 | 4.80 | — / — |
+| `logcoshf_p0:16` | lat | typical | RN | — | — | 249.6 | 139.8 | — / — |
+| `logcoshf_p0:16` | thr | typical | RN | — | — | 12.64 | 6.96 | — / — |
+| `logcoshf_p0:4` | lat | log | RD | 113.9 | 53.3 | 105.7 | 54.6 | — / — |
+| `logcoshf_p0:4` | thr | log | RD | 18.8 | 5.8 | 15.51 | 4.00 | — / — |
+| `logcoshf_p0:4` | lat | typical | RD | 188.8 | 92.1 | 205.6 | 101.6 | — / — |
+| `logcoshf_p0:4` | thr | typical | RD | 25.3 | 8.4 | 38.86 | 11.34 | — / — |
+| `logcoshf_p0:4` | lat | log | RN | 78.8 | 53.3 | 72.1 | 54.6 | — / — |
+| `logcoshf_p0:4` | thr | log | RN | 9.9 | 5.8 | 6.87 | 4.00 | — / — |
+| `logcoshf_p0:4` | lat | typical | RN | 166.3 | 92.1 | 184.6 | 101.6 | — / — |
+| `logcoshf_p0:4` | thr | typical | RN | 20.5 | 8.4 | 32.88 | 11.34 | — / — |
+| `logcoshf_p0:8` | lat | log | RD | — | — | 136.3 | 74.6 | — / — |
+| `logcoshf_p0:8` | thr | log | RD | — | — | 11.28 | 4.46 | — / — |
+| `logcoshf_p0:8` | lat | typical | RD | — | — | 219.2 | 118.7 | — / — |
+| `logcoshf_p0:8` | thr | typical | RD | — | — | 21.71 | 9.30 | — / — |
+| `logcoshf_p0:8` | lat | log | RN | — | — | 106.4 | 74.6 | — / — |
+| `logcoshf_p0:8` | thr | log | RN | — | — | 7.13 | 4.46 | — / — |
+| `logcoshf_p0:8` | lat | typical | RN | — | — | 204.3 | 118.7 | — / — |
+| `logcoshf_p0:8` | thr | typical | RN | — | — | 18.87 | 9.30 | — / — |
 
 #### Left
 
-Work in progress: `logcoshf`.
+By the estimates, where the library is still ahead by more than 1.1 times:
 
-* `sinhf_in:8`, `:16`, log-uniform: about 10% slower in round-to-nearest (estimates), since the lanes outside the kernels now run the CellPoly program in that mode too; still four times the throughput of any library.
+* `atanhf_cr:1`, `atanhf_p2:1`, `atanhf_p16:1`, log-uniform, latency and some throughputs (the table has both sides): nine inputs in ten are tiny and the rest mispredict the branch. Not tried: the tiny inputs and the kernel with no branch between them, as for `asinhf`.
+* `atanhf_in:1`, log-uniform latency on the M4: about 24.0 against 20.5 of core-math, for the same reason. On the 9700X 23.3 against 22.2.
+* `tanhf_pN:4`, `:8`, `:16` in the directed modes: not changed. The estimates of the programs in place are below the libraries, the measurements were above them (M4 x8 typical 7.8 against 6.2, 9700X log-uniform 31 against 27): to be measured again.
+
+Slower than before: 
+
+* `sinhf_in:8`, `:16`, log-uniform: about 10% in round-to-nearest, since the lanes outside the kernels now run the CellPoly program in that mode too; still four times the throughput of any library.
+* `atanhf_in:4` on the M4, log-uniform, directed modes: throughput 8.4 to 10.5.
+
+Not tested: nothing ran on an M4 or a 9700X; the C was not printed by the whole of `mathri-emit`, and `tools/check_ext.py logcosh` and the tests in `c/` were not completed. The programs were checked against MPFR in the four modes on a stride of all words, from the C of `tools/emit1.py`, not exhaustively. `coshf_p0_tab` was checked in round-to-nearest alone, and the 16-lane versions of the `_cr` and `_pN` programs of `sinhf`, `coshf`, `tanhf` and `atanhf` not at all. Exception flags were not checked.
 
 ### binary64 sinpi, cospi, sincospi, sincpi
 
@@ -2806,6 +3426,19 @@ Every time below is an **estimate** of `tools/m4est.py` and `tools/zen5est.py` (
 * `Mathri/Registry.lean`: `rungAt` for the four rungs of `tan`, and their `altModes64`.
 * `docs/tan.md`, `docs/sin.md`, `Mathri.lean`.
 
+#### cot and cosm1 at x2, x4 and x8, in round-to-nearest
+
+* `Mathri/Special/Cot/F64/P0/Wide.lean`, `GenSpmd.lean`: new, `mathri_cot_p0_spmd`, minus the kernel of `tan` a quarter turn on, with Payne–Hanek in binary64.
+* `Mathri/Special/Cosm1/F64/Wide.lean`, `P0/GenSpmd.lean`: new, `mathri_cosm1_p0_spmd`, on the pair `anWHL`. `Mathri/Special/Cosm1/F64/Fn.lean`: `cdFn_spec` takes the kernel (`cdShell_spec`).
+* `Mathri/Registry/Special/{Cot,Cosm1}.lean`: `rungAt`. Scalar code keeps its programs.
+* `Mathri/Tan/F64/AnyMode/WideSpec.lean`: `tqKerM_near_of`, from the bounds of the reduction.
+* `docs/cot.md`, `docs/cosm1.md`, `docs/sin.md`.
+
+#### tan_cr at x2, x4 and x8, in round-to-nearest
+
+* `Mathri/Tan/F64/CR/Wide.lean`, `GenSpmd.lean`: new, `mathri_tan_cr_spmd`, whose first stage takes every finite `|x| ≥ 2^-27` instead of `2^-26 ≤ |x| < 2^30`; the other lanes ran the second stage one by one.
+* `Mathri/Registry.lean`: `rungAt` for the rung `_cr` of `tan`. `docs/tan.md`, `Mathri.lean`.
+
 #### Estimates, directed modes
 
 | program:lanes | metric | domain | mode | M4 before | M4 after | 9700X before | 9700X after | best libm M4 / 9700X |
@@ -2860,6 +3493,8 @@ Every time below is an **estimate** of `tools/m4est.py` and `tools/zen5est.py` (
 
 | program:lanes | metric | domain | mode | M4 before | M4 after | 9700X before | 9700X after | best libm M4 / 9700X |
 |---|---|---|---|---|---|---|---|---|
+| tan_cr:2 | thr | typical | RN | 14.5 | 14.5 | 20.6 | 20.6 | 13.43 pxfm / — |
+| tan_cr:4 | thr | typical | RN | 12.9 | 13.2 | 11.6 | 11.7 | 13.43 pxfm / — |
 | tan_p0:2 | thr | log | RN | 31.9 | 22.6 | 51.3 | 45.2 | 23.83 pxfm / 39.57 pxfm |
 | tan_p0:4 | thr | log | RN | 31.3 | 20.3 | 32.8 | 28.0 | 23.83 pxfm / — |
 | tan_p0:8 | thr | log | RN | 32.7 | 21.3 | 23.6 | 17.7 | 23.83 pxfm / — |
@@ -2872,6 +3507,15 @@ Every time below is an **estimate** of `tools/m4est.py` and `tools/zen5est.py` (
 | tan_p27:2 | thr | log | RN | 27.7 | 19.1 | 39.5 | 30.4 | 23.55 apple / — |
 | tan_p27:4 | thr | log | RN | 25.3 | 15.7 | 29.0 | 19.9 | 23.55 apple / — |
 | tan_p27:8 | thr | log | RN | 25.6 | 15.6 | 22.3 | 16.2 | 23.55 apple / — |
+| tan_cr:2 | thr | log | RN | 36.1 | 27.2 | 56.0 | 50.0 | 23.83 pxfm / 39.57 pxfm |
+| tan_cr:4 | thr | log | RN | 37.2 | 25.1 | 62.1 | 32.6 | 23.83 pxfm / 39.57 pxfm |
+| tan_cr:8 | thr | log | RN | 41.9 | 25.7 | 62.4 | 21.2 | 23.83 pxfm / 39.57 pxfm |
+| cot_p0:2 | thr | log | RN | 32.3 | 23.9 | 55.2 | 44.4 | 24.12 pxfm / 38.61 pxfm |
+| cot_p0:4 | thr | log | RN | 28.6 | 20.1 | 30.8 | 26.7 | 24.12 pxfm / — |
+| cot_p0:8 | thr | log | RN | 30.4 | 21.4 | 22.9 | 17.7 | 24.12 pxfm / — |
+| cosm1_p0:2 | thr | log | RN | 31.4 | 22.4 | 72.5 | 61.8 | 24.37 pxfm / 58.75 pxfm |
+| cosm1_p0:4 | thr | log | RN | 27.4 | 18.1 | 46.4 | 39.5 | 24.37 pxfm / — |
+| cosm1_p0:8 | thr | log | RN | 28.1 | 18.1 | 32.0 | 25.1 | 24.37 pxfm / — |
 
 ### tanpi, cotpi, atanpi (binary64)
 
@@ -3103,6 +3747,12 @@ A	Mathri/Atan/F32/CR/ArcRow/Small.lean
 A	Mathri/Atan/F32/CR/ArcRow/SmallSpec.lean
 M	Mathri/Atan/F32/CR/ArcRow/Spec.lean
 M	Mathri/Atan/F32/CR/CellPoly/ArcTiny.lean
+M	Mathri/Atan/F32/CR/CellPoly/SqErr.lean
+A	Mathri/Atan/F32/CR/Lane/Acc.lean
+A	Mathri/Atan/F32/CR/Lane/Arc.lean
+A	Mathri/Atan/F32/CR/Lane/Data.lean
+A	Mathri/Atan/F32/CR/Lane/Fn.lean
+A	Mathri/Atan/F32/CR/Lane/Spec.lean
 A	Mathri/Atan/F32/IN/AnyRow.lean
 A	Mathri/Atan/F32/IN/AnyRowKer.lean
 D	Mathri/Atan/F32/IN/Low.lean
@@ -3125,6 +3775,11 @@ A	Mathri/Atan2/F64/AnyMode/FarSpec.lean
 M	Mathri/Atan2/F64/AnyMode/Inst.lean
 A	Mathri/Atan2/F64/AnyMode/RowFn.lean
 A	Mathri/Atan2/F64/AnyMode/RowSpec.lean
+A	Mathri/Atan2/F64/AnyMode/ZFn.lean
+A	Mathri/Atan2/F64/AnyMode/ZKer.lean
+A	Mathri/Atan2/F64/AnyMode/ZQuot.lean
+A	Mathri/Atan2/F64/AnyMode/ZReal.lean
+A	Mathri/Atan2/F64/AnyMode/ZSpec.lean
 M	Mathri/Atan2/F64/CR/FarFails.lean
 M	Mathri/Atan2/F64/Far.lean
 A	Mathri/Atan2/Row/KerM.lean
@@ -3150,6 +3805,8 @@ A	Mathri/Atanpi/F32/CR/ArcRow/SmallRun/NearestAway.lean
 A	Mathri/Atanpi/F32/CR/ArcRow/SmallRun/TowardZero.lean
 A	Mathri/Atanpi/F32/CR/ArcRow/SmallRun/Up.lean
 A	Mathri/Atanpi/F32/CR/ArcRow/SmallSpec.lean
+A	Mathri/Atanpi/F32/CR/Lane/Arc.lean
+A	Mathri/Atanpi/F32/CR/Lane/Data.lean
 A	Mathri/Atanpi/F32/IN/AnyRow.lean
 M	Mathri/Atanpi/F32/IN/NoFma.lean
 M	Mathri/Atanpi/F32/IN/Row.lean
@@ -3188,9 +3845,13 @@ M	Mathri/Cbrt/F64/P5/Gen.lean
 A	Mathri/Cbrt/F64/TabM.lean
 A	Mathri/Cbrt/Magic/Direct.lean
 M	Mathri/Cbrt/Magic/Err.lean
+A	Mathri/Complex/Sqrt/F64/PE2/Bias.lean
+A	Mathri/Complex/Sqrt/F64/PE2/Core.lean
+A	Mathri/Complex/Sqrt/F64/PE2/Words.lean
 A	Mathri/Cos/F32/CR/RowCert.lean
 M	Mathri/Cos/F32/CR/RowInst.lean
 A	Mathri/Cos/F32/CrAlt.lean
+M	Mathri/Cos/F32/P0/GenAny.lean
 M	Mathri/Emit/CVec.lean
 M	Mathri/Emit/CVecLayer.lean
 M	Mathri/Emit/Library.lean
@@ -3375,6 +4036,8 @@ M	Mathri/Exp10m1/F32/P0/GenTab.lean
 A	Mathri/Exp10m1/F32/QuickInst.lean
 M	Mathri/Exp10m1/F64/AnyMode/Inst.lean
 A	Mathri/Exp10m1/F64/AnyMode/WideInst.lean
+M	Mathri/Exp10m1/F64/CR/QuickInst.lean
+M	Mathri/Exp10m1/F64/CR/Trivial.lean
 M	Mathri/Exp10m1/F64/P0/Gen.lean
 M	Mathri/Exp10m1/F64/P8/Gen.lean
 A	Mathri/Exp10m1/F64/PnEnds.lean
@@ -3416,6 +4079,8 @@ M	Mathri/Exp2m1/F32/P0/GenTab.lean
 A	Mathri/Exp2m1/F32/QuickInst.lean
 M	Mathri/Exp2m1/F64/AnyMode/Inst.lean
 A	Mathri/Exp2m1/F64/AnyMode/WideInst.lean
+M	Mathri/Exp2m1/F64/CR/QuickInst.lean
+M	Mathri/Exp2m1/F64/CR/Trivial.lean
 A	Mathri/Expm1/F32/CR/GenVec.lean
 M	Mathri/Expm1/F32/CR/TabSpec.lean
 M	Mathri/Expm1/F32/DirFast.lean
@@ -3447,6 +4112,7 @@ A	Mathri/F64/ModeRoot.lean
 A	Mathri/F64/ModeStep.lean
 A	Mathri/F64/Nudge.lean
 A	Mathri/F64/NudgeOut.lean
+A	Mathri/F64/QuickEnds.lean
 M	Mathri/F64/QuickLin.lean
 A	Mathri/F64/Rint.lean
 A	Mathri/F64/RootSeed.lean
@@ -3460,12 +4126,24 @@ M	Mathri/Hypot/F32/AnyMode/Fn.lean
 M	Mathri/Hypot/F32/AnyMode/Inst.lean
 M	Mathri/Hypot/F64/AnyMode/Fn.lean
 M	Mathri/Hypot/F64/AnyMode/Inst.lean
+M	Mathri/Hypot/F64/AnyMode/NoFma/In.lean
 A	Mathri/Hypot/F64/AnyMode/Root.lean
 A	Mathri/Hypot/F64/AnyMode/RootCR.lean
 M	Mathri/Hypot/F64/AnyMode/Spec.lean
 A	Mathri/Hypot/F64/Direct.lean
+M	Mathri/Hypot/F64/Far.lean
+M	Mathri/Hypot/F64/IN/Quick.lean
+A	Mathri/Hypot/F64/IN/Wide.lean
+A	Mathri/Hypot/F64/Wide.lean
+A	Mathri/Hypot/F64/WideFn.lean
+A	Mathri/Hypot/F64/WideInst.lean
 A	Mathri/IR/PrimNear.lean
 A	Mathri/IR/RnDir.lean
+M	Mathri/Lgamma/F32/CR/Estrin/GenDual.lean
+A	Mathri/Lgamma/F32/CR/Estrin/LanesFn.lean
+A	Mathri/Lgamma/F32/CR/Estrin/RimFn.lean
+A	Mathri/Lgamma/F32/CR/Estrin/RimSpec.lean
+A	Mathri/Lgamma/F32/CR/Estrin/RimStir.lean
 M	Mathri/Log/F32/CrAlt.lean
 M	Mathri/Log/F32/IN/Gen.lean
 M	Mathri/Log/F32/IN/Quick.lean
@@ -3501,13 +4179,18 @@ M	Mathri/Log10/F32/PnFn.lean
 M	Mathri/Log10/F64/AnyMode/CrInst.lean
 M	Mathri/Log10/F64/AnyMode/Inst.lean
 M	Mathri/Log10/F64/CR/Gen.lean
+A	Mathri/Log10p1/F32/AnyMode/Pn.lean
 M	Mathri/Log10p1/F32/CR/GenV.lean
 M	Mathri/Log10p1/F32/CR/LK/Gen.lean
+M	Mathri/Log10p1/F32/CrAlt.lean
 M	Mathri/Log10p1/F32/IN/Gen.lean
 M	Mathri/Log10p1/F32/P17/Gen.lean
 M	Mathri/Log10p1/F32/P7/Gen.lean
 M	Mathri/Log10p1/F32/PnFn.lean
 M	Mathri/Log10p1/F32/PnSpec.lean
+A	Mathri/Log1p/F32/AnyMode/Cvt.lean
+A	Mathri/Log1p/F32/AnyMode/Pn.lean
+A	Mathri/Log1p/F32/AnyMode/Red.lean
 M	Mathri/Log1p/F32/CR/GenV.lean
 M	Mathri/Log1p/F32/CR/LK/Arms.lean
 M	Mathri/Log1p/F32/CR/LK/ArmsFn.lean
@@ -3538,6 +4221,7 @@ M	Mathri/Log2/F64/AnyMode/Inst.lean
 M	Mathri/Log2/F64/CR/Gen.lean
 M	Mathri/Log2p1/F32/CR/GenV.lean
 M	Mathri/Log2p1/F32/CR/LK/Gen.lean
+M	Mathri/Log2p1/F32/CrAlt.lean
 M	Mathri/Log2p1/F32/IN/Gen.lean
 M	Mathri/Log2p1/F32/P16/Gen.lean
 M	Mathri/Log2p1/F32/P6/Gen.lean
@@ -3597,6 +4281,7 @@ A	Mathri/Pow/F64/AnyMode/Shift.lean
 A	Mathri/Pow/F64/Early.lean
 A	Mathri/Pow/F64/EarlyInst.lean
 A	Mathri/Pow/F64/Small.lean
+A	Mathri/Promise/TryDirSplit.lean
 A	Mathri/Promise/TryNaN.lean
 M	Mathri/Registry.lean
 M	Mathri/Registry/AnyNoFma.lean
@@ -3606,10 +4291,14 @@ M	Mathri/Registry/Special/BesselJ.lean
 M	Mathri/Registry/Special/BesselK.lean
 M	Mathri/Registry/Special/Cathetus.lean
 M	Mathri/Registry/Special/Cosm1.lean
+M	Mathri/Registry/Special/Cot.lean
+M	Mathri/Registry/Special/Dawson.lean
 M	Mathri/Registry/Special/Digamma.lean
 M	Mathri/Registry/Special/Exprel.lean
 M	Mathri/Registry/Special/Jincpi.lean
+M	Mathri/Registry/Special/Logcosh.lean
 M	Mathri/Registry/Special/Logistic.lean
+M	Mathri/Registry/Special/Ndtr.lean
 M	Mathri/Registry/Special/Ndtri.lean
 M	Mathri/Registry/Special/Powm1.lean
 M	Mathri/Registry/Special/Rcbrt.lean
@@ -3637,6 +4326,8 @@ A	Mathri/Sin/F32/AnyMode/RowErr.lean
 A	Mathri/Sin/F32/CR/RowCert.lean
 M	Mathri/Sin/F32/CR/RowInst.lean
 A	Mathri/Sin/F32/CrAlt.lean
+M	Mathri/Sin/F32/P0/GenAny.lean
+A	Mathri/Sin/F32/P0/RowAny.lean
 M	Mathri/Sin/F64/AnyMode/NoFma/PHF.lean
 M	Mathri/Sin/F64/AnyMode/NoFma/Red.lean
 A	Mathri/Sin/F64/AnyMode/PHF.lean
@@ -3730,6 +4421,10 @@ M	Mathri/Special/BesselJ/F32/Spec.lean
 M	Mathri/Special/BesselJ/F32/Tab.lean
 M	Mathri/Special/BesselJ/F64/FarPhF.lean
 M	Mathri/Special/BesselJ/F64/FarY.lean
+A	Mathri/Special/BesselJ/F64/FnM.lean
+A	Mathri/Special/BesselJ/F64/KerM.lean
+A	Mathri/Special/BesselJ/F64/RowM.lean
+A	Mathri/Special/BesselJ/F64/TabM.lean
 A	Mathri/Special/BesselJ/RowLow.lean
 M	Mathri/Special/BesselK/F32/Ker.lean
 A	Mathri/Special/BesselK/F32/Outer.lean
@@ -3746,7 +4441,18 @@ M	Mathri/Special/BesselK/F64/Main.lean
 M	Mathri/Special/BesselK/F64/Range.lean
 A	Mathri/Special/Cathetus/F64/AnyMode.lean
 M	Mathri/Special/Cosm1/F32/P0/Any.lean
+M	Mathri/Special/Cosm1/F64/Fn.lean
+A	Mathri/Special/Cosm1/F64/P0/GenSpmd.lean
+A	Mathri/Special/Cosm1/F64/Wide.lean
+A	Mathri/Special/Cot/F64/P0/GenSpmd.lean
+A	Mathri/Special/Cot/F64/P0/Wide.lean
 M	Mathri/Special/Cotpi/F64/Fn.lean
+A	Mathri/Special/Dawson/F64/Fma/Cells.lean
+A	Mathri/Special/Dawson/F64/Fma/Fn.lean
+A	Mathri/Special/Dawson/F64/Fma/Kernel.lean
+A	Mathri/Special/Dawson/F64/Fma/Poly.lean
+A	Mathri/Special/Dawson/F64/P4/Fma/Gen.lean
+A	Mathri/Special/Dawson/F64/P4/Fma/Spec.lean
 A	Mathri/Special/Digamma/F32/P0/Fast.lean
 A	Mathri/Special/Digamma/F32/P0/FastFn.lean
 M	Mathri/Special/Digamma/F32/P0/Gen.lean
@@ -3757,7 +4463,29 @@ A	Mathri/Special/Digamma/F32/P0/KerPoly.lean
 A	Mathri/Special/Digamma/F32/P0/KerReal.lean
 A	Mathri/Special/Digamma/F32/P0/KerSpec.lean
 A	Mathri/Special/Digamma/F32/P0/KerSum.lean
+A	Mathri/Special/Digamma/F64/AnyMode/Cert.lean
+A	Mathri/Special/Digamma/F64/AnyMode/Cert/Rows0.lean
+A	Mathri/Special/Digamma/F64/AnyMode/Cert/Rows1.lean
+A	Mathri/Special/Digamma/F64/AnyMode/Cert/Rows2.lean
+A	Mathri/Special/Digamma/F64/AnyMode/Cert/Rows3.lean
+A	Mathri/Special/Digamma/F64/AnyMode/Cert/Rows4.lean
+A	Mathri/Special/Digamma/F64/AnyMode/Cert/Rows5.lean
+A	Mathri/Special/Digamma/F64/AnyMode/Cert/Rows6.lean
+A	Mathri/Special/Digamma/F64/AnyMode/Cert/Rows7.lean
+A	Mathri/Special/Digamma/F64/AnyMode/Eval.lean
+A	Mathri/Special/Digamma/F64/AnyMode/Fn.lean
+A	Mathri/Special/Digamma/F64/AnyMode/Inst.lean
+A	Mathri/Special/Digamma/F64/AnyMode/Main.lean
+A	Mathri/Special/Digamma/F64/AnyMode/Poles.lean
+A	Mathri/Special/Digamma/F64/AnyMode/Recip.lean
+A	Mathri/Special/Digamma/F64/AnyMode/Row.lean
+A	Mathri/Special/Digamma/F64/AnyMode/Spec.lean
+A	Mathri/Special/Digamma/F64/AnyMode/Sum.lean
 M	Mathri/Special/Digamma/Spec.lean
+A	Mathri/Special/Erfcx/F64/P3/Fma/Fn.lean
+A	Mathri/Special/Erfcx/F64/P3/Fma/Gen.lean.draft
+A	Mathri/Special/Erfcx/F64/P3/Fma/Kernel.lean
+A	Mathri/Special/Erfcx/F64/P3/Fma/Spec.lean.draft
 M	Mathri/Special/Exprel/F32/P0/AnyEx.lean
 A	Mathri/Special/Exprel/F32/P0/Sq.lean
 A	Mathri/Special/Exprel/F32/P0/SqInst.lean
@@ -3768,14 +4496,30 @@ M	Mathri/Special/F32/AnySin.lean
 A	Mathri/Special/F32/DirRnd.lean
 A	Mathri/Special/F32/LnM.lean
 A	Mathri/Special/F32/SinAny.lean
+A	Mathri/Special/F64/ErfcxFma/Fn.lean
+A	Mathri/Special/F64/ErfcxFma/Spec.lean
 A	Mathri/Special/F64/EstW.lean
 A	Mathri/Special/F64/MaTight.lean
 A	Mathri/Special/F64/QuotExactM.lean
+A	Mathri/Special/F64/RelM.lean
 M	Mathri/Special/Jincpi/F32/Far.lean
 M	Mathri/Special/Jincpi/F32/Fn.lean
 A	Mathri/Special/Jincpi/F32/P0/Any.lean
 M	Mathri/Special/Jincpi/F32/Row.lean
 M	Mathri/Special/Jincpi/F32/Spec.lean
+A	Mathri/Special/Jincpi/F64/Big.lean
+A	Mathri/Special/Jincpi/F64/BigIR.lean
+A	Mathri/Special/Jincpi/F64/BigK.lean
+M	Mathri/Special/Jincpi/F64/Fn.lean
+A	Mathri/Special/Jincpi/F64/P0/Any.lean
+M	Mathri/Special/Jincpi/F64/Range.lean
+M	Mathri/Special/Logcosh/F32/P0/Any.lean
+M	Mathri/Special/Logcosh/F32/P0/Gen.lean
+A	Mathri/Special/Logcosh/F32/P0/Tab.lean
+A	Mathri/Special/Logcosh/F32/P0/TabKer.lean
+A	Mathri/Special/Logcosh/F32/P0/TabReal.lean
+A	Mathri/Special/Logcosh/F32/P0/TabRnd.lean
+A	Mathri/Special/Logcosh/F32/P0/TabSmall.lean
 A	Mathri/Special/Logistic/F64/AnyMode/LogitInst.lean
 M	Mathri/Special/Logistic/F64/AnyMode/NoFma.lean
 M	Mathri/Special/Logistic/F64/AnyMode/NoFmaLogit.lean
@@ -3786,6 +4530,10 @@ A	Mathri/Special/Logistic/F64/P2/TabFn.lean
 A	Mathri/Special/Logistic/F64/P2/TabInst.lean
 M	Mathri/Special/Logistic/F64/Ulp.lean
 D	Mathri/Special/Logistic/F64/UlpLogit.lean
+A	Mathri/Special/Ndtr/F64/P5/Fma/Fn.lean
+A	Mathri/Special/Ndtr/F64/P5/Fma/Gen.lean
+A	Mathri/Special/Ndtr/F64/P5/Fma/Kernel.lean
+A	Mathri/Special/Ndtr/F64/P5/Fma/Spec.lean
 A	Mathri/Special/Ndtri/F64/AnyMode/Row/Cell.lean
 A	Mathri/Special/Ndtri/F64/AnyMode/Row/Fn.lean
 A	Mathri/Special/Ndtri/F64/AnyMode/Row/Ker.lean
@@ -3797,7 +4545,15 @@ M	Mathri/Special/Ndtri/F64/P3/Inst.lean
 A	Mathri/Special/Powm1/F64/AnyFn.lean
 A	Mathri/Special/Powm1/F64/AnyPaths.lean
 A	Mathri/Special/Powm1/F64/AnySpec.lean
+A	Mathri/Special/Powm1/F64/AnyTiny.lean
+A	Mathri/Special/Powm1/F64/EndsFn.lean
+A	Mathri/Special/Powm1/F64/EndsSpec.lean
+A	Mathri/Special/Powm1/F64/EndsTiny.lean
 A	Mathri/Special/Powm1/F64/P0/Any.lean
+M	Mathri/Special/Powm1/F64/P0/Gen.lean
+M	Mathri/Special/Powm1/F64/Run.lean
+M	Mathri/Special/Powm1/F64/Spec.lean
+M	Mathri/Special/Powm1/F64/Tiny.lean
 A	Mathri/Special/Rcbrt/AnyErr.lean
 A	Mathri/Special/Rcbrt/AnyKer.lean
 M	Mathri/Special/Rcbrt/F32/Fn.lean
@@ -3832,6 +4588,22 @@ M	Mathri/Special/Trigamma/F32/P0/Any.lean
 M	Mathri/Special/Trigamma/F32/P0/Ap.lean
 M	Mathri/Special/Trigamma/F32/P0/Fn.lean
 M	Mathri/Special/Trigamma/F32/P0/Spec.lean
+A	Mathri/Special/Trigamma/F64/AnyMode/Cert.lean
+A	Mathri/Special/Trigamma/F64/AnyMode/Cert/Rows0.lean
+A	Mathri/Special/Trigamma/F64/AnyMode/Cert/Rows1.lean
+A	Mathri/Special/Trigamma/F64/AnyMode/Cert/Rows2.lean
+A	Mathri/Special/Trigamma/F64/AnyMode/Cert/Rows3.lean
+A	Mathri/Special/Trigamma/F64/AnyMode/Cert/Rows4.lean
+A	Mathri/Special/Trigamma/F64/AnyMode/Cert/Rows5.lean
+A	Mathri/Special/Trigamma/F64/AnyMode/Cert/Rows6.lean
+A	Mathri/Special/Trigamma/F64/AnyMode/Cert/Rows7.lean
+A	Mathri/Special/Trigamma/F64/AnyMode/Eval.lean
+A	Mathri/Special/Trigamma/F64/AnyMode/Fn.lean
+A	Mathri/Special/Trigamma/F64/AnyMode/Inst.lean
+A	Mathri/Special/Trigamma/F64/AnyMode/Main.lean
+A	Mathri/Special/Trigamma/F64/AnyMode/Row.lean
+A	Mathri/Special/Trigamma/F64/AnyMode/Spec.lean
+M	Mathri/Special/Trigamma/F64/Row.lean
 A	Mathri/Tan/F32/AnyMode/Row.lean
 A	Mathri/Tan/F32/AnyMode/RowDir.lean
 A	Mathri/Tan/F32/AnyMode/RowErr.lean
@@ -3856,6 +4628,8 @@ A	Mathri/Tan/F64/AnyMode/QuickQuot.lean
 M	Mathri/Tan/F64/AnyMode/Spec.lean
 A	Mathri/Tan/F64/AnyMode/Wide.lean
 A	Mathri/Tan/F64/AnyMode/WideSpec.lean
+A	Mathri/Tan/F64/CR/GenSpmd.lean
+A	Mathri/Tan/F64/CR/Wide.lean
 A	Mathri/Tan/F64/P0/GenSpmd.lean
 A	Mathri/Tan/F64/P10/GenSpmd.lean
 A	Mathri/Tan/F64/P2/GenSpmd.lean
@@ -3894,7 +4668,9 @@ M	docs/cbrt.md
 M	docs/cbrtf.md
 M	docs/cosf.md
 M	docs/cosm1.md
+M	docs/cot.md
 M	docs/cotpi.md
+M	docs/dawson.md
 M	docs/digamma.md
 M	docs/erf.md
 M	docs/erfc.md
@@ -3917,6 +4693,7 @@ M	docs/exptab.md
 M	docs/hypot.md
 M	docs/hypotf.md
 M	docs/jincpi.md
+M	docs/lgamma.md
 M	docs/log.md
 M	docs/log10.md
 M	docs/log10f.md
@@ -3925,8 +4702,10 @@ M	docs/log1pf.md
 M	docs/log2.md
 M	docs/log2f.md
 M	docs/log2p1f.md
+M	docs/logcosh.md
 M	docs/logf.md
 M	docs/logistic.md
+M	docs/ndtr.md
 M	docs/ndtri.md
 M	docs/optimizing.md
 M	docs/pi.md
@@ -3953,7 +4732,9 @@ M	tests/ext_besselin.c
 M	tests/ext_besselk.c
 M	tools/buildpar.py
 M	tools/checklib.py
+A	tools/complexest.py
 M	tools/estlib.py
+A	tools/gen_asinf_lane.py
 M	tools/gen_asinf_row.py
 A	tools/gen_asinf_small.py
 M	tools/gen_bessel_j.py
