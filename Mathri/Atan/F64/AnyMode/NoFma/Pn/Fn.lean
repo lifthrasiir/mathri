@@ -1,6 +1,6 @@
 /-
 The programs of the binary64 `asin` and `acos` `_pN` without FMA outside round-to-nearest: the FMA-free
-programs on `x·S(x²)` (`Mathri.Atan.Geo.fnN`, their tables) run in the caller's mode where
+programs on `x·S(x²)` (`Mathri.Atan.Geo.fnN`, their tables) run, the arguments below the table first, in the caller's mode where
 `lo ≤ |x| < 0.998`, and the faithful `anfAsinFn` and `anfAcosFn` on the other finite inputs.
 
 * the tight ones keep the high and low parts of the last sum and end in `fixDD`: faithful;
@@ -43,24 +43,38 @@ def shellIR (lo hi : BitVec 64) (cs : List Col) (os : List SL.Op)
     (.ite (.ult (.and (.bits64 (v# 0)) (.word 0x7fffffffffffffff#64)) (.word lo)) e
       (slow.cold cold (v# 0)))⟩
 
+/-- `shellIR` with the test for the arguments below the table first: of the inputs spread over all exponents
+nearly every one is there. -/
+def shellTIR (lo hi : BitVec 64) (cs : List Col) (os : List SL.Op)
+    (k : Exp (SL.Ctx [.u32, .f64, .f64] (SL.after os (SL.bump cs.length 2))) .f64) (e : Exp [.f64] .f64)
+    (slow : Fn1D) (cold name : String) : Fn1D :=
+  ⟨name, .note (.rem "In any rounding mode, without FMA. Below the range of the table the result is x (pi/2 \
+      for acos), inside it the polynomial of the cell; every other x takes the full program.") <|
+   .ite (.ult (.and (.bits64 (v# 0)) (.word 0x7fffffffffffffff#64)) (.word lo)) e
+    (.ite (.expect (.ult (.isub (.and (.bits64 (v# 0)) (.word 0x7fffffffffffffff#64)) (.word lo))
+      (.word (hi - lo))) true) (kerNIR true cs os k) (slow.cold cold (v# 0)))⟩
+
+/-- `RN(π/2)`, within an ulp of `arccos x` for `|x| < 2^-55`. -/
+def acosTinyPnIR : Exp [.f64] .f64 := .f64 wPI2h
+
 /-- `asin`, faithful. -/
 def asinFn (name : String) : Fn1D :=
-  shellIR (wLoS + 1) wHiS (cols8 P0.GeoAsinData.T P0.GeoAsinData.U) asinOps (hlIR _ 20 0 fixDDIR) (v# 0)
+  shellTIR (wLoS + 1) wHiS (cols8 P0.GeoAsinData.T P0.GeoAsinData.U) asinOps (hlIR _ 20 0 fixDDIR) (v# 0)
     (anfAsinFn "mathri_asin_full_any_nf") "asin_full_any_nf" name
 
 /-- `acos`, faithful. -/
 def acosFn (name : String) : Fn1D :=
-  shellIR wLoC wHiS (cols8 P0.GeoAsinData.T P0.GeoAsinData.U) acosOps (hlIR _ 4 0 fixDDIR) anfAcosTinyIR
+  shellTIR wLoC wHiS (cols8 P0.GeoAsinData.T P0.GeoAsinData.U) acosOps (hlIR _ 4 0 fixDDIR) acosTinyPnIR
     (anfAcosFn "mathri_acos_full_any_nf") "acos_full_any_nf" name
 
 /-- `asin` within `2^18` ulp. -/
 def asinLoFn (name : String) : Fn1D :=
-  fnN wLoS wHiS true (cols4 P18.GeoAsinData.T P18.GeoAsinData.U) ops4n (v# 0)
+  shellTIR wLoS wHiS (cols4 P18.GeoAsinData.T P18.GeoAsinData.U) ops4n (SL.varIR _ 0) (v# 0)
     (anfAsinFn "mathri_asin_full_any_nf") "asin_full_any_nf" name
 
 /-- `acos` within `2^19` ulp. -/
 def acosLoFn (name : String) : Fn1D :=
-  fnN wLoC wHiS true (cols4 P18.GeoAsinData.T P18.GeoAsinData.U) ops4nc anfAcosTinyIR
+  shellTIR wLoC wHiS (cols4 P18.GeoAsinData.T P18.GeoAsinData.U) ops4nc (SL.varIR _ 0) acosTinyPnIR
     (anfAcosFn "mathri_acos_full_any_nf") "acos_full_any_nf" name
 
 end Mathri.Atan.F64.AnyMode.NoFma.Pn
