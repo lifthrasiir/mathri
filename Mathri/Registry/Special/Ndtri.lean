@@ -17,7 +17,7 @@ open Mathri.Special
 
 def ndtriEntries : Entries where
   -- what `mathri_ndtri_p3` runs outside round-to-nearest
-  altModes64 := [Ndtri.F64.P3.Inst.alt false]
+  altModes64 := [Ndtri.F64.P3.Inst.altRow]
   altModes64NoFma := [Ndtri.F64.P3.Inst.alt true]
   fams := [
     { F := Ndtri.ndtrif

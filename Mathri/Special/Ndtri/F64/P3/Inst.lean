@@ -2,12 +2,15 @@
 `mathri_ndtri_p3`: the binary64 `Φ⁻¹` within 8 ulp, with no axiom, with FMA or without (`nf`): `√2` times
 `-erfc⁻¹ (2x)` from the table of `Mathri.Special.Erfinv.F64.Row.Fn` on the normal `x < 1`; elsewhere (the
 subnormals, zeros, ends and NaN) the program of every rounding mode (`Mathri.Special.Ndtri.F64.AnyMode.ndFn`), out of
-line, which `Mathri.Registry.altModes64` also runs outside round-to-nearest on every input.
+line, which outside round-to-nearest runs on every input without FMA; with FMA the table does there too
+(`Mathri.Special.Ndtri.F64.AnyMode.Row.ndRowFn`).
 -/
 module
 
 public import Mathri.Special.Erfinv.F64.Row.Prog
 public import Mathri.Special.Ndtri.F64.AnyMode.NoFma
+public import Mathri.Special.Ndtri.F64.AnyMode.Row.Fn
+import Mathri.Special.Ndtri.F64.AnyMode.Row.Spec
 public import Mathri.Special.Ndtri.Promise
 public import Mathri.Promise.Alt64
 import Mathri.F64.Class
@@ -125,7 +128,7 @@ def p3 (nf : Bool) : CertifiedNdtri where
   theorem_ := s!"Mathri.Special.Ndtri.F64.P3.Inst.p3 {nf}"
   sound := spec nf _
 
-/-- The entries for `Mathri.Registry.altModes64` and `altModes64NoFma`. -/
+/-- The entry for `Mathri.Registry.altModes64NoFma`. -/
 def alt (nf : Bool) : AltMode64 where
   F := ndtri64
   onRun g := fun | .cr => NdtriSpec64CR g | .p n => NdtriSpec64 g n
@@ -139,5 +142,20 @@ def alt (nf : Bool) : AltMode64 where
     · rw [hm, runAlt64_wEvery64_nearest]; exact (p3 nf).sound
     · rw [runAlt64_wEvery64 _ _ _ hm]; exact nd_spec m
   theorem_ := "Mathri.Special.Ndtri.F64.AnyMode.nd_spec"
+
+/-- The entry for `Mathri.Registry.altModes64`: the table in the caller's mode, with FMA. -/
+def altRow : AltMode64 where
+  F := ndtri64
+  onRun g := fun | .cr => NdtriSpec64CR g | .p n => NdtriSpec64 g n
+  promise_iff _ a := by cases a <;> exact Iff.rfl
+  impl := ofNdtri (p3 false)
+  alt := AnyMode.Row.ndRowFn Row.Data.T Row.Data.H ndFn "ndtri_any_rest" "mathri_ndtri_p3_any"
+  bound := wEvery64
+  anyMode m _ := by
+    change NdtriSpec64 ((p3 false).fn.runAlt64 _ wEvery64 m) 3
+    by_cases hm : m = .nearest
+    · rw [hm, runAlt64_wEvery64_nearest]; exact (p3 false).sound
+    · rw [runAlt64_wEvery64 _ _ _ hm]; exact AnyMode.Row.ndRow_spec _ _ m
+  theorem_ := "Mathri.Special.Ndtri.F64.AnyMode.Row.ndRow_spec"
 
 end Mathri.Special.Ndtri.F64.P3.Inst
