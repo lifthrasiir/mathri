@@ -147,7 +147,7 @@ With FMA, `p0` and the tiers below it run on the tables and reductions of [the f
 
   In exact numbers that is `p0`'s formula, whose error bound it takes (`tq_formula`, `tq_formulaB`). The largest error found is 1.02 ulp.
 
-`cosh_p2` stays under the `_p2` to `_p5` names of the SPMD versions; `sinh_p2` and `tanh_p2` are work versions with FMA. In the directed modes the programs run `sha`, `cha` and `tha` as before (`Mathri/Sinh/F64/AnyMode/TabInst.lean`).
+`cosh_p2` stays under the `_p2` to `_p5` names of the SPMD versions; `sinh_p2` and `tanh_p2` are work versions with FMA. In the directed modes the programs run `sha`, `cha` and `tha` ([below](#directed-rounding-modes)).
 
 ### The second stages of `cr`
 
@@ -323,7 +323,15 @@ Without FMA, the directed modes of `cosh_p0` and `cosh_p2` select the main range
 
 `tha_spec` (`TanhPath.lean`) makes it faithful in round-down, round-up and round-toward-zero below the bound (the quotient within `2^-60` relatively, `thaRatio_real` in `TanhNDErr.lean`), and `tanh_alt64_spec` (`TanhInst.lean`) gives `TanhSpec64` with `p = 0` in every mode, and so the `p = 2` of `tanh_p2`. In round-down, round-up and round-toward-zero, with FMA, `tanh_p0` goes from 166 / 166 to 91.3 / 16.1 cycles and `_x8` from 257 / 30.7 to 189 / 15.4.
 
-`mathri_sinh_cr` and `mathri_cosh_cr` have such a program too, with FMA and for `2^-26 ≤ |x| < 708` (`Mathri.Sinh.F64.AnyMode.CrInst`, [`SinhCrFn.lean`](../Mathri/Sinh/F64/AnyMode/SinhCrFn.lean), [why](../DEVELOPING.md#no-change-of-mode-in-the-directed-modes)): the same kernel as a double-double and a rounding test, below 1/8 for `sinh` on `x` plus its odd polynomial. Where the test fails, for under 1% of the inputs (3% of those of `sinh` below 1/4), they take [the end of `_in`](#interval-versions). `sinh_p2` and `cosh_p2` run the programs of `p0`. `mathri_tanh_cr` has one for every `|x| ≥ 2^-26` ([`TanhCrFn.lean`](../Mathri/Sinh/F64/AnyMode/TanhCrFn.lean)): `E/(E + 2)` with `E = e^(2|x|) - 1` as in [`expm1`](expm1.md#directed-rounding-modes), a quotient of double-doubles, and past 20 the value next to `±1`. Its test fails on under 2% of the inputs.
+The entries of the programs with FMA run these programs on every input, the infinities and NaN included, so no call changes the mode ([`Full.lean`](../Mathri/Sinh/F64/AnyMode/Full.lean), `FullSinh.lean`, `FullCosh.lean`, `FullTanh.lean`, `FullInst.lean`). In front of them (`near`) stand two tests that hardly ever change over inputs of one kind:
+
+    S ≤ |x| < H               near                                    S = 2^-26 (tanh: 2^-27), H = 700 (tanh: 19.06…)
+    |x| < S or B ≤ |x| < ∞    x or 1 for a tiny x, ±∞ or ±1 for a huge one: one select       B = 711 (tanh: 19.06…)
+    otherwise                 the program without FMA, which squares e^(a/2) next to overflow; the infinities, NaN
+
+Over all magnitudes tiny and huge arguments are about as frequent, and a branch between them would be mispredicted every other time. `runAlt64_every` turns a program right on every input into an entry with no test of the word (`MATHRI_RM_ALT`).
+
+`mathri_sinh_cr` and `mathri_cosh_cr` have such a program too, with FMA and from `2^-1020` up ([`FullCr.lean`](../Mathri/Sinh/F64/AnyMode/FullCr.lean); for `2^-26 ≤ |x| < 708` [`SinhCrFn.lean`](../Mathri/Sinh/F64/AnyMode/SinhCrFn.lean), [why](../DEVELOPING.md#no-change-of-mode-in-the-directed-modes)): the same kernel as a double-double and a rounding test, below 1/8 for `sinh` on `x` plus its odd polynomial. Below `2^-26` and from 711 up the result is `fma(u, v, u)` in the mode, on operands chosen by selects: `u = x` (`1` for `cosh`) and `v = 2^-60` round as the function does (`stepUp_isRound`), `u = ±MAX` and `v = 2` overflow. Where the test fails, for under 1% of the inputs (3% of those of `sinh` below 1/4), and between 708 and 711, they take [the end of `_in`](#interval-versions). `sinh_p2` and `cosh_p2` run the programs of `p0`. `mathri_tanh_cr` has one for every `|x| ≥ 2^-26` ([`TanhCrFn.lean`](../Mathri/Sinh/F64/AnyMode/TanhCrFn.lean)): `E/(E + 2)` with `E = e^(2|x|) - 1` as in [`expm1`](expm1.md#directed-rounding-modes), a quotient of double-doubles, and past 20 the value next to `±1`. Its test fails on under 2% of the inputs.
 
 Without FMA, outside round-to-nearest, programs of the caller's mode run too ([`Mathri/Sinh/F64/AnyMode/NoFma/`](../Mathri/Sinh/F64/AnyMode/NoFma/)), none on an axiom but `_in`'s. Every `pN` of `cosh` and `sinh` combines `exp`'s FMA-free kernel at `±|x|` (`cosh` as `fixDD` of a sum within 63·2<sup>-60</sup>), with odd terms for `sinh` below 1/8 and half a square next to overflow; `tanh_p0` and `p2` take `E/(E + 2)`, `E = e^(2|x|) - 1`. `cr` first tries a rounding test on a double-double of the same form (`cosh` and `sinh` for `2^-1020 ≤ |x| < 690`). `_in` first tries a two-ended test on it, and goes behind the mode switch where that does not decide.
 
