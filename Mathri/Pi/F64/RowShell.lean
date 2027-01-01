@@ -231,8 +231,8 @@ theorem rowFn_spec {cos : Bool} {rest : Exp [.u32, .f64, .f64, .u64, .u64, .f64]
 
 /-- The program of an enclosure. -/
 def rowFnI (cos : Bool) (rest : Exp [.u32, .f64, .f64, .u64, .u64, .f64] (.tup [.f64, .f64]))
-    (slow : Fn1DI) (sname name : String) : Fn1DI :=
-  ⟨name, rowShellIR (.let_ "y" (rowExactIR cos) (.tcons (v# 0) (.tcons (v# 0) .tnil))) rest sname slow.body⟩
+    (slow : Fn1DI) (sname name : String) (hint : Inline := .cold) : Fn1DI :=
+  ⟨name, rowShellIR (.let_ "y" (rowExactIR cos) (.tcons (v# 0) (.tcons (v# 0) .tnil))) rest sname slow.body hint⟩
 
 private theorem enclX_point {r : Binary64} {v : ℝ} (hf : Fin64 r) (hv : val r = v) : EnclX r r v :=
   ⟨by rw [← hv]; exact encl_self hf, fun h => absurd rfl h,
@@ -247,21 +247,21 @@ theorem rowFnI_spec {cos : Bool} {rest : Exp [.u32, .f64, .f64, .u64, .u64, .f64
         (.cons i (.cons t (.cons kf (.cons ax (.cons ux (.cons x .nil)))))) =
         ((R x i t).1, (R x i t).2, ()))
     (hR : RestGood cos R (fun y v => EnclX y.1 y.2 v)) {slow : Fn1DI}
-    (hs : PiSpec64In (ppFnOf cos) slow.run) (sname name : String) :
-    PiSpec64In (ppFnOf cos) (rowFnI cos rest slow sname name).run := by
+    (hs : PiSpec64In (ppFnOf cos) slow.run) (sname name : String)
+    {hint : Inline} : PiSpec64In (ppFnOf cos) (rowFnI cos rest slow sname name hint).run := by
   have key : ∀ x, _ := fun x => rowShell_cases (cos := cos)
     (ex := .let_ "y" (rowExactIR cos) (.tcons (v# 0) (.tcons (v# 0) .tnil)))
     (rest := rest) (E := fun v => (v, v, ())) (R := fun x i t => ((R x i t).1, (R x i t).2, ()))
     (fun i t kf ax ux x => ⟨by simp only [Exp.evalP, Env.get, rowExactIR_eval], hr i t kf ax ux x⟩)
-    sname slow.body x
+    sname slow.body x (hint := hint)
   have run_eq : ∀ {x a b : Binary64}, (rowShellIR (.let_ "y" (rowExactIR cos) (.tcons (v# 0) (.tcons (v# 0) .tnil)))
-      rest sname slow.body).evalP (fun w => ExecFloat.Binary.ofNatBits w) (.cons x .nil) = (a, b, ()) →
-      (rowFnI cos rest slow sname name).run x = (a, b) := by
+      rest sname slow.body hint).evalP (fun w => ExecFloat.Binary.ofNatBits w) (.cons x .nil) = (a, b, ()) →
+      (rowFnI cos rest slow sname name hint).run x = (a, b) := by
     intro x a b h; unfold Fn1DI.run Exp.eval rowFnI; rw [h]
   have run_slow : ∀ {x : Binary64}, (rowShellIR (.let_ "y" (rowExactIR cos) (.tcons (v# 0) (.tcons (v# 0) .tnil)))
-      rest sname slow.body).evalP (fun w => ExecFloat.Binary.ofNatBits w) (.cons x .nil) =
+      rest sname slow.body hint).evalP (fun w => ExecFloat.Binary.ofNatBits w) (.cons x .nil) =
         slow.body.evalP (fun w => ExecFloat.Binary.ofNatBits w) (.cons x .nil) →
-      (rowFnI cos rest slow sname name).run x = slow.run x := by
+      (rowFnI cos rest slow sname name hint).run x = slow.run x := by
     intro x h; unfold Fn1DI.run Exp.eval rowFnI; rw [h]
   cases cos
   · refine ⟨fun x hx hn => ?_, fun x hx n hn => ?_, fun x hnf => ?_⟩

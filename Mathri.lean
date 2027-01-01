@@ -4289,6 +4289,7 @@ public import Mathri.Pi.F64.AnyMode.Prom
 public import Mathri.Pi.F64.AnyMode.Red
 public import Mathri.Pi.F64.AnyMode.RowCr
 public import Mathri.Pi.F64.AnyMode.RowFn
+public import Mathri.Pi.F64.AnyMode.RowIn
 public import Mathri.Pi.F64.AnyMode.RowInst
 public import Mathri.Pi.F64.AnyMode.RowKerReal
 public import Mathri.Pi.F64.AnyMode.RowKernel
@@ -4344,6 +4345,7 @@ public import Mathri.Pi.F64.P3.Inst
 public import Mathri.Pi.F64.P3.Kernel
 public import Mathri.Pi.F64.Red
 public import Mathri.Pi.F64.RowFar
+public import Mathri.Pi.F64.RowFarIn
 public import Mathri.Pi.F64.RowFn
 public import Mathri.Pi.F64.RowInst
 public import Mathri.Pi.F64.RowKerReal
