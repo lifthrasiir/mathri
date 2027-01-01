@@ -176,56 +176,22 @@ private theorem arm_ops (m : Mode) {s l w yh yl : Binary64} {a Y : ℝ}
     show (0 : ℝ) ≤ a * (8 - 1 / 2 ^ 40) / 2 ^ 104 from
       div_nonneg (mul_nonneg hpos.le (by norm_num)) (by positivity)]
 
-/-- **The polynomial path** of a base, for `2^-56 ≤ |x| < T`. -/
-theorem bxArm_spec {B : BaseW} {ker : BaseKer} {lam T F bnd : ℝ}
-    (hB : BaseOK B ker lam T F bnd) (m : Mode) {x : Binary64} (hx : Fin64 x)
-    (h0 : 1 / 2 ^ 56 ≤ |val x|) (h1 : |val x| < T) :
-    ∃ δ, DDOK (bxArm B m x) (Real.exp (val x * lam) - 1) δ := by
-  set X := val x with hXd
-  have hX : 0 < |X| := lt_of_lt_of_le (by positivity) h0
-  have hlam0 : 0 < lam := lt_of_lt_of_le (by norm_num) hB.lam_lo
-  have hTl : T * lam ≤ 1 / 16 := hB.poly_hi.trans (by norm_num)
-  have hT1 : T ≤ 1 := by
-    by_contra h
-    have := mul_le_mul (le_of_lt (not_le.1 h)) hB.lam_lo (by norm_num)
-      (le_trans (by norm_num) (le_of_lt (not_le.1 h)))
-    linarith only [this, hTl]
-  have h500 : 1 / 2 ^ 500 ≤ |X| :=
-    le_trans (one_div_le_one_div_of_le (by positivity) (pow_le_pow_right₀ (by norm_num)
-      (by norm_num))) h0
-  obtain ⟨fh, fL, e1, e2, el⟩ := dd_spec hB m hx h500
-    (le_trans (h1.le.trans hT1) (one_le_pow₀ (by norm_num)))
-  rw [← hXd] at e1 e2 el
-  set yh := bxH B m x with hyh
-  set yl := bxL B m x with hyl
+/-- The polynomial path at a double-double: `(s, l, w)`. -/
+noncomputable def ddArm (m : Mode) (yh yl : Binary64) : Binary64 × Binary64 × Binary64 :=
+  let p := polyArm m yh
+  (p.1, ExecFloat.Binary.add p.2.1 (ExecFloat.Binary.fma yl p.1 yl m) m,
+    ExecFloat.Binary.add (ExecFloat.Binary.add p.2.2 p.2.2 m)
+      (ExecFloat.Binary.mul (emAbs yh) (d64 wP96) m) m)
+
+/-- **The polynomial path at a double-double** `yh + yl` close to `t`. -/
+theorem ddArm_spec (m : Mode) {yh yl : Binary64} {t : ℝ} (fh : Fin64 yh) (fL : Fin64 yl)
+    (ha0 : 1 / 2 ^ 60 ≤ |val yh|) (ha1 : |val yh| ≤ 1 / 16) (ylY : |val yl| ≤ |val yh| / 2 ^ 48)
+    (aτ : |t - val yh| ≤ |val yh| / 2 ^ 48) (aτyl : |t - val yh - val yl| ≤ |val yh| / 2 ^ 100) :
+    ∃ δ, δ ≤ |val yh| / 2 ^ 58 ∧ DDOK (ddArm m yh yl) (Real.exp t - 1) δ := by
   set Y := val yh with hY
   set a := |Y| with had
-  set t := X * lam with htd
-  have atx : |t| = |X| * lam := by rw [htd, abs_mul, abs_of_pos hlam0]
-  have tlo : |X| * (69 / 100) ≤ |t| := by
-    rw [atx]; exact mul_le_mul_of_nonneg_left hB.lam_lo hX.le
-  have thi : |t| ≤ T * lam := by rw [atx]; exact mul_le_mul_of_nonneg_right h1.le hlam0.le
-  have thi' : |t| ≤ |X| * (231 / 100) := by
-    rw [atx]; exact mul_le_mul_of_nonneg_left hB.lam_hi hX.le
-  have alo : |X| * (68 / 100) ≤ a := by
-    have := abs_sub_abs_le_abs_sub t Y
-    rw [abs_sub_comm t, ← had] at this
-    linarith only [this, e2, tlo, hX]
-  have apos : 0 < a := lt_of_lt_of_le (mul_pos hX (by norm_num)) alo
-  have ha0 : 1 / 2 ^ 60 ≤ a := by
-    refine le_trans ?_ alo
-    refine le_trans ?_ (mul_le_mul_of_nonneg_right h0 (by norm_num))
-    norm_num
-  have ha1 : a ≤ 1 / 16 := by
-    have h5 := abs_sub_abs_le_abs_sub Y t
-    rw [← had] at h5
-    have h6 : |X| ≤ 1 / 16 * 2 := by
-      have := mul_le_mul_of_nonneg_left hB.lam_lo hX.le
-      rw [← atx] at this
-      linarith only [this, thi, hTl]
-    linarith only [h5, e2, thi, hB.poly_hi, h6]
-  have xa : |X| ≤ a * (148 / 100) := by linarith only [alo, apos]
-  have H := poly_spec m fh (by rw [← hY, ← had]; exact ha0) (by rw [← hY, ← had]; exact ha1)
+  have apos : 0 < a := lt_of_lt_of_le (by positivity) ha0
+  have H := poly_spec m fh (by exact ha0) (by exact ha1)
   rw [← hY] at H
   set p := polyArm m yh with hp
   have h30 : 0 ≤ a ^ 3 := by positivity
@@ -265,10 +231,6 @@ theorem bxArm_spec {B : BaseW} {ker : BaseKer} {lam T F bnd : ℝ}
   have wge := H.w_ge
   rw [← had] at wge
   have whi : val p.2.2 ≤ 1 / 4 := (le_abs_self _).trans H.w_le
-  have ylY : |val yl| ≤ a / 2 ^ 48 := by
-    refine el.trans ?_
-    have := mul_le_mul_of_nonneg_right xa (by positivity : (0 : ℝ) ≤ 8 / 2 ^ 52)
-    linarith only [this, apos]
   obtain ⟨fl', fw', ec, el', al, aw, wlo⟩ := arm_ops m (yh := yh) (yl := yl) (a := a) (Y := Y)
     H.fs H.fl H.fw fh fL hY.symm had.symm ha0 ha1 s10 (by simpa only [← had] using H.l_le')
     ylY wge whi
@@ -276,21 +238,10 @@ theorem bxArm_spec {B : BaseW} {ker : BaseKer} {lam T F bnd : ℝ}
   set l' := ExecFloat.Binary.add p.2.1 c m with hl'
   set w' := ExecFloat.Binary.add (ExecFloat.Binary.add p.2.2 p.2.2 m)
     (ExecFloat.Binary.mul (emAbs yh) (d64 wP96) m) m with hw'
-  have key : bxArm B m x = (p.1, l', w') := rfl
+  have key : ddArm m yh yl = (p.1, l', w') := rfl
   set V := Real.exp t - 1 with hVd
   -- the value
   set τ := t - Y with hτ
-  have aτ : |τ| ≤ a / 2 ^ 48 := by
-    rw [hτ, abs_sub_comm]
-    refine e2.trans ?_
-    have := mul_le_mul_of_nonneg_right xa (by positivity : (0 : ℝ) ≤ 7 / 2 ^ 52)
-    linarith only [this, apos]
-  have aτyl : |τ - val yl| ≤ a / 2 ^ 100 := by
-    have e : τ - val yl = -(Y + val yl - t) := by rw [hτ]; ring
-    rw [e, abs_neg]
-    refine e1.trans ?_
-    have := div_le_div_of_nonneg_right xa (by positivity : (0 : ℝ) ≤ 2 ^ 101)
-    linarith only [this, apos]
   have aE : |Real.exp Y| ≤ 11 / 10 := by
     have e : Real.exp Y = (Real.exp Y - 1) + 1 := by ring
     have := abs_add_le (Real.exp Y - 1) 1
@@ -379,7 +330,7 @@ theorem bxArm_spec {B : BaseW} {ker : BaseKer} {lam T F bnd : ℝ}
     unfold bxD polyD
     linarith only [h2', h190, apos]
   have sge : a / 2 ≤ |val p.1| := by simpa only [← had] using H.s_ge
-  refine ⟨bxD a, ?_⟩
+  refine ⟨bxD a, dle.trans (le_of_eq (by ring)), ?_⟩
   rw [key]
   refine ⟨H.fs, fl', fw', ?_, H.s_le, ?_, aw, ?_, herr, ?_, ?_⟩
   · refine le_trans ?_ sge
@@ -406,5 +357,69 @@ theorem bxArm_spec {B : BaseW} {ker : BaseKer} {lam T F bnd : ℝ}
     rw [add_div]
     unfold bxD polyD
     linarith only [h5, wlo, h30, apos, h190, tiny]
+
+/-- **The polynomial path** of a base, for `2^-56 ≤ |x| < T`. -/
+theorem bxArm_spec {B : BaseW} {ker : BaseKer} {lam T F bnd : ℝ}
+    (hB : BaseOK B ker lam T F bnd) (m : Mode) {x : Binary64} (hx : Fin64 x)
+    (h0 : 1 / 2 ^ 56 ≤ |val x|) (h1 : |val x| < T) :
+    ∃ δ, DDOK (bxArm B m x) (Real.exp (val x * lam) - 1) δ := by
+  set X := val x with hXd
+  have hX : 0 < |X| := lt_of_lt_of_le (by positivity) h0
+  have hlam0 : 0 < lam := lt_of_lt_of_le (by norm_num) hB.lam_lo
+  have hTl : T * lam ≤ 1 / 16 := hB.poly_hi.trans (by norm_num)
+  have hT1 : T ≤ 1 := by
+    by_contra h
+    have := mul_le_mul (le_of_lt (not_le.1 h)) hB.lam_lo (by norm_num)
+      (le_trans (by norm_num) (le_of_lt (not_le.1 h)))
+    linarith only [this, hTl]
+  have h500 : 1 / 2 ^ 500 ≤ |X| :=
+    le_trans (one_div_le_one_div_of_le (by positivity) (pow_le_pow_right₀ (by norm_num)
+      (by norm_num))) h0
+  obtain ⟨fh, fL, e1, e2, el⟩ := dd_spec hB m hx h500
+    (le_trans (h1.le.trans hT1) (one_le_pow₀ (by norm_num)))
+  rw [← hXd] at e1 e2 el
+  set yh := bxH B m x with hyh
+  set yl := bxL B m x with hyl
+  set Y := val yh with hY
+  set a := |Y| with had
+  set t := X * lam with htd
+  have atx : |t| = |X| * lam := by rw [htd, abs_mul, abs_of_pos hlam0]
+  have tlo : |X| * (69 / 100) ≤ |t| := by
+    rw [atx]; exact mul_le_mul_of_nonneg_left hB.lam_lo hX.le
+  have thi : |t| ≤ T * lam := by rw [atx]; exact mul_le_mul_of_nonneg_right h1.le hlam0.le
+  have thi' : |t| ≤ |X| * (231 / 100) := by
+    rw [atx]; exact mul_le_mul_of_nonneg_left hB.lam_hi hX.le
+  have alo : |X| * (68 / 100) ≤ a := by
+    have := abs_sub_abs_le_abs_sub t Y
+    rw [abs_sub_comm t, ← had] at this
+    linarith only [this, e2, tlo, hX]
+  have apos : 0 < a := lt_of_lt_of_le (mul_pos hX (by norm_num)) alo
+  have ha0 : 1 / 2 ^ 60 ≤ a := by
+    refine le_trans ?_ alo
+    refine le_trans ?_ (mul_le_mul_of_nonneg_right h0 (by norm_num))
+    norm_num
+  have ha1 : a ≤ 1 / 16 := by
+    have h5 := abs_sub_abs_le_abs_sub Y t
+    rw [← had] at h5
+    have h6 : |X| ≤ 1 / 16 * 2 := by
+      have := mul_le_mul_of_nonneg_left hB.lam_lo hX.le
+      rw [← atx] at this
+      linarith only [this, thi, hTl]
+    linarith only [h5, e2, thi, hB.poly_hi, h6]
+  have xa : |X| ≤ a * (148 / 100) := by linarith only [alo, apos]
+  have ylY : |val yl| ≤ a / 2 ^ 48 := by
+    refine el.trans ?_
+    have := mul_le_mul_of_nonneg_right xa (by positivity : (0 : ℝ) ≤ 8 / 2 ^ 52)
+    linarith only [this, apos]
+  obtain ⟨δ, -, H⟩ := ddArm_spec m (t := t) fh fL ha0 ha1 ylY (by
+    rw [abs_sub_comm]
+    refine e2.trans ?_
+    have := mul_le_mul_of_nonneg_right xa (by positivity : (0 : ℝ) ≤ 7 / 2 ^ 52)
+    linarith only [this, apos]) (by
+    rw [show t - val yh - val yl = -(Y + val yl - t) by rw [hY]; ring, abs_neg]
+    refine e1.trans ?_
+    have := div_le_div_of_nonneg_right xa (by positivity : (0 : ℝ) ≤ 2 ^ 101)
+    linarith only [this, apos])
+  exact ⟨δ, H⟩
 
 end Mathri.Expm1
