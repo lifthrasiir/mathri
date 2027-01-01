@@ -8,6 +8,7 @@ module
 
 public import Mathri.Pi.F64.AnyMode.RowProm
 public import Mathri.Pi.F64.AnyMode.RowCr
+public import Mathri.Pi.F64.AnyMode.RowFix
 public import Mathri.Pi.F64.RowsData
 public import Mathri.Pi.F64.RowInst
 public import Mathri.Pi.F64.RowLowInst
@@ -31,7 +32,7 @@ def sumFn : Bool → String → Fn1D
 
 /-- `sinpi` or `cospi` within an ulp. -/
 def fixFn : Bool → String → Fn1D
-  | false => sinpiRowFn W fixDDIR piNfOddEnds
+  | false => sinpiRowFn W fixDDIR sinFixEndsIR
   | true => cospiRowFn W fixDDIR (.f64 wAnOne)
 
 private theorem sum_spec (cos : Bool) {w : PiFn} (hw : w = ppFnOf cos) {f : Fn1D} {p : ℤ} (hp : 2 ≤ p)

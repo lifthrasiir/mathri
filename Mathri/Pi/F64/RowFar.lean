@@ -63,11 +63,10 @@ theorem rowFarFn_run (ends : Exp [.f64] .f64) (slow : Fn1D) (sname name : String
   simp only [Exp.evalM, Env.get, Env.pushT, decide_eq_true_eq, window]
   rfl
 
-theorem sinCrFarIR_evalM (slow : Fn1D) (sname : String) (x : Binary64) :
-    (sinCrFarIR slow sname).evalM .nearest (fun w => ExecFloat.Binary.ofNatBits w) (.cons x .nil) =
-      if alt64Cond wPiNfLo x then slow.run x
-      else if alt64Cond wAnInf (sinCrEnds .nearest x) then sinCrEnds .nearest x else slow.run x := by
-  rw [← Fn1D.runM_nearest slow]
+theorem sinCrFarIR_evalM (slow : Fn1D) (sname : String) (m : Mode) (x : Binary64) :
+    (sinCrFarIR slow sname).evalM m (fun w => ExecFloat.Binary.ofNatBits w) (.cons x .nil) =
+      if alt64Cond wPiNfLo x then slow.runM m x
+      else if alt64Cond wAnInf (sinCrEnds m x) then sinCrEnds m x else slow.runM m x := by
   unfold Fn1D.runM sinCrFarIR farCall
   simp only [Exp.evalM, Env.get, Env.pushT, decide_eq_true_eq, sinCrEndsIR_evalM]
   rfl
@@ -195,7 +194,7 @@ theorem sinFar_spec {slow : Fn1D} (hs : SinPiSpec64 slow.run (some 0)) (sname na
 /-- **The correctly rounded `sinpi`**, far. -/
 theorem sinCrFar_spec {slow : Fn1D} (hs : SinPiSpec64 slow.run none) (sname fname name : String) :
     SinPiSpec64 (rowFarFn (sinCrFarIR slow sname) slow fname name).run none := by
-  refine sinFar_of hs (sinCrFarIR_evalM slow sname) (fun {x} hx he hn => ?_) (fun {x} hx he n hn => ?_) fname name
+  refine sinFar_of hs (fun x => by rw [sinCrFarIR_evalM, Fn1D.runM_nearest]) (fun {x} hx he hn => ?_) (fun {x} hx he n hn => ?_) fname name
   · split_ifs with hl hf
     · exact hs.1 x hx hn
     · rcases sinCrEnds_spec .nearest hx hl he with h | h | h
