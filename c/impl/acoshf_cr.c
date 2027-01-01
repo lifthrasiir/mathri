@@ -71,13 +71,22 @@ static MATHRI_NOINLINE MATHRI_COLD MATHRI_UNUSED float mathri_acoshf_cr_slow(flo
 #if MATHRI_FMA
 MATHRI_IMPL float mathri_impl_acoshf_cr(float x) {
   MATHRI_FP_EXCEPT
-  static const double k_f64_tab[1] MATHRI_POOL_ALIGN(1 * sizeof(double)) = {0x1p-35};
+  static const double k_f64_tab[10] MATHRI_POOL_ALIGN(10 * sizeof(double)) = {0x1p-35, 0x1p-38, 0x1.62e42fefa39efp-1, 0x1.5555824bd87efp-2, -0x1.00001acf5b94dp-1, -0x1.34p-6, 0x1.9333333333333p-6, -0x1.18p-5, 0x1.aaaaaaaaaaaabp-5, -0x1.8p-4};
   const double *k_f64 = k_f64_tab;
   MATHRI_OPAQUE(k_f64);
   const double kd0 = k_f64[0];
-  // acoshf, correctly rounded: the cell polynomial for 1 < x < 8, the slow program
-  // elsewhere. The kernel value r is a lower bound of arcosh x within a factor 1 + 2^-35,
-  // so where r and r*(1 + 2^-35) round to the same float that float is the result.
+  const double kd1 = k_f64[1];
+  const double kd2 = k_f64[2];
+  const double kd3 = k_f64[3];
+  const double kd4 = k_f64[4];
+  const double kd5 = k_f64[5];
+  const double kd6 = k_f64[6];
+  const double kd7 = k_f64[7];
+  const double kd8 = k_f64[8];
+  const double kd9 = k_f64[9];
+  // acoshf, correctly rounded: the cell polynomial for 1 < x < 8, the logarithm of 2x
+  // above. The kernel value r is a lower bound of arcosh x within a factor 1 + 2^-35, so
+  // where r and r*(1 + 2^-35) round to the same float that float is the result.
   const uint32_t ux = mathri_bits(x);
   if (mathri_expect(ux - 0x3f800000 - 1 < 0x17fffff, 1)) {
     // arcosh x = sqrt(x - 1)*G(x): G is a cubic c0 + c1*d + c2*d^2 + c3*d^3 on each cell of
@@ -97,7 +106,31 @@ MATHRI_IMPL float mathri_impl_acoshf_cr(float x) {
       return y;
     }
   } else {
-    return mathri_acoshf_cr_slow(x);
+    if (mathri_expect(ux - 0x41000000 < 0x3e800000, 1)) {
+      // From 8 up: the logarithm, a lower bound of arcosh x by at most 2^-38
+      // log X + log 2 + C(t), t = +-1/X^2, C(t) = log((1 + sqrt(1 + t))/2) by its Taylor
+      // polynomial, and log X by the kernel of the logarithms: X = 2^e * z, z in [1, 2), 2j
+      // picks the table row of z's top 8 fraction bits
+      const double X = mathri_f2d(x);
+      const double t = -0x1p0 / (X * X);
+      const double t2 = t * t;
+      const double k = mathri_fma(t, mathri_fma(t2, mathri_fma(t2, mathri_fma(t, kd5, kd6), mathri_fma(t, kd7, kd8)), mathri_fma(t, kd9, 0x1p-2)), kd2);
+      const uint64_t iv = mathri_bits64(X);
+      const uint32_t ix = (uint32_t)(iv >> 43) & 510;
+      // w = z * P[j] - 1, a small argument near 0
+      const double w = mathri_fma(mathri_double(mathri_low64(iv, 52) | UINT64_C(0x3ff0000000000000)), mathri_double(mathri_tab_logf_pl[ix]), -0x1p0);
+      const double r_1 = mathri_fma(mathri_i2d(iv >> 52), kd2, mathri_double(mathri_tab_logf_pl[ix | 1])) + k + mathri_fma(w * w, mathri_fma(w, kd3, kd4), w);
+      const float y_1 = mathri_d2f(r_1);
+      // r <= true value <= h: if both round to the same float, that is the answer
+      if (mathri_expect(y_1 < mathri_d2f(r_1 + kd1), 0)) {
+        return mathri_acoshf_cr_slow(x);
+      } else {
+        return y_1;
+      }
+    } else {
+      // x <= 1, infinity and NaN
+      return mathri_acoshf_cr_slow(x);
+    }
   }
 }
 #else

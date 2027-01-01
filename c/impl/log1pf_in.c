@@ -77,67 +77,79 @@ static MATHRI_NOINLINE MATHRI_COLD MATHRI_UNUSED struct mathri_log1pf_in_full_r 
 #if MATHRI_FMA
 MATHRI_IMPL mathri_f32_in mathri_impl_log1pf_in(float x) {
   MATHRI_FP_EXCEPT
-  if (mathri_expect(mathri_is_rn(), 1)) {
-    static const double k_f64_tab[7] MATHRI_POOL_ALIGN(7 * sizeof(double)) = {0x1p-38, -0x1.5555555555555p-3, 0x1.999999999999ap-3, 0x1.5555555555555p-2, 0x1.62e42fefa39efp-1, 0x1.5555824bd87efp-2, -0x1.00001acf5b94dp-1};
-    const double *k_f64 = k_f64_tab;
-    MATHRI_OPAQUE(k_f64);
-    const double kd0 = k_f64[0];
-    const double kd1 = k_f64[1];
-    const double kd2 = k_f64[2];
-    const double kd3 = k_f64[3];
-    const double kd4 = k_f64[4];
-    const double kd5 = k_f64[5];
-    const double kd6 = k_f64[6];
-    if (mathri_expect((mathri_bits(x) & 0x7fffffff) - 1 < 0x32ffffff, 0)) {
-      mathri_flag_underflow_f(x);
-      return (struct mathri_f32_in){ mathri_float(mathri_bits(x) - 1 + ((mathri_bits(x) >> 31) << 1)), x };
+  static const double k_f64_tab[9] MATHRI_POOL_ALIGN(9 * sizeof(double)) = {0x1p-41, 0x1p-38, -0x1p-41, -0x1.5555555555555p-3, 0x1.999999999999ap-3, 0x1.5555555555555p-2, 0x1.62e42fefa39efp-1, 0x1.5555824bd87efp-2, -0x1.00001acf5b94dp-1};
+  const double *k_f64 = k_f64_tab;
+  MATHRI_OPAQUE(k_f64);
+  const double kd0 = k_f64[0];
+  const double kd1 = k_f64[1];
+  const double kd2 = k_f64[2];
+  const double kd3 = k_f64[3];
+  const double kd4 = k_f64[4];
+  const double kd5 = k_f64[5];
+  const double kd6 = k_f64[6];
+  const double kd7 = k_f64[7];
+  const double kd8 = k_f64[8];
+  if (mathri_expect((mathri_bits(x) & 0x7fffffff) - 1 < 0x32ffffff, 0)) {
+    mathri_flag_underflow_f(x);
+    return (struct mathri_f32_in){ mathri_float(mathri_bits(x) - 1 + ((mathri_bits(x) >> 31) << 1)), x };
+  } else {
+    const uint32_t ux = mathri_bits(x);
+    int v0;
+    if ((ux & 0x7fffffff) - 0x3800000 < 0x7c000000) {
+      v0 = ux < 0xbf800000;
     } else {
-      const uint32_t ux = mathri_bits(x);
-      int v0;
-      if ((ux & 0x7fffffff) - 0x3800000 < 0x7c000000) {
-        v0 = ux < 0xbf800000;
+      v0 = 0;
+    }
+    if (mathri_expect(v0, 1)) {
+      // k ~ log(1 + x) in the base: from 2^-7 on by the table, below it by a polynomial.
+      const double X = mathri_f2d(x);
+      double k;
+      if (mathri_expect((ux & 0x7fffffff) < 0x3c000000, 0)) {
+        // Taylor's polynomial of degree 6 of log(1 + X), in the base.
+        const double X2 = X * X;
+        k = mathri_fma(X2, mathri_fma(X2, mathri_fma(X2, kd3, mathri_fma(X, kd4, -0x1p-2)), mathri_fma(X, kd5, -0x1p-1)), X * 0x1p0);
       } else {
-        v0 = 0;
+        // v = 2^e*z, R ~ 1/z from the table: k = e*log(2) - log(R) + log(1 + (z*R - 1)).
+        const uint64_t iv = mathri_bits64(0x1p0 + X);
+        const uint32_t ix = (uint32_t)(iv >> 43) & 510;
+        const double w = mathri_fma(mathri_double(mathri_low64(iv, 52) | UINT64_C(0x3ff0000000000000)), mathri_double(mathri_tab_logf_pl[ix]), -0x1p0);
+        k = mathri_fma(mathri_i2d(iv >> 52), kd6, mathri_double(mathri_tab_logf_pl[ix | 1])) + mathri_fma(w * w, mathri_fma(w, kd7, kd8), w);
       }
-      if (mathri_expect(v0, 1)) {
-        // k ~ log(1 + x) in the base: from 2^-7 on by the table, below it by a polynomial.
-        const double X = mathri_f2d(x);
-        double k;
-        if (mathri_expect((ux & 0x7fffffff) < 0x3c000000, 0)) {
-          // Taylor's polynomial of degree 6 of log(1 + X), in the base.
-          const double X2 = X * X;
-          k = mathri_fma(X2, mathri_fma(X2, mathri_fma(X2, kd1, mathri_fma(X, kd2, -0x1p-2)), mathri_fma(X, kd3, -0x1p-1)), X * 0x1p0);
-        } else {
-          // v = 2^e*z, R ~ 1/z from the table: k = e*log(2) - log(R) + log(1 + (z*R - 1)).
-          const uint64_t iv = mathri_bits64(0x1p0 + X);
-          const uint32_t ix = (uint32_t)(iv >> 43) & 510;
-          const double w = mathri_fma(mathri_double(mathri_low64(iv, 52) | UINT64_C(0x3ff0000000000000)), mathri_double(mathri_tab_logf_pl[ix]), -0x1p0);
-          k = mathri_fma(mathri_i2d(iv >> 52), kd4, mathri_double(mathri_tab_logf_pl[ix | 1])) + mathri_fma(w * w, mathri_fma(w, kd5, kd6), w);
-        }
 
-        // The ends k -+ about half a unit: when they are neighbours, they enclose the result.
-        const double w0 = mathri_double((mathri_bits64(k) & UINT64_C(0x7ff0000000000000)) - UINT64_C(0x180080000000000));
-        const double w1 = w0 - kd0;
-        const float lo = mathri_d2f(k - mathri_seld_lt32(ux & 0x7fffffff, 0x3c000000, w0, w1));
-        const float hi = mathri_d2f(k + w0);
-        if (mathri_expect((((mathri_bits(hi) - mathri_bits(lo) + 1) & 0xfffffffd) | ((mathri_bits(lo) ^ mathri_bits(hi)) >> 23)) == 0, 1)) {
-          return (struct mathri_f32_in){ lo, hi };
-        } else {
-          const struct mathri_log1pf_in_full_r res = mathri_log1pf_in_full(x);
-          return (struct mathri_f32_in){ res.r0, res.r1 };
-        }
+      // The result lies in [k, k + 2^-38], or in k*(1 -+ 2^-41) below 2^-7.
+      double a;
+      if ((ux & 0x7fffffff) < 0x3c000000) {
+        a = mathri_fma(k, kd2, k);
       } else {
-        if ((ux & 0x7fffffff) == 0) {
-          return (struct mathri_f32_in){ x, x };
-        } else {
-          const struct mathri_log1pf_in_full_r res_1 = mathri_log1pf_in_full(x);
-          return (struct mathri_f32_in){ res_1.r0, res_1.r1 };
-        }
+        a = k;
+      }
+      double b;
+      if ((ux & 0x7fffffff) < 0x3c000000) {
+        b = mathri_fma(k, kd0, k);
+      } else {
+        b = k + kd1;
+      }
+      // No float lies between two doubles that agree above the 29 bits a float drops: the ends
+      // are a's word cut there and the next one. Nothing is rounded, in any mode.
+      const uint64_t wa = mathri_bits64(a);
+      if (mathri_expect(((wa ^ mathri_bits64(b)) >> 29) == 0, 1)) {
+        const uint32_t sg = (uint32_t)(wa >> 32);
+        const uint32_t q = (uint32_t)(wa >> 29);
+        // Combine the exponent bias, sign and endpoint offsets.
+        const uint32_t bias = mathri_sel32_pos32(sg, 0x40000000, 0xc0000001);
+        return (struct mathri_f32_in){ mathri_float(q + bias), mathri_float(q + (bias ^ 1)) };
+      } else {
+        const struct mathri_log1pf_in_full_r res = mathri_log1pf_in_full(x);
+        return (struct mathri_f32_in){ res.r0, res.r1 };
+      }
+    } else {
+      if ((ux & 0x7fffffff) == 0) {
+        return (struct mathri_f32_in){ x, x };
+      } else {
+        const struct mathri_log1pf_in_full_r res_1 = mathri_log1pf_in_full(x);
+        return (struct mathri_f32_in){ res_1.r0, res_1.r1 };
       }
     }
-  } else {
-    const struct mathri_log1pf_in_full_r res_2 = mathri_log1pf_in_full(x);
-    return (struct mathri_f32_in){ res_2.r0, res_2.r1 };
   }
 }
 #else

@@ -9,30 +9,13 @@
 #include "../../inline/trig64_ph.h"
 #include "../../inline/trig64_ph_x4.h"
 #include "../../inline/trig64_ph_x8.h"
-#include "../../inline/trig64_quick.h"
-#include "../../inline/trig64_quick_x2.h"
 #include "../../inline/trig64_ph_x2.h"
 #include "../../inline/sin_nf_pair_x2.h"
-#include "../../inline/trig64_quick_x4.h"
 #include "../../inline/sin_nf_pair_x4.h"
-#include "../../inline/trig64_quick_x8.h"
-
-#if MATHRI_FMA
-static inline MATHRI_ALWAYS_INLINE MATHRI_UNUSED double mathri_cot_kernel(uint32_t i, double rh, double rl) {
-  MATHRI_FP_EXCEPT
-  const struct mathri_trig64_quick_r res = mathri_trig64_quick(i + 64, rh, rl, rh + rl);
-  const double ch = res.r0;
-  const double cl = res.r1;
-  const struct mathri_trig64_quick_r res_1 = mathri_trig64_quick(i, rh, rl, rh + rl);
-  const double sh = res_1.r0;
-  const double sl = res_1.r1;
-  // q + ql ~ (nh + nl)/(dh + dl): the remainder of q by FMA.
-  const double q = ch / sh;
-  const double t = mathri_fma(-q, sh, ch);
-  const double t2 = mathri_fma(-q, sl, t + cl);
-  return q + t2 / (sh + sl);
-}
-#endif
+#include "../inline/cot_kernel.h"
+#include "../inline/cot_kernel_x2.h"
+#include "../inline/cot_kernel_x4.h"
+#include "../inline/cot_kernel_x8.h"
 
 static inline MATHRI_ALWAYS_INLINE MATHRI_UNUSED double mathri_cot_nf_kernel(uint32_t i, double rh, double rl) {
   MATHRI_FP_EXCEPT
@@ -51,26 +34,6 @@ static inline MATHRI_ALWAYS_INLINE MATHRI_UNUSED double mathri_cot_nf_kernel(uin
   const double t2 = t + cl - q * sl;
   return q + t2 / (sh + sl);
 }
-
-#if MATHRI_FMA
-static inline MATHRI_ALWAYS_INLINE MATHRI_UNUSED mv_f64x2 mathri_cot_kernel_x2(mv_u32x2 i, mv_f64x2 rh, mv_f64x2 rl, mv_mx2 act) {
-  static const mk_u32x2 mv_u32x2_k[1] MATHRI_POOL_ALIGN(1 * sizeof(mk_u32x2)) = {MK_K_u32x2(64)};
-  const mk_u32x2 *k_u32x2 = mv_u32x2_k;
-  MATHRI_OPAQUE(k_u32x2);
-  (void)act;
-  const struct mathri_trig64_quick_x2_r res = mathri_trig64_quick_x2(mv_add_u32x2(i, mv_k_u32x2(k_u32x2[0])), rh, rl, mv_add_f64x2(rh, rl), act);
-  const mv_f64x2 ch = res.r0;
-  const mv_f64x2 cl = res.r1;
-  const struct mathri_trig64_quick_x2_r res_1 = mathri_trig64_quick_x2(i, rh, rl, mv_add_f64x2(rh, rl), act);
-  const mv_f64x2 sh = res_1.r0;
-  const mv_f64x2 sl = res_1.r1;
-  // q + ql ~ (nh + nl)/(dh + dl): the remainder of q by FMA.
-  const mv_f64x2 q = mv_div_f64x2(ch, sh);
-  const mv_f64x2 t = mv_fma_f64x2(mv_neg_f64x2(q), sh, ch);
-  const mv_f64x2 t2 = mv_fma_f64x2(mv_neg_f64x2(q), sl, mv_add_f64x2(t, cl));
-  return mv_add_f64x2(q, mv_div_f64x2(t2, mv_add_f64x2(sh, sl)));
-}
-#endif
 
 static inline MATHRI_ALWAYS_INLINE MATHRI_UNUSED mv_f64x2 mathri_cot_nf_kernel_x2(mv_u32x2 i, mv_f64x2 rh, mv_f64x2 rl, mv_mx2 act) {
   static const mk_u32x2 mv_u32x2_k[1] MATHRI_POOL_ALIGN(1 * sizeof(mk_u32x2)) = {MK_K_u32x2(64)};
@@ -93,26 +56,6 @@ static inline MATHRI_ALWAYS_INLINE MATHRI_UNUSED mv_f64x2 mathri_cot_nf_kernel_x
   return mv_add_f64x2(q, mv_div_f64x2(t2, mv_add_f64x2(sh, sl)));
 }
 
-#if MATHRI_FMA
-static inline MATHRI_ALWAYS_INLINE MATHRI_UNUSED mv_f64x4 mathri_cot_kernel_x4(mv_u32x4 i, mv_f64x4 rh, mv_f64x4 rl, mv_mx4 act) {
-  static const mk_u32x4 mv_u32x4_k[1] MATHRI_POOL_ALIGN(1 * sizeof(mk_u32x4)) = {MK_K_u32x4(64)};
-  const mk_u32x4 *k_u32x4 = mv_u32x4_k;
-  MATHRI_OPAQUE(k_u32x4);
-  (void)act;
-  const struct mathri_trig64_quick_x4_r res = mathri_trig64_quick_x4(mv_add_u32x4(i, mv_k_u32x4(k_u32x4[0])), rh, rl, mv_add_f64x4(rh, rl), act);
-  const mv_f64x4 ch = res.r0;
-  const mv_f64x4 cl = res.r1;
-  const struct mathri_trig64_quick_x4_r res_1 = mathri_trig64_quick_x4(i, rh, rl, mv_add_f64x4(rh, rl), act);
-  const mv_f64x4 sh = res_1.r0;
-  const mv_f64x4 sl = res_1.r1;
-  // q + ql ~ (nh + nl)/(dh + dl): the remainder of q by FMA.
-  const mv_f64x4 q = mv_div_f64x4(ch, sh);
-  const mv_f64x4 t = mv_fma_f64x4(mv_neg_f64x4(q), sh, ch);
-  const mv_f64x4 t2 = mv_fma_f64x4(mv_neg_f64x4(q), sl, mv_add_f64x4(t, cl));
-  return mv_add_f64x4(q, mv_div_f64x4(t2, mv_add_f64x4(sh, sl)));
-}
-#endif
-
 static inline MATHRI_ALWAYS_INLINE MATHRI_UNUSED mv_f64x4 mathri_cot_nf_kernel_x4(mv_u32x4 i, mv_f64x4 rh, mv_f64x4 rl, mv_mx4 act) {
   static const mk_u32x4 mv_u32x4_k[1] MATHRI_POOL_ALIGN(1 * sizeof(mk_u32x4)) = {MK_K_u32x4(64)};
   const mk_u32x4 *k_u32x4 = mv_u32x4_k;
@@ -133,26 +76,6 @@ static inline MATHRI_ALWAYS_INLINE MATHRI_UNUSED mv_f64x4 mathri_cot_nf_kernel_x
   const mv_f64x4 t2 = mv_sub_f64x4(mv_add_f64x4(t, cl), mv_mul_f64x4(q, sl));
   return mv_add_f64x4(q, mv_div_f64x4(t2, mv_add_f64x4(sh, sl)));
 }
-
-#if MATHRI_FMA
-static inline MATHRI_ALWAYS_INLINE MATHRI_UNUSED mv_f64x8 mathri_cot_kernel_x8(mv_u32x8 i, mv_f64x8 rh, mv_f64x8 rl, mv_mx8 act) {
-  static const mk_u32x8 mv_u32x8_k[1] MATHRI_POOL_ALIGN(1 * sizeof(mk_u32x8)) = {MK_K_u32x8(64)};
-  const mk_u32x8 *k_u32x8 = mv_u32x8_k;
-  MATHRI_OPAQUE(k_u32x8);
-  (void)act;
-  const struct mathri_trig64_quick_x8_r res = mathri_trig64_quick_x8(mv_add_u32x8(i, mv_k_u32x8(k_u32x8[0])), rh, rl, mv_add_f64x8(rh, rl), act);
-  const mv_f64x8 ch = res.r0;
-  const mv_f64x8 cl = res.r1;
-  const struct mathri_trig64_quick_x8_r res_1 = mathri_trig64_quick_x8(i, rh, rl, mv_add_f64x8(rh, rl), act);
-  const mv_f64x8 sh = res_1.r0;
-  const mv_f64x8 sl = res_1.r1;
-  // q + ql ~ (nh + nl)/(dh + dl): the remainder of q by FMA.
-  const mv_f64x8 q = mv_div_f64x8(ch, sh);
-  const mv_f64x8 t = mv_fma_f64x8(mv_neg_f64x8(q), sh, ch);
-  const mv_f64x8 t2 = mv_fma_f64x8(mv_neg_f64x8(q), sl, mv_add_f64x8(t, cl));
-  return mv_add_f64x8(q, mv_div_f64x8(t2, mv_add_f64x8(sh, sl)));
-}
-#endif
 
 static inline MATHRI_ALWAYS_INLINE MATHRI_UNUSED mv_f64x8 mathri_cot_nf_kernel_x8(mv_u32x8 i, mv_f64x8 rh, mv_f64x8 rl, mv_mx8 act) {
   static const mk_u32x8 mv_u32x8_k[1] MATHRI_POOL_ALIGN(1 * sizeof(mk_u32x8)) = {MK_K_u32x8(64)};
@@ -788,6 +711,61 @@ MATHRI_IMPL mathri_f64x8 mathri_impl_cot_p0_x8(mathri_f64x8 x) {
 #endif
 
 /* The public names that run it. */
+#if MATHRI_FMA
+MATHRI_THUNKS64(cot, p0, cot_p0)
+MATHRI_THUNKS64(cot, p1, cot_p0)
+MATHRI_THUNKS64(cot, p2, cot_p0)
+MATHRI_THUNKS64(cot, p3, cot_p0)
+MATHRI_THUNKS64(cot, p4, cot_p0)
+MATHRI_THUNKS64(cot, p5, cot_p0)
+MATHRI_THUNKS64(cot, p6, cot_p0)
+MATHRI_THUNKS64(cot, p7, cot_p0)
+MATHRI_THUNKS64(cot, p8, cot_p0)
+MATHRI_THUNKS64(cot, p9, cot_p0)
+MATHRI_THUNKS64(cot, p10, cot_p0)
+MATHRI_THUNKS64(cot, p11, cot_p0)
+MATHRI_THUNKS64(cot, p12, cot_p0)
+MATHRI_THUNKS64(cot, p13, cot_p0)
+MATHRI_THUNKS64(cot, p14, cot_p0)
+MATHRI_THUNKS64(cot, p15, cot_p0)
+MATHRI_THUNKS64(cot, p16, cot_p0)
+MATHRI_THUNKS64(cot, p17, cot_p0)
+MATHRI_THUNKS64(cot, p18, cot_p0)
+MATHRI_THUNKS64(cot, p19, cot_p0)
+MATHRI_THUNKS64(cot, p20, cot_p0)
+MATHRI_THUNKS64(cot, p21, cot_p0)
+MATHRI_THUNKS64(cot, p22, cot_p0)
+MATHRI_THUNKS64(cot, p23, cot_p0)
+MATHRI_THUNKS64(cot, p24, cot_p0)
+MATHRI_THUNKS64(cot, p25, cot_p0)
+MATHRI_THUNKS64(cot, p26, cot_p0)
+MATHRI_THUNKS64(cot, p27, cot_p0)
+MATHRI_THUNKS64(cot, p28, cot_p0)
+MATHRI_THUNKS64(cot, p29, cot_p0)
+MATHRI_THUNKS64(cot, p30, cot_p0)
+MATHRI_THUNKS64(cot, p31, cot_p0)
+MATHRI_THUNKS64(cot, p32, cot_p0)
+MATHRI_THUNKS64(cot, p33, cot_p0)
+MATHRI_THUNKS64(cot, p34, cot_p0)
+MATHRI_THUNKS64(cot, p35, cot_p0)
+MATHRI_THUNKS64(cot, p36, cot_p0)
+MATHRI_THUNKS64(cot, p37, cot_p0)
+MATHRI_THUNKS64(cot, p38, cot_p0)
+MATHRI_THUNKS64(cot, p39, cot_p0)
+MATHRI_THUNKS64(cot, p40, cot_p0)
+MATHRI_THUNKS64(cot, p41, cot_p0)
+MATHRI_THUNKS64(cot, p42, cot_p0)
+MATHRI_THUNKS64(cot, p43, cot_p0)
+MATHRI_THUNKS64(cot, p44, cot_p0)
+MATHRI_THUNKS64(cot, p45, cot_p0)
+MATHRI_THUNKS64(cot, p46, cot_p0)
+MATHRI_THUNKS64(cot, p47, cot_p0)
+MATHRI_THUNKS64(cot, p48, cot_p0)
+MATHRI_THUNKS64(cot, p49, cot_p0)
+MATHRI_THUNKS64(cot, p50, cot_p0)
+MATHRI_THUNKS64(cot, p51, cot_p0)
+#endif
+#if !MATHRI_FMA
 MATHRI_THUNK64(cot, p0, cot_p0)
 MATHRI_THUNK64(cot, p1, cot_p0)
 MATHRI_THUNK64(cot, p2, cot_p0)
@@ -840,3 +818,4 @@ MATHRI_THUNK64(cot, p48, cot_p0)
 MATHRI_THUNK64(cot, p49, cot_p0)
 MATHRI_THUNK64(cot, p50, cot_p0)
 MATHRI_THUNK64(cot, p51, cot_p0)
+#endif

@@ -69,13 +69,13 @@ static MATHRI_UNUSED struct mathri_si_sincos_x2_r mathri_si_sincos_x2(mv_f64x2 x
   const mk_f64x2 *k_f64x2 = mv_f64x2_k;
   MATHRI_OPAQUE(k_f64x2);
   (void)act;
-  // One short path for 2^-26 <= |x| < 2^20, a whole sin and cos for any other x.
+  // One short path for 2^-26 <= |x| < 2^20, another program for any other x.
   const mv_u64x2 ax = mv_and_u64x2(mv_bits_f64x2(x), mv_k_u64x2(k_u64x2[2]));
   const mv_mdx2 v0 = mv_ult_u64x2(mv_sub_u64x2(ax, mv_k_u64x2(k_u64x2[0])), mv_k_u64x2(k_u64x2[1]));
   const mv_mdx2 v1 = mv_and_mdx2(mv_widen_mx2(act), v0);
   const mv_mdx2 v2 = mv_andn_mdx2(mv_widen_mx2(act), v0);
-  mv_f64x2 v5 = mv_zero_f64x2();
-  mv_f64x2 v6 = mv_zero_f64x2();
+  mv_f64x2 v3 = mv_zero_f64x2();
+  mv_f64x2 v4 = mv_zero_f64x2();
   if (mv_any_mdx2(v1)) {
     // kf = round(x*128/pi), its low bits in kf0; rh = x - kf*P1, exactly, P1 the head of
     // pi/128.
@@ -99,16 +99,15 @@ static MATHRI_UNUSED struct mathri_si_sincos_x2_r mathri_si_sincos_x2(mv_f64x2 x
     // s + (c*r + small terms), and the same a quarter turn on: (s, c) becomes (c, -s).
     const mv_f64x2 sinx = mv_add_f64x2(s, mv_fma_f64x2(c, r, mv_fma_f64x2(c, sn, mv_fma_f64x2(mv_mul_f64x2(s, z), q, mv_fma_f64x2(cl, r, sl)))));
     const mv_f64x2 cosx = mv_add_f64x2(c, mv_fma_f64x2(mv_neg_f64x2(s), r, mv_fma_f64x2(mv_neg_f64x2(s), sn, mv_fma_f64x2(mv_mul_f64x2(c, z), q, mv_fma_f64x2(mv_neg_f64x2(sl), r, cl)))));
-    v5 = sinx;
-    v6 = cosx;
+    v3 = sinx;
+    v4 = cosx;
   }
   if (mv_any_mdx2(v2)) {
-    const mv_f64x2 v3 = mathri_sin_p0_full_x2(x, mv_narrow_mdx2(v2));
-    const mv_f64x2 v4 = mathri_cos_p0_full_x2(x, mv_narrow_mdx2(v2));
-    v5 = mv_seld_f64x2(v0, v5, v3);
-    v6 = mv_seld_f64x2(v0, v6, v4);
+    const struct mathri_sincos_p0_full_x2_r res = mathri_sincos_p0_full_x2(x, mv_narrow_mdx2(v2));
+    v3 = mv_seld_f64x2(v0, v3, res.r0);
+    v4 = mv_seld_f64x2(v0, v4, res.r1);
   }
-  return (struct mathri_si_sincos_x2_r){ v5, v6 };
+  return (struct mathri_si_sincos_x2_r){ v3, v4 };
 }
 #endif
 

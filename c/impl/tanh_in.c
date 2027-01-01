@@ -613,6 +613,142 @@ static MATHRI_NOINLINE MATHRI_COLD MATHRI_UNUSED struct mathri_tanh_in_tail_r ma
 }
 #endif
 
+struct mathri_tanh_in_any_far_r { double r0; double r1; };
+static MATHRI_NOINLINE MATHRI_COLD MATHRI_UNUSED struct mathri_tanh_in_any_far_r mathri_tanh_in_any_far(double x) {
+  MATHRI_FP_EXCEPT
+  static const double k_f64_tab[15] MATHRI_POOL_ALIGN(15 * sizeof(double)) = {0x1p-80, 0x1p-50, 0x1p-101, 0x1.1eed8eff8d898p-28, 0x1.ae64567f544e4p-25, 0x1.27e4fb7789f5cp-21, 0x1.71de3a556c734p-18, 0x1.a01a01a01a01ap-15, 0x1.a01a01a01a01ap-12, 0x1.6c16c16c16c17p-9, 0x1.1111111111111p-6, 0x1.5555555555555p-4, 0x1.5555555555555p-2, 0x1.2p-61, 0x1p-100};
+  const double *k_f64 = k_f64_tab;
+  MATHRI_OPAQUE(k_f64);
+  const double kd0 = k_f64[0];
+  const double kd1 = k_f64[1];
+  const double kd2 = k_f64[2];
+  const double kd3 = k_f64[3];
+  const double kd4 = k_f64[4];
+  const double kd5 = k_f64[5];
+  const double kd6 = k_f64[6];
+  const double kd7 = k_f64[7];
+  const double kd8 = k_f64[8];
+  const double kd9 = k_f64[9];
+  const double kd10 = k_f64[10];
+  const double kd11 = k_f64[11];
+  const double kd12 = k_f64[12];
+  const double kd13 = k_f64[13];
+  const double kd14 = k_f64[14];
+  // tanh x = E/(E + 2), E = e^(2a) - 1 and a = |x|, in an interval, or (NaN, NaN) where
+  // undecided.
+  const uint64_t ux = mathri_bits64(x);
+  const uint64_t ax = mathri_low64(ux, 63);
+  if (ax < UINT64_C(0x3e50000000000000)) {
+    // |x| < 2^-26: x and the next double toward zero, x at zero.
+    const double z = x;
+    const uint64_t e = ux ^ UINT64_C(0x8000000000000000);
+    const struct mathri_ends64_r res = mathri_ends64(z, e);
+    return (struct mathri_tanh_in_any_far_r){ res.r0, res.r1 };
+  } else {
+    const double a = mathri_double(ax);
+    const uint64_t sg = ux & UINT64_C(0x8000000000000000);
+    if (ax < UINT64_C(0x4034000000000000)) {
+      const double y = a + a;
+      if (ax < UINT64_C(0x3fa0000000000000)) {
+        // a < 1/32: E by the polynomial of expm1.
+        // Polynomial path: e^x - 1 = x + x^2/2 + x^3/2*Q(x), two terms in two parts.
+        const double hx = y * 0x1p-1;
+        const double x2h = y * hx;
+        const double x2l = mathri_two_prod_err(y, hx, x2h);
+        const double s = y + x2h;
+        const double e_1 = x2h - (s - y);
+        const double x_1 = y;
+        const double q = x_1 * (x_1 * (x_1 * (x_1 * (x_1 * (x_1 * (x_1 * (x_1 * (x_1 * kd3 + kd4) + kd5) + kd6) + kd7) + kd8) + kd9) + kd10) + kd11) + kd12;
+        const double M = y * x2h;
+        const double n = M * q;
+        const double t = x2l + n;
+        const double l = e_1 + t;
+        // w is above the error of s + l.
+        const double w = mathri_fabs(y) * (x2h * kd1 + kd2);
+        const double ch = 0x1p1 + s;
+        const double cl = s - (ch - 0x1p1) + l;
+        const struct mathri_dd64_any_nf_quot_r res_1 = mathri_dd64_any_nf_quot(s, l, ch, cl);
+        const double q_1 = res_1.r0;
+        const double t_1 = res_1.r1;
+        // tanh a ~ q + t; the width of the test is above its error.
+        const double wq = (q_1 * w + w) / ch * 0x1.2p0 + q_1 * kd0;
+        // Give q and t the sign of x.
+        const double sq = mathri_double(mathri_bits64(q_1) ^ sg);
+        const double st = mathri_double(mathri_bits64(t_1) ^ sg);
+        const double w_1 = wq;
+        // Rounding test: lb and ub are s + l moved down and up by w, more than its error. If they
+        // are equal, no double lies strictly between lb and the result, whatever the rounding
+        // mode. If also d, what lb lacks of s + l, exceeds w, its sign tells on which side of lb
+        // the result lies. Else return NaN (undecided).
+        const double lb = sq + (st - w_1);
+        const double ub = sq + (st + w_1);
+        const double d = sq - lb + st;
+        if (mathri_abits64(w_1) < mathri_sel64_eq64(mathri_bits64(lb), mathri_bits64(ub), mathri_abits64(d), 0)) {
+          const double c = lb;
+          const uint64_t e_2 = mathri_bits64(d);
+          const struct mathri_ends64_r res_2 = mathri_ends64(c, e_2);
+          return (struct mathri_tanh_in_any_far_r){ res_2.r0, res_2.r1 };
+        } else {
+          return (struct mathri_tanh_in_any_far_r){ mathri_double(UINT64_C(0x7ff8000000000000)), mathri_double(UINT64_C(0x7ff8000000000000)) };
+        }
+      } else {
+        // Else E = 2^ie*(th + fl) - 1 by the kernel of exp, and E + 2 likewise.
+        const struct mathri_exp_any_nf_kernel_r res_3 = mathri_exp_any_nf_kernel(y);
+        const double th = res_3.r0;
+        const double fl = res_3.r1;
+        const uint64_t sb = res_3.r2;
+        // two = 2^ie and mm = 2^-ie from the bits of the shift; th + fl - mm is the result
+        // divided by two.
+        const uint64_t K = (sb >> 12) << 52;
+        const double mm = mathri_double(UINT64_C(0x3ff0000000000000) - K);
+        // s + e = th - mm exactly but for the rounding of e, the larger magnitude first.
+        const uint64_t neg_arg = mathri_bits64(y);
+        const double a_1 = mathri_seld_lt64(UINT64_C(0x7fffffffffffffff), neg_arg, -mm, th);
+        const double b = mathri_seld_lt64(UINT64_C(0x7fffffffffffffff), neg_arg, th, -mm);
+        const double aa = mathri_seld_lt64(UINT64_C(0x7fffffffffffffff), neg_arg, mm, th);
+        const double s_1 = a_1 + b;
+        const double e_3 = b - (s_1 - a_1);
+        const double l_1 = e_3 + fl;
+        // w is above the error of s + l.
+        const double w_2 = th * kd13 + aa * kd14;
+        const double ch_1 = th + mm;
+        const double cl_1 = mm - (ch_1 - th) + fl;
+        const struct mathri_dd64_any_nf_quot_r res_4 = mathri_dd64_any_nf_quot(s_1, l_1, ch_1, cl_1);
+        const double q_2 = res_4.r0;
+        const double t_2 = res_4.r1;
+        // tanh a ~ q + t; the width of the test is above its error.
+        const double wq_1 = (q_2 * w_2 + w_2) / ch_1 * 0x1.2p0 + q_2 * kd0;
+        // Give q and t the sign of x.
+        const double sq_1 = mathri_double(mathri_bits64(q_2) ^ sg);
+        const double st_1 = mathri_double(mathri_bits64(t_2) ^ sg);
+        const double w_3 = wq_1;
+        // Rounding test: lb and ub are s + l moved down and up by w, more than its error. If they
+        // are equal, no double lies strictly between lb and the result, whatever the rounding
+        // mode. If also d, what lb lacks of s + l, exceeds w, its sign tells on which side of lb
+        // the result lies. Else return NaN (undecided).
+        const double lb_1 = sq_1 + (st_1 - w_3);
+        const double ub_1 = sq_1 + (st_1 + w_3);
+        const double d_1 = sq_1 - lb_1 + st_1;
+        if (mathri_abits64(w_3) < mathri_sel64_eq64(mathri_bits64(lb_1), mathri_bits64(ub_1), mathri_abits64(d_1), 0)) {
+          const double c_1 = lb_1;
+          const uint64_t e_4 = mathri_bits64(d_1);
+          const struct mathri_ends64_r res_5 = mathri_ends64(c_1, e_4);
+          return (struct mathri_tanh_in_any_far_r){ res_5.r0, res_5.r1 };
+        } else {
+          return (struct mathri_tanh_in_any_far_r){ mathri_double(UINT64_C(0x7ff8000000000000)), mathri_double(UINT64_C(0x7ff8000000000000)) };
+        }
+      }
+    } else {
+      if (mathri_expect(ax < UINT64_C(0x7ff0000000000000), 1)) {
+        // a >= 20: 1 - tanh a < 2^-55, with the sign of x.
+        return (struct mathri_tanh_in_any_far_r){ mathri_seld_pos64(ux, mathri_double(UINT64_C(0x3fefffffffffffff)), mathri_double(UINT64_C(0xbff0000000000000))), mathri_seld_pos64(ux, mathri_double(UINT64_C(0x3ff0000000000000)), mathri_double(UINT64_C(0xbfefffffffffffff))) };
+      } else {
+        return (struct mathri_tanh_in_any_far_r){ mathri_double(UINT64_C(0x7ff8000000000000)), mathri_double(UINT64_C(0x7ff8000000000000)) };
+      }
+    }
+  }
+}
+
 struct mathri_tanh_in_nf_full_r { double r0; double r1; };
 static MATHRI_NOINLINE MATHRI_COLD MATHRI_UNUSED struct mathri_tanh_in_nf_full_r mathri_tanh_in_nf_full(double x) {
   MATHRI_FP_EXCEPT
@@ -2319,14 +2455,15 @@ static MATHRI_NOINLINE MATHRI_COLD MATHRI_UNUSED struct mathri_tanh_in_nf_tail_l
    Lean: Mathri.Sinh.F64.IN.GenTanh.certified (axiom: Mathri.TMD.tanh_in_tmd)
    Without hardware FMA: an FMA-free program, Lean: Mathri.Sinh.F64.IN.NoFma.GenTanh.certified (axiom: Mathri.TMD.tanh_in_tmd)
    Without hardware FMA, in the directed rounding modes: mathri_impl_tanh_in_any, without a change of mode, Lean: Mathri.Sinh.thTryIn
-   With hardware FMA, in the directed rounding modes: mathri_impl_tanh_in_any without a change of mode where it is faster (on the Apple M4: scalar, _x2, _x4, _x8), Lean: Mathri.Sinh.thTryIn */
+   With hardware FMA, in the directed rounding modes: mathri_impl_tanh_in_any without a change of mode (scalar), unless it returns NaN, Lean: Mathri.Sinh.F64.AnyMode.HypIn.tanh_in
+   With hardware FMA, in the directed rounding modes: mathri_impl_tanh_in_any without a change of mode where it is faster (on the Apple M4: _x2, _x4, _x8), Lean: Mathri.Sinh.thTryIn */
 #if MATHRI_FMA
 MATHRI_IMPL_TRY mathri_f64_in mathri_impl_tanh_in_any(double x);
 MATHRI_RM_RETRYR(MATHRI_IMPL, mathri_f64_in, double, mathri_impl_tanh_in)
 MATHRI_RM_TRYI(mathri_f64_in, mathri_impl_tanh_in, (double x), (x), mathri_impl_tanh_in_any, (x))
 MATHRI_IMPL mathri_f64_in mathri_impl_tanh_in(double x) {
   MATHRI_FP_EXCEPT
-  MATHRI_RM_ENTRY_M4(mathri_impl_tanh_in, mathri_impl_tanh_in__try, x);
+  MATHRI_RM_ENTRY_TRY(mathri_impl_tanh_in, x);
   static const double k_f64_tab[16] MATHRI_POOL_ALIGN(16 * sizeof(double)) = {0x1.4p-52, 0x1p-99, 0x1.5p-61, -0x1.3813813813814p-7, -0x1.5555555555555p-2, 0x1.3813813813814p-7, 0x1.b6db6db6db6dbp-2, 0x1.8618618618618p-4, -0x1.7da36452b75e3p-10, 0x1.d6d3d0e157dep-9, -0x1.226e355e6c23dp-7, 0x1.664f4882c10fap-6, -0x1.ba1ba1ba1ba1cp-5, 0x1.1111111111111p-3, -0x1.fffffffffffffp-1, 0x1.fffffffffffffp-1};
   const double *k_f64 = k_f64_tab;
   MATHRI_OPAQUE(k_f64);
@@ -2422,7 +2559,7 @@ MATHRI_IMPL mathri_f64_in mathri_impl_tanh_in(double x) {
 }
 MATHRI_IMPL_TRY mathri_f64_in mathri_impl_tanh_in_any(double x) {
   MATHRI_FP_EXCEPT
-  static const double k_f64_tab[15] MATHRI_POOL_ALIGN(15 * sizeof(double)) = {0x1p-80, 0x1p-50, 0x1p-101, 0x1.1eed8eff8d898p-28, 0x1.ae64567f544e4p-25, 0x1.27e4fb7789f5cp-21, 0x1.71de3a556c734p-18, 0x1.a01a01a01a01ap-15, 0x1.a01a01a01a01ap-12, 0x1.6c16c16c16c17p-9, 0x1.1111111111111p-6, 0x1.5555555555555p-4, 0x1.5555555555555p-2, 0x1.2p-61, 0x1p-100};
+  static const double k_f64_tab[9] MATHRI_POOL_ALIGN(9 * sizeof(double)) = {0x1p-67, 0x1.1111111111111p-7, 0x1.5555555555555p-3, 0x1.6c16c16c16c17p-10, 0x1.5555555555555p-5, 0x1.abc9e3b39803fp-65, 0x1.62e42fefa39efp-10, 0x1.7fffffffffep52, 0x1.71547652b82fep9};
   const double *k_f64 = k_f64_tab;
   MATHRI_OPAQUE(k_f64);
   const double kd0 = k_f64[0];
@@ -2434,124 +2571,75 @@ MATHRI_IMPL_TRY mathri_f64_in mathri_impl_tanh_in_any(double x) {
   const double kd6 = k_f64[6];
   const double kd7 = k_f64[7];
   const double kd8 = k_f64[8];
-  const double kd9 = k_f64[9];
-  const double kd10 = k_f64[10];
-  const double kd11 = k_f64[11];
-  const double kd12 = k_f64[12];
-  const double kd13 = k_f64[13];
-  const double kd14 = k_f64[14];
-  // tanh x = E/(E + 2), E = e^(2a) - 1 and a = |x|, in an interval, or (NaN, NaN) where
-  // undecided.
-  const uint64_t ux = mathri_bits64(x);
-  const uint64_t ax = mathri_low64(ux, 63);
-  if (ax < UINT64_C(0x3e50000000000000)) {
-    // |x| < 2^-26: x and the next double toward zero, x at zero.
-    const double z = x;
-    const uint64_t e = ux ^ UINT64_C(0x8000000000000000);
-    const struct mathri_ends64_r res = mathri_ends64(z, e);
-    return (struct mathri_f64_in){ res.r0, res.r1 };
-  } else {
-    const double a = mathri_double(ax);
-    const uint64_t sg = ux & UINT64_C(0x8000000000000000);
-    if (ax < UINT64_C(0x4034000000000000)) {
-      const double y = a + a;
-      if (ax < UINT64_C(0x3fa0000000000000)) {
-        // a < 1/32: E by the polynomial of expm1.
-        // Polynomial path: e^x - 1 = x + x^2/2 + x^3/2*Q(x), two terms in two parts.
-        const double hx = y * 0x1p-1;
-        const double x2h = y * hx;
-        const double x2l = mathri_two_prod_err(y, hx, x2h);
-        const double s = y + x2h;
-        const double e_1 = x2h - (s - y);
-        const double x_1 = y;
-        const double q = x_1 * (x_1 * (x_1 * (x_1 * (x_1 * (x_1 * (x_1 * (x_1 * (x_1 * kd3 + kd4) + kd5) + kd6) + kd7) + kd8) + kd9) + kd10) + kd11) + kd12;
-        const double M = y * x2h;
-        const double n = M * q;
-        const double t = x2l + n;
-        const double l = e_1 + t;
-        // w is above the error of s + l.
-        const double w = mathri_fabs(y) * (x2h * kd1 + kd2);
-        const double ch = 0x1p1 + s;
-        const double cl = s - (ch - 0x1p1) + l;
-        const struct mathri_dd64_any_nf_quot_r res_1 = mathri_dd64_any_nf_quot(s, l, ch, cl);
-        const double q_1 = res_1.r0;
-        const double t_1 = res_1.r1;
-        // tanh a ~ q + t; the width of the test is above its error.
-        const double wq = (q_1 * w + w) / ch * 0x1.2p0 + q_1 * kd0;
-        // Give q and t the sign of x.
-        const double sq = mathri_double(mathri_bits64(q_1) ^ sg);
-        const double st = mathri_double(mathri_bits64(t_1) ^ sg);
-        const double w_1 = wq;
-        // Rounding test: lb and ub are s + l moved down and up by w, more than its error. If they
-        // are equal, no double lies strictly between lb and the result, whatever the rounding
-        // mode. If also d, what lb lacks of s + l, exceeds w, its sign tells on which side of lb
-        // the result lies. Else return NaN (undecided).
-        const double lb = sq + (st - w_1);
-        const double ub = sq + (st + w_1);
-        const double d = sq - lb + st;
-        if (mathri_abits64(w_1) < mathri_sel64_eq64(mathri_bits64(lb), mathri_bits64(ub), mathri_abits64(d), 0)) {
-          const double c = lb;
-          const uint64_t e_2 = mathri_bits64(d);
-          const struct mathri_ends64_r res_2 = mathri_ends64(c, e_2);
-          return (struct mathri_f64_in){ res_2.r0, res_2.r1 };
-        } else {
-          return (struct mathri_f64_in){ mathri_double(UINT64_C(0x7ff8000000000000)), mathri_double(UINT64_C(0x7ff8000000000000)) };
-        }
-      } else {
-        // Else E = 2^ie*(th + fl) - 1 by the kernel of exp, and E + 2 likewise.
-        const struct mathri_exp_any_nf_kernel_r res_3 = mathri_exp_any_nf_kernel(y);
-        const double th = res_3.r0;
-        const double fl = res_3.r1;
-        const uint64_t sb = res_3.r2;
-        // two = 2^ie and mm = 2^-ie from the bits of the shift; th + fl - mm is the result
-        // divided by two.
-        const uint64_t K = (sb >> 12) << 52;
-        const double mm = mathri_double(UINT64_C(0x3ff0000000000000) - K);
-        // s + e = th - mm exactly but for the rounding of e, the larger magnitude first.
-        const uint64_t neg_arg = mathri_bits64(y);
-        const double a_1 = mathri_seld_lt64(UINT64_C(0x7fffffffffffffff), neg_arg, -mm, th);
-        const double b = mathri_seld_lt64(UINT64_C(0x7fffffffffffffff), neg_arg, th, -mm);
-        const double aa = mathri_seld_lt64(UINT64_C(0x7fffffffffffffff), neg_arg, mm, th);
-        const double s_1 = a_1 + b;
-        const double e_3 = b - (s_1 - a_1);
-        const double l_1 = e_3 + fl;
-        // w is above the error of s + l.
-        const double w_2 = th * kd13 + aa * kd14;
-        const double ch_1 = th + mm;
-        const double cl_1 = mm - (ch_1 - th) + fl;
-        const struct mathri_dd64_any_nf_quot_r res_4 = mathri_dd64_any_nf_quot(s_1, l_1, ch_1, cl_1);
-        const double q_2 = res_4.r0;
-        const double t_2 = res_4.r1;
-        // tanh a ~ q + t; the width of the test is above its error.
-        const double wq_1 = (q_2 * w_2 + w_2) / ch_1 * 0x1.2p0 + q_2 * kd0;
-        // Give q and t the sign of x.
-        const double sq_1 = mathri_double(mathri_bits64(q_2) ^ sg);
-        const double st_1 = mathri_double(mathri_bits64(t_2) ^ sg);
-        const double w_3 = wq_1;
-        // Rounding test: lb and ub are s + l moved down and up by w, more than its error. If they
-        // are equal, no double lies strictly between lb and the result, whatever the rounding
-        // mode. If also d, what lb lacks of s + l, exceeds w, its sign tells on which side of lb
-        // the result lies. Else return NaN (undecided).
-        const double lb_1 = sq_1 + (st_1 - w_3);
-        const double ub_1 = sq_1 + (st_1 + w_3);
-        const double d_1 = sq_1 - lb_1 + st_1;
-        if (mathri_abits64(w_3) < mathri_sel64_eq64(mathri_bits64(lb_1), mathri_bits64(ub_1), mathri_abits64(d_1), 0)) {
-          const double c_1 = lb_1;
-          const uint64_t e_4 = mathri_bits64(d_1);
-          const struct mathri_ends64_r res_5 = mathri_ends64(c_1, e_4);
-          return (struct mathri_f64_in){ res_5.r0, res_5.r1 };
-        } else {
-          return (struct mathri_f64_in){ mathri_double(UINT64_C(0x7ff8000000000000)), mathri_double(UINT64_C(0x7ff8000000000000)) };
-        }
-      }
+  if (mathri_expect(mathri_abits64(x) - UINT64_C(0x3f70000000000000) < UINT64_C(0xc4000000000000), 1)) {
+    const double a = mathri_fabs(x);
+    // a = k log2/512 + g + d, k either integer next to a*512/log2, g exact
+    const double s = mathri_fma(a, kd8, kd7);
+    const double k = s - kd7;
+    const double g = mathri_fma(-k, kd6, a);
+    const double d = -k * kd5;
+    const uint64_t v = mathri_bits64(s);
+    // t = 2^(k/512) (high word of the table pair, plus the exponent) and tr its relative
+    // tail, k being the low bits of v.
+    const uint64_t i = (v & 0x1ff) << 1;
+    const double t = mathri_double(mathri_tab_exp2_quick512[(uint32_t)i] + (v << 43));
+    const double tr = mathri_double((mathri_tab_exp2_quick512 + (uint32_t)i)[1]);
+    // v ends in k - 512, u = -1024 - v in -k - 512: tp, tm = 2^(+-k/512)/2
+    const uint64_t u = UINT64_C(0xfffffffffffffc00) - v;
+    // t = 2^(k/512) (high word of the table pair, plus the exponent) and tr its relative
+    // tail, k being the low bits of v.
+    const uint64_t i_1 = (u & 0x1ff) << 1;
+    const double t_1 = mathri_double(mathri_tab_exp2_quick512[(uint32_t)i_1] + (u << 43));
+    const double tr_1 = mathri_double((mathri_tab_exp2_quick512 + (uint32_t)i_1)[1]);
+    // h + he = sinh(k log2/512), c + ce = cosh(k log2/512)
+    const double q = t_1 * tr_1;
+    const double h = t - t_1;
+    const double he = t - h - t_1 + mathri_fma(t, tr, -q);
+    const double c = t + t_1;
+    const double ce = t - c + t_1 + mathri_fma(t, tr, q);
+    // C = cosh r - 1, S = sinh r - r
+    const double r = g + d;
+    const double r2_1 = r * r;
+    const double C = r2_1 * mathri_fma(r2_1, mathri_fma(r2_1, kd3, kd4), 0x1p-1);
+    const double r2 = r * r;
+    const double S = r * r2 * mathri_fma(r2, kd1, kd2);
+    // sinh a = h cosh r + c sinh r, as t + l
+    const double P = c * g;
+    const double pe = mathri_fma(c, g, -P);
+    const double t_2 = h + P;
+    const double e = h - t_2 + P;
+    const double l = mathri_fma(h + he, C, mathri_fma(c, S, mathri_fma(ce, r, mathri_fma(c, d, pe) + (he + e))));
+    // cosh a = c cosh r + h sinh r, as t + l
+    const double P_1 = h * g;
+    const double pe_1 = mathri_fma(h, g, -P_1);
+    const double t_3 = c + P_1;
+    const double e_1 = c - t_3 + P_1;
+    const double l_1 = mathri_fma(c + ce, C, mathri_fma(h, S, mathri_fma(he, r, mathri_fma(h, d, pe_1) + (ce + e_1))));
+    // tanh a = Q + R
+    const double iD = 0x1p0 / (t_3 + l_1);
+    const double Q = t_2 * iD;
+    const double R = (mathri_fma(-Q, t_3, t_2) + mathri_fma(-Q, l_1, l)) * iD;
+    const double sh = mathri_flipsignd(Q, mathri_bits64(x));
+    const double sl = mathri_flipsignd(R, mathri_bits64(x));
+    const double w = kd0;
+    // Rounding test: lb and ub are s + l moved down and up by w, more than its error. If they
+    // are equal, no double lies strictly between lb and the result, whatever the rounding
+    // mode. If also d, what lb lacks of s + l, exceeds w, its sign tells on which side of lb
+    // the result lies. Else return NaN (undecided).
+    const double lb = sh + (sl - w);
+    const double ub = sh + (sl + w);
+    const double d_1 = sh - lb + sl;
+    if (mathri_abits64(w) < mathri_sel64_eq64(mathri_bits64(lb), mathri_bits64(ub), mathri_abits64(d_1), 0)) {
+      const double c_1 = lb;
+      const uint64_t e_2 = mathri_bits64(d_1);
+      const struct mathri_ends64_r res = mathri_ends64(c_1, e_2);
+      return (struct mathri_f64_in){ res.r0, res.r1 };
     } else {
-      if (mathri_expect(ax < UINT64_C(0x7ff0000000000000), 1)) {
-        // a >= 20: 1 - tanh a < 2^-55, with the sign of x.
-        return (struct mathri_f64_in){ mathri_seld_pos64(ux, mathri_double(UINT64_C(0x3fefffffffffffff)), mathri_double(UINT64_C(0xbff0000000000000))), mathri_seld_pos64(ux, mathri_double(UINT64_C(0x3ff0000000000000)), mathri_double(UINT64_C(0xbfefffffffffffff))) };
-      } else {
-        return (struct mathri_f64_in){ mathri_double(UINT64_C(0x7ff8000000000000)), mathri_double(UINT64_C(0x7ff8000000000000)) };
-      }
+      return (struct mathri_f64_in){ mathri_double(UINT64_C(0x7ff8000000000000)), mathri_double(UINT64_C(0x7ff8000000000000)) };
     }
+  } else {
+    const struct mathri_tanh_in_any_far_r res_1 = mathri_tanh_in_any_far(x);
+    return (struct mathri_f64_in){ res_1.r0, res_1.r1 };
   }
 }
 #else

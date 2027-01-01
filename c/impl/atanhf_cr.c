@@ -68,6 +68,10 @@ static MATHRI_NOINLINE MATHRI_COLD MATHRI_UNUSED float mathri_atanhf_cr_slow(flo
 #if MATHRI_FMA
 MATHRI_IMPL float mathri_impl_atanhf_cr(float x) {
   MATHRI_FP_EXCEPT
+  static const float k_f32_tab[1] MATHRI_POOL_ALIGN(1 * sizeof(float)) = {0x1p-26f};
+  const float *k_f32 = k_f32_tab;
+  MATHRI_OPAQUE(k_f32);
+  const float kf0 = k_f32[0];
   static const double k_f64_tab[10] MATHRI_POOL_ALIGN(10 * sizeof(double)) = {0x1p-38, 0x1.62e42fefa39efp-2, 0x1.5555824bd87efp0, -0x1.00001acf5b94dp0, 0x1p-44, -0x1p-44, 0x1.c71c71c71c71cp-4, 0x1.2492492492492p-3, 0x1.999999999999ap-3, 0x1.5555555555555p-2};
   const double *k_f64 = k_f64_tab;
   MATHRI_OPAQUE(k_f64);
@@ -103,7 +107,7 @@ MATHRI_IMPL float mathri_impl_atanhf_cr(float x) {
     }
   } else {
     // 2^-12 <= |x| < 2^-5: Taylor's polynomial, taken where r*(1 -+ 2^-44) round to the same
-    // float; every other x goes to the slow program
+    // float
     if ((ux & 0x7fffffff) - 0x39800000 < 0x3800000) {
       // y = x + x^3*(c1 + c2*x^2 + c3*x^4 + c4*x^6), Taylor's polynomial of an odd function
       const double xd_1 = mathri_f2d(x);
@@ -117,7 +121,13 @@ MATHRI_IMPL float mathri_impl_atanhf_cr(float x) {
         return mathri_atanhf_cr_slow(x);
       }
     } else {
-      return mathri_atanhf_cr_slow(x);
+      if (mathri_expect((ux & 0x7fffffff) < 0x39800000, 1)) {
+        // |x| < 2^-12: x + x*2^-26, rounded once, rounds as artanh x does
+        return mathri_fmaf(x, kf0, x);
+      } else {
+        // |x| >= 1 and NaN
+        return mathri_atanhf_cr_slow(x);
+      }
     }
   }
 }
@@ -566,24 +576,16 @@ MATHRI_IMPL mathri_f32x16 mathri_impl_atanhf_cr_x16(mathri_f32x16 x) {
 #endif
 
 /* The public names that run it. */
-MATHRI_THUNK32(atanhf, cr, atanhf_cr)
 #if MATHRI_FMA
+#if MATHRI_M4
+MATHRI_THUNK32(atanhf, cr, atanhf_cr)
 MATHRI_THUNKS32(atanhf, p0, atanhf_cr)
 MATHRI_THUNKS32(atanhf, p1, atanhf_cr)
-#if MATHRI_M4
-MATHRI_THUNKS32(atanhf, p2, atanhf_cr)
-MATHRI_THUNKS32(atanhf, p3, atanhf_cr)
-MATHRI_THUNKS32(atanhf, p4, atanhf_cr)
-MATHRI_THUNKS32(atanhf, p5, atanhf_cr)
-MATHRI_THUNKS32(atanhf, p6, atanhf_cr)
-MATHRI_THUNKS32(atanhf, p7, atanhf_cr)
-MATHRI_THUNKS32(atanhf, p8, atanhf_cr)
-MATHRI_THUNKS32(atanhf, p9, atanhf_cr)
-MATHRI_THUNKS32(atanhf, p10, atanhf_cr)
-MATHRI_THUNKS32(atanhf, p11, atanhf_cr)
-MATHRI_THUNKS32(atanhf, p12, atanhf_cr)
-MATHRI_THUNKS32(atanhf, p13, atanhf_cr)
-MATHRI_THUNKS32(atanhf, p14, atanhf_cr)
-MATHRI_THUNKS32(atanhf, p15, atanhf_cr)
 #endif
+#if !MATHRI_M4
+MATHRI_THUNKV32(atanhf, cr, atanhf_cr)
+#endif
+#endif
+#if !MATHRI_FMA
+MATHRI_THUNK32(atanhf, cr, atanhf_cr)
 #endif

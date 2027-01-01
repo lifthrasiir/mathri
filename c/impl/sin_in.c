@@ -3,18 +3,26 @@
 #include "../inline/fix224_top.h"
 #include "../inline/sub_288.h"
 #include "../inline/trig64_ph.h"
+#include "../inline/trig64_any_red.h"
+#include "../inline/trig64_any_head.h"
 #include "../inline/trig64_ph_nofma.h"
 #include "../inline/trig64_any_nf_red.h"
 #include "../inline/trig64_any_nf_kernel.h"
 #include "../inline/trig64_ph_x2.h"
+#include "../inline/trig64_any_red_x2.h"
+#include "../inline/trig64_any_head_x2.h"
 #include "../inline/trig64_ph_nofma_x2.h"
 #include "../inline/trig64_any_nf_red_x2.h"
 #include "../inline/trig64_any_nf_kernel_x2.h"
 #include "../inline/trig64_ph_x4.h"
+#include "../inline/trig64_any_red_x4.h"
+#include "../inline/trig64_any_head_x4.h"
 #include "../inline/trig64_ph_nofma_x4.h"
 #include "../inline/trig64_any_nf_red_x4.h"
 #include "../inline/trig64_any_nf_kernel_x4.h"
 #include "../inline/trig64_ph_x8.h"
+#include "../inline/trig64_any_red_x8.h"
+#include "../inline/trig64_any_head_x8.h"
 #include "../inline/trig64_ph_nofma_x8.h"
 #include "../inline/trig64_any_nf_red_x8.h"
 #include "../inline/trig64_any_nf_kernel_x8.h"
@@ -865,7 +873,7 @@ static MATHRI_UNUSED struct mathri_sin_in_nf_pair_x8_r mathri_sin_in_nf_pair_x8(
    Lean: Mathri.Sin.F64.IN.Gen.certified (axiom: Mathri.TMD.sin_in_tmd)
    Without hardware FMA: an FMA-free program, Lean: Mathri.Sin.F64.IN.Gen.inNoFma (axiom: Mathri.TMD.sin_in_tmd)
    Without hardware FMA, in the directed rounding modes: mathri_impl_sin_in_any, without a change of mode, Lean: Mathri.Sin.F64.AnyMode.NoFma.Inst.inFn_spec
-   With hardware FMA, in the directed rounding modes: mathri_impl_sin_in_any without a change of mode where it is faster (on the Apple M4: scalar, _x2, _x4, _x8; on other processors: scalar), Lean: Mathri.Sin.F64.AnyMode.NoFma.Inst.inFn_spec */
+   With hardware FMA, in the directed rounding modes: mathri_impl_sin_in_any without a change of mode where it is faster (on the Apple M4: scalar, _x2, _x4, _x8; on other processors: scalar, _x2), Lean: Mathri.Sin.F64.AnyMode.Inst.inFn_spec */
 #if MATHRI_FMA
 MATHRI_IMPL mathri_f64_in mathri_impl_sin_in_any(double x);
 MATHRI_IMPL mathri_f64_in mathri_impl_sin_in(double x) {
@@ -914,7 +922,7 @@ MATHRI_IMPL mathri_f64_in mathri_impl_sin_in(double x) {
 }
 MATHRI_IMPL mathri_f64_in mathri_impl_sin_in_any(double x) {
   MATHRI_FP_EXCEPT
-  static const double k_f64_tab[1] MATHRI_POOL_ALIGN(1 * sizeof(double)) = {0x1.8p-61};
+  static const double k_f64_tab[1] MATHRI_POOL_ALIGN(1 * sizeof(double)) = {0x1.98p-61};
   const double *k_f64 = k_f64_tab;
   MATHRI_OPAQUE(k_f64);
   const double kd0 = k_f64[0];
@@ -923,11 +931,11 @@ MATHRI_IMPL mathri_f64_in mathri_impl_sin_in_any(double x) {
   const uint64_t ux = mathri_bits64(x);
   const uint64_t ax = mathri_low64(ux, 63);
   if (mathri_expect(ax - UINT64_C(0x3e50000000000000) < UINT64_C(0x41a0000000000000), 1)) {
-    const struct mathri_trig64_any_nf_red_r res = mathri_trig64_any_nf_red(x, ux, ax);
+    const struct mathri_trig64_any_red_r res = mathri_trig64_any_red(x, ux, ax);
     const uint32_t i = res.r0;
     const double rh = res.r1;
     const double rl = res.r2;
-    const struct mathri_trig64_any_nf_kernel_r res_1 = mathri_trig64_any_nf_kernel(i + 0, rh, rl);
+    const struct mathri_trig64_any_head_r res_1 = mathri_trig64_any_head(i + 0, rh, rl);
     const double h = res_1.r0;
     const double l = res_1.r1;
     // Rounding test: lb and ub are h + l moved down and up by w, more than its error. If they
@@ -1092,9 +1100,8 @@ MATHRI_IMPL mathri_f64_in mathri_impl_sin_in_any(double x) {
 /* mathri_impl_sin_in, lane by lane on 2 lanes. */
 #if MATHRI_FMA
 MATHRI_IMPL mathri_f64x2_in mathri_impl_sin_in_any_x2(mathri_f64x2 x);
-MATHRI_RM_RETRYR(MATHRI_IMPL, mathri_f64x2_in, mathri_f64x2, mathri_impl_sin_in_x2)
 MATHRI_IMPL mathri_f64x2_in mathri_impl_sin_in_x2(mathri_f64x2 x) {
-  MATHRI_RM_ENTRY_M4(mathri_impl_sin_in_x2, mathri_impl_sin_in_any_x2, x);
+  MATHRI_RM_ALT(mathri_impl_sin_in_any_x2, x);
   const mv_f64x2 xv = mv_in_f64x2(x);
   static const mk_u64x2 mv_u64x2_k[9] MATHRI_POOL_ALIGN(9 * sizeof(mk_u64x2)) = {MK_K_u64x2(UINT64_C(0x3e50000000000000)), MK_K_u64x2(UINT64_C(0x380000000000000)), MK_K_u64x2(UINT64_C(0x7fffffffffffffff)), MK_K_u64x2(UINT64_C(0x250000000000000)), MK_K_u64x2(1), MK_K_u64x2(UINT64_C(0xfffffffffffffffd)), MK_K_u64x2(0), MK_K_u64x2(UINT64_C(0x7ff0000000000000)), MK_K_u64x2(UINT64_C(0x3502ec000000000))};
   const mk_u64x2 *k_u64x2 = mv_u64x2_k;
@@ -1198,7 +1205,7 @@ MATHRI_IMPL mathri_f64x2_in mathri_impl_sin_in_any_x2(mathri_f64x2 x) {
   static const mk_u32x2 mv_u32x2_k[1] MATHRI_POOL_ALIGN(1 * sizeof(mk_u32x2)) = {MK_K_u32x2(0)};
   const mk_u32x2 *k_u32x2 = mv_u32x2_k;
   MATHRI_OPAQUE(k_u32x2);
-  static const mk_f64x2 mv_f64x2_k[1] MATHRI_POOL_ALIGN(1 * sizeof(mk_f64x2)) = {MK_K_f64x2(0x1.8p-61)};
+  static const mk_f64x2 mv_f64x2_k[1] MATHRI_POOL_ALIGN(1 * sizeof(mk_f64x2)) = {MK_K_f64x2(0x1.98p-61)};
   const mk_f64x2 *k_f64x2 = mv_f64x2_k;
   MATHRI_OPAQUE(k_f64x2);
   // sin_in: the two neighboring doubles around sin x, the lower one first. The float
@@ -1211,11 +1218,11 @@ MATHRI_IMPL mathri_f64x2_in mathri_impl_sin_in_any_x2(mathri_f64x2 x) {
   mv_f64x2 v22 = mv_zero_f64x2();
   mv_f64x2 v23 = mv_zero_f64x2();
   if (mv_any_mdx2(v1)) {
-    const struct mathri_trig64_any_nf_red_x2_r res = mathri_trig64_any_nf_red_x2(xv, ux, ax, mv_narrow_mdx2(v1));
+    const struct mathri_trig64_any_red_x2_r res = mathri_trig64_any_red_x2(xv, ux, ax, mv_narrow_mdx2(v1));
     const mv_u32x2 i = res.r0;
     const mv_f64x2 rh = res.r1;
     const mv_f64x2 rl = res.r2;
-    const struct mathri_trig64_any_nf_kernel_x2_r res_1 = mathri_trig64_any_nf_kernel_x2(mv_add_u32x2(i, mv_k_u32x2(k_u32x2[0])), rh, rl, mv_narrow_mdx2(v1));
+    const struct mathri_trig64_any_head_x2_r res_1 = mathri_trig64_any_head_x2(mv_add_u32x2(i, mv_k_u32x2(k_u32x2[0])), rh, rl, mv_narrow_mdx2(v1));
     const mv_f64x2 h = res_1.r0;
     const mv_f64x2 l = res_1.r1;
     // Rounding test: lb and ub are h + l moved down and up by w, more than its error. If they
@@ -1569,7 +1576,7 @@ MATHRI_IMPL mathri_f64x4_in mathri_impl_sin_in_any_x4(mathri_f64x4 x) {
   static const mk_u32x4 mv_u32x4_k[1] MATHRI_POOL_ALIGN(1 * sizeof(mk_u32x4)) = {MK_K_u32x4(0)};
   const mk_u32x4 *k_u32x4 = mv_u32x4_k;
   MATHRI_OPAQUE(k_u32x4);
-  static const mk_f64x4 mv_f64x4_k[1] MATHRI_POOL_ALIGN(1 * sizeof(mk_f64x4)) = {MK_K_f64x4(0x1.8p-61)};
+  static const mk_f64x4 mv_f64x4_k[1] MATHRI_POOL_ALIGN(1 * sizeof(mk_f64x4)) = {MK_K_f64x4(0x1.98p-61)};
   const mk_f64x4 *k_f64x4 = mv_f64x4_k;
   MATHRI_OPAQUE(k_f64x4);
   // sin_in: the two neighboring doubles around sin x, the lower one first. The float
@@ -1582,11 +1589,11 @@ MATHRI_IMPL mathri_f64x4_in mathri_impl_sin_in_any_x4(mathri_f64x4 x) {
   mv_f64x4 v17 = mv_zero_f64x4();
   mv_f64x4 v18 = mv_zero_f64x4();
   if (mv_any_mdx4(v1)) {
-    const struct mathri_trig64_any_nf_red_x4_r res = mathri_trig64_any_nf_red_x4(xv, ux, ax, mv_narrow_mdx4(v1));
+    const struct mathri_trig64_any_red_x4_r res = mathri_trig64_any_red_x4(xv, ux, ax, mv_narrow_mdx4(v1));
     const mv_u32x4 i = res.r0;
     const mv_f64x4 rh = res.r1;
     const mv_f64x4 rl = res.r2;
-    const struct mathri_trig64_any_nf_kernel_x4_r res_1 = mathri_trig64_any_nf_kernel_x4(mv_add_u32x4(i, mv_k_u32x4(k_u32x4[0])), rh, rl, mv_narrow_mdx4(v1));
+    const struct mathri_trig64_any_head_x4_r res_1 = mathri_trig64_any_head_x4(mv_add_u32x4(i, mv_k_u32x4(k_u32x4[0])), rh, rl, mv_narrow_mdx4(v1));
     const mv_f64x4 h = res_1.r0;
     const mv_f64x4 l = res_1.r1;
     // Rounding test: lb and ub are h + l moved down and up by w, more than its error. If they
@@ -1902,7 +1909,7 @@ MATHRI_IMPL mathri_f64x8_in mathri_impl_sin_in_any_x8(mathri_f64x8 x) {
   static const mk_u32x8 mv_u32x8_k[1] MATHRI_POOL_ALIGN(1 * sizeof(mk_u32x8)) = {MK_K_u32x8(0)};
   const mk_u32x8 *k_u32x8 = mv_u32x8_k;
   MATHRI_OPAQUE(k_u32x8);
-  static const mk_f64x8 mv_f64x8_k[1] MATHRI_POOL_ALIGN(1 * sizeof(mk_f64x8)) = {MK_K_f64x8(0x1.8p-61)};
+  static const mk_f64x8 mv_f64x8_k[1] MATHRI_POOL_ALIGN(1 * sizeof(mk_f64x8)) = {MK_K_f64x8(0x1.98p-61)};
   const mk_f64x8 *k_f64x8 = mv_f64x8_k;
   MATHRI_OPAQUE(k_f64x8);
   // sin_in: the two neighboring doubles around sin x, the lower one first. The float
@@ -1915,11 +1922,11 @@ MATHRI_IMPL mathri_f64x8_in mathri_impl_sin_in_any_x8(mathri_f64x8 x) {
   mv_f64x8 v17 = mv_zero_f64x8();
   mv_f64x8 v18 = mv_zero_f64x8();
   if (mv_any_mdx8(v1)) {
-    const struct mathri_trig64_any_nf_red_x8_r res = mathri_trig64_any_nf_red_x8(xv, ux, ax, mv_narrow_mdx8(v1));
+    const struct mathri_trig64_any_red_x8_r res = mathri_trig64_any_red_x8(xv, ux, ax, mv_narrow_mdx8(v1));
     const mv_u32x8 i = res.r0;
     const mv_f64x8 rh = res.r1;
     const mv_f64x8 rl = res.r2;
-    const struct mathri_trig64_any_nf_kernel_x8_r res_1 = mathri_trig64_any_nf_kernel_x8(mv_add_u32x8(i, mv_k_u32x8(k_u32x8[0])), rh, rl, mv_narrow_mdx8(v1));
+    const struct mathri_trig64_any_head_x8_r res_1 = mathri_trig64_any_head_x8(mv_add_u32x8(i, mv_k_u32x8(k_u32x8[0])), rh, rl, mv_narrow_mdx8(v1));
     const mv_f64x8 h = res_1.r0;
     const mv_f64x8 l = res_1.r1;
     // Rounding test: lb and ub are h + l moved down and up by w, more than its error. If they

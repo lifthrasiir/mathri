@@ -844,6 +844,7 @@ MATHRI_IMPL mathri_f32x16 mathri_impl_exp2m1f_p3_x16(mathri_f32x16 x) {
 #endif
 
 /* The public names that run it. */
+#if MATHRI_FMA
 MATHRI_THUNKV32(exp2m1f, p3, exp2m1f_p3)
 MATHRI_THUNKV32(exp2m1f, p4, exp2m1f_p3)
 MATHRI_THUNKV32(exp2m1f, p5, exp2m1f_p3)
@@ -855,3 +856,17 @@ MATHRI_THUNKV32(exp2m1f, p10, exp2m1f_p3)
 MATHRI_THUNKV32(exp2m1f, p11, exp2m1f_p3)
 MATHRI_THUNKV32(exp2m1f, p12, exp2m1f_p3)
 MATHRI_THUNKV32(exp2m1f, p13, exp2m1f_p3)
+#endif
+#if !MATHRI_FMA
+MATHRI_THUNKV32(exp2m1f, p3, exp2m1f_p3)
+MATHRI_THUNKV32(exp2m1f, p4, exp2m1f_p3)
+MATHRI_THUNKV32(exp2m1f, p5, exp2m1f_p3)
+MATHRI_THUNKV32(exp2m1f, p6, exp2m1f_p3)
+MATHRI_THUNKV32(exp2m1f, p7, exp2m1f_p3)
+MATHRI_THUNKV32(exp2m1f, p8, exp2m1f_p3)
+MATHRI_THUNKV32(exp2m1f, p9, exp2m1f_p3)
+MATHRI_THUNKV32(exp2m1f, p10, exp2m1f_p3)
+MATHRI_THUNKV32(exp2m1f, p11, exp2m1f_p3)
+MATHRI_THUNKV32(exp2m1f, p12, exp2m1f_p3)
+MATHRI_THUNKV32(exp2m1f, p13, exp2m1f_p3)
+#endif

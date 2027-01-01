@@ -75,6 +75,29 @@ static MATHRI_UNUSED float mathri_erfcf_p5_shell(float x) {
 }
 #endif
 
+#if MATHRI_FMA
+static inline MATHRI_ALWAYS_INLINE MATHRI_UNUSED float mathri_erfcf_p5_cells(float x) {
+  MATHRI_FP_EXCEPT
+  static const float k_f32_tab[1] MATHRI_POOL_ALIGN(1 * sizeof(float)) = {0x1.8p17f};
+  const float *k_f32 = k_f32_tab;
+  MATHRI_OPAQUE(k_f32);
+  const float kf0 = k_f32[0];
+  // In binary32 arithmetic, for round-to-nearest. i = the cell whose center is nearest to
+  // x: adding a constant 1.5*2^k leaves it, rounded, in the low bits of s.
+  const float s = x + kf0;
+  const uint32_t i = mathri_bits(s) - 0x483fff06;
+
+  // Inside the table: h = x - center (exact) and the polynomial of the row r of the cell.
+  if (mathri_expect(i < 775, 1)) {
+    const float h = x - (s - kf0);
+    const uint32_t r = i << 2;
+    return mathri_fmaf(h, mathri_fmaf(h, mathri_fmaf(h, mathri_float((mathri_tab_erfcf_pn_row + (r & 4092))[3]), mathri_float((mathri_tab_erfcf_pn_row + (r & 4092))[2])), mathri_float((mathri_tab_erfcf_pn_row + (r & 4092))[1])), mathri_float(mathri_tab_erfcf_pn_row[r & 4092]));
+  } else {
+    return mathri_erfcf_p5_shell(x);
+  }
+}
+#endif
+
 static MATHRI_UNUSED float mathri_erfcf_p5_nf_full(float x) {
   MATHRI_FP_EXCEPT
   // erfc(x) in binary32 arithmetic, for round-to-nearest.
@@ -713,22 +736,28 @@ MATHRI_IMPL_ALT float mathri_impl_erfcf_cr(float x);
 MATHRI_IMPL float mathri_impl_erfcf_p5(float x) {
   MATHRI_FP_EXCEPT
   MATHRI_RM_ALT(mathri_impl_erfcf_cr, x);
-  static const float k_f32_tab[1] MATHRI_POOL_ALIGN(1 * sizeof(float)) = {0x1.8p17f};
-  const float *k_f32 = k_f32_tab;
-  MATHRI_OPAQUE(k_f32);
-  const float kf0 = k_f32[0];
-  // In binary32 arithmetic, for round-to-nearest. i = the cell whose center is nearest to
-  // x: adding a constant 1.5*2^k leaves it, rounded, in the low bits of s.
-  const float s = x + kf0;
-  const uint32_t i = mathri_bits(s) - 0x483fff06;
-
-  // Inside the table: h = x - center (exact) and the polynomial of the row r of the cell.
-  if (mathri_expect(i < 775, 1)) {
-    const float h = x - (s - kf0);
-    const uint32_t r = i << 2;
-    return mathri_fmaf(h, mathri_fmaf(h, mathri_fmaf(h, mathri_float((mathri_tab_erfcf_pn_row + (r & 4092))[3]), mathri_float((mathri_tab_erfcf_pn_row + (r & 4092))[2])), mathri_float((mathri_tab_erfcf_pn_row + (r & 4092))[1])), mathri_float(mathri_tab_erfcf_pn_row[r & 4092]));
+  static const double k_f64_tab[4] MATHRI_POOL_ALIGN(4 * sizeof(double)) = {0x1p-200, 0x1.fffffffffep0, 0x1.fffffffffep-1, 0x1.0000000001p0};
+  const double *k_f64 = k_f64_tab;
+  MATHRI_OPAQUE(k_f64);
+  const double kd0 = k_f64[0];
+  const double kd1 = k_f64[1];
+  const double kd2 = k_f64[2];
+  const double kd3 = k_f64[3];
+  const uint32_t ux = mathri_bits(x);
+  const uint32_t ax = ux & 0x7fffffff;
+  // 2^-26 <= |x|, -2009/512 < x < 161/16: the cells.
+  const uint32_t n = mathri_sel32_pos32(ux, 0xea10000, 0xdfb2000);
+  if (mathri_expect(ax - 0x32800000 < n, 1)) {
+    return mathri_erfcf_p5_cells(x);
   } else {
-    return mathri_erfcf_p5_shell(x);
+    if (mathri_expect(ax - 1 < 0x7f7fffff, 1)) {
+      // Elsewhere erfc(x) is next to 1, 0 or 2 and rounds as a constant on its side.
+      const double near = mathri_seld_pos32(ux, kd2, kd3);
+      const double far = mathri_seld_pos32(ux, kd0, kd1);
+      return mathri_d2f(mathri_opq64(mathri_seld_lt32(ax, 0x40000000, near, far)));
+    } else {
+      return mathri_erfcf_p5_shell(x);
+    }
   }
 }
 #else
@@ -756,7 +785,8 @@ MATHRI_IMPL float mathri_impl_erfcf_p5(float x) {
 }
 #endif
 
-/* mathri_impl_erfcf_p5, lane by lane on 4 lanes. */
+/* mathri_impl_erfcf_p5, lane by lane on 4 lanes.
+   Lean: Mathri.Erfc.F32.P5.Row.Gen.lanes */
 #if MATHRI_FMA
 MATHRI_IMPL_ALT mathri_f32x4 mathri_impl_erfcf_cr_x4(mathri_f32x4 x);
 MATHRI_IMPL mathri_f32x4 mathri_impl_erfcf_p5_x4(mathri_f32x4 x) {
@@ -823,7 +853,8 @@ MATHRI_IMPL mathri_f32x4 mathri_impl_erfcf_p5_x4(mathri_f32x4 x) {
 }
 #endif
 
-/* mathri_impl_erfcf_p5, lane by lane on 8 lanes. */
+/* mathri_impl_erfcf_p5, lane by lane on 8 lanes.
+   Lean: Mathri.Erfc.F32.P5.Row.Gen.lanes */
 #ifdef MATHRI_VEC256
 #if MATHRI_FMA
 MATHRI_IMPL_ALT mathri_f32x8 mathri_impl_erfcf_cr_x8(mathri_f32x8 x);
@@ -892,7 +923,8 @@ MATHRI_IMPL mathri_f32x8 mathri_impl_erfcf_p5_x8(mathri_f32x8 x) {
 #endif
 #endif
 
-/* mathri_impl_erfcf_p5, lane by lane on 16 lanes. */
+/* mathri_impl_erfcf_p5, lane by lane on 16 lanes.
+   Lean: Mathri.Erfc.F32.P5.Row.Gen.lanes */
 #ifdef MATHRI_VEC512
 #if MATHRI_FMA
 MATHRI_IMPL_ALT mathri_f32x16 mathri_impl_erfcf_cr_x16(mathri_f32x16 x);

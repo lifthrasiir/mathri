@@ -130,50 +130,48 @@ MATHRI_IMPL double mathri_impl_acos_p19(double x) {
 }
 MATHRI_IMPL double mathri_impl_acos_p19_any(double x) {
   MATHRI_FP_EXCEPT
-  static const double k_f64_tab[3] MATHRI_POOL_ALIGN(3 * sizeof(double)) = {0x1.921fb54442d18p0, 0x1.fffffffffffffp-1, 0x1.1a62633145c07p-54};
+  static const double k_f64_tab[2] MATHRI_POOL_ALIGN(2 * sizeof(double)) = {0x1.921fb54442d18p0, 0x1.fffffffffffffp-1};
   const double *k_f64 = k_f64_tab;
   MATHRI_OPAQUE(k_f64);
   const double kd0 = k_f64[0];
   const double kd1 = k_f64[1];
-  const double kd2 = k_f64[2];
-  // Inside the range of the table the polynomial of the cell; below it the result is x
-  // (pi/2 for acos), rounded; every other x takes the full program.
-  if (mathri_expect(mathri_abits64(x) - UINT64_C(0x3c80000000000000) < UINT64_C(0x36fef8000000000), 1)) {
-    // The cell of x^2: j is the exponent and the 4 leading bits of u = 1 + x^2 (atan) or
-    // 1 - x^2, modulo the number of rows.
-    const double u = kd1 - x * x;
-    const uint32_t j = (uint32_t)((mathri_bits64(u) >> 48) & 127);
-
-    // xh: x without its 27 low bits, so that its products by itself and by c0 are exact.
-    // Then the row of the cell: a point w in it, and the coefficients of S near w.
-    const double x_1 = x;
-    const double w = mathri_double(mathri_tab_asin_cell_p18[(j << 2) | 0]);
-    const double c0 = mathri_double(mathri_tab_asin_cell_p18[(j << 2) | 1]);
-    const double c1 = mathri_double(mathri_tab_asin_cell_p18[(j << 2) | 2]);
-    const double c2 = mathri_double(mathri_tab_asin_cell_p18[(j << 2) | 3]);
-    const double c3 = mathri_double(mathri_tab_asin_cell_p18_top[(j << 1) | 0]);
-    const double c4 = mathri_double(mathri_tab_asin_cell_p18_top[(j << 1) | 1]);
-
-    // With t = x^2 - w and S(t) = c0 + c1*t + ... (Estrin), x*S(t) is atan or asin of x;
-    // acos(x) is pi/2 minus it.
-    const double v0 = x_1 * x_1;
-    const double v1 = v0 - w;
-    const double v2 = v1 * v1;
-    const double v3 = v1 * c4;
-    const double v4 = v3 + c3;
-    const double v5 = v1 * c2;
-    const double v6 = v5 + c1;
-    const double v7 = v2 * v4;
-    const double v8 = v7 + v6;
-    const double v9 = v1 * v8;
-    const double v10 = c0 + v9;
-    const double v11 = x_1 * v10;
-    const double v12 = kd0 - v11;
-    return v12;
+  // In any rounding mode, without FMA. Below the range of the table the result is x (pi/2
+  // for acos), inside it the polynomial of the cell; every other x takes the full program.
+  if (mathri_abits64(x) < UINT64_C(0x3c80000000000000)) {
+    return kd0;
   } else {
-    if (mathri_abits64(x) < UINT64_C(0x3c80000000000000)) {
-      // |x| < 2^-55: arccos x and pi/2 - x lie between the same two neighbours.
-      return kd0 + (kd2 - x);
+    if (mathri_expect(mathri_abits64(x) - UINT64_C(0x3c80000000000000) < UINT64_C(0x36fef8000000000), 1)) {
+      // The cell of x^2: j is the exponent and the 4 leading bits of u = 1 + x^2 (atan) or
+      // 1 - x^2, modulo the number of rows.
+      const double u = kd1 - x * x;
+      const uint32_t j = (uint32_t)((mathri_bits64(u) >> 48) & 127);
+
+      // xh: x without its 27 low bits, so that its products by itself and by c0 are exact.
+      // Then the row of the cell: a point w in it, and the coefficients of S near w.
+      const double x_1 = x;
+      const double w = mathri_double(mathri_tab_asin_cell_p18[(j << 2) | 0]);
+      const double c0 = mathri_double(mathri_tab_asin_cell_p18[(j << 2) | 1]);
+      const double c1 = mathri_double(mathri_tab_asin_cell_p18[(j << 2) | 2]);
+      const double c2 = mathri_double(mathri_tab_asin_cell_p18[(j << 2) | 3]);
+      const double c3 = mathri_double(mathri_tab_asin_cell_p18_top[(j << 1) | 0]);
+      const double c4 = mathri_double(mathri_tab_asin_cell_p18_top[(j << 1) | 1]);
+
+      // With t = x^2 - w and S(t) = c0 + c1*t + ... (Estrin), x*S(t) is atan or asin of x;
+      // acos(x) is pi/2 minus it.
+      const double v0 = x_1 * x_1;
+      const double v1 = v0 - w;
+      const double v2 = v1 * v1;
+      const double v3 = v1 * c4;
+      const double v4 = v3 + c3;
+      const double v5 = v1 * c2;
+      const double v6 = v5 + c1;
+      const double v7 = v2 * v4;
+      const double v8 = v7 + v6;
+      const double v9 = v1 * v8;
+      const double v10 = c0 + v9;
+      const double v11 = x_1 * v10;
+      const double v12 = kd0 - v11;
+      return v12;
     } else {
       return mathri_acos_full_any_nf(x);
     }
@@ -234,50 +232,48 @@ MATHRI_IMPL double mathri_impl_acos_p19(double x) {
 }
 MATHRI_IMPL double mathri_impl_acos_p19_any(double x) {
   MATHRI_FP_EXCEPT
-  static const double k_f64_tab[3] MATHRI_POOL_ALIGN(3 * sizeof(double)) = {0x1.921fb54442d18p0, 0x1.fffffffffffffp-1, 0x1.1a62633145c07p-54};
+  static const double k_f64_tab[2] MATHRI_POOL_ALIGN(2 * sizeof(double)) = {0x1.921fb54442d18p0, 0x1.fffffffffffffp-1};
   const double *k_f64 = k_f64_tab;
   MATHRI_OPAQUE(k_f64);
   const double kd0 = k_f64[0];
   const double kd1 = k_f64[1];
-  const double kd2 = k_f64[2];
-  // Inside the range of the table the polynomial of the cell; below it the result is x
-  // (pi/2 for acos), rounded; every other x takes the full program.
-  if (mathri_expect(mathri_abits64(x) - UINT64_C(0x3c80000000000000) < UINT64_C(0x36fef8000000000), 1)) {
-    // The cell of x^2: j is the exponent and the 4 leading bits of u = 1 + x^2 (atan) or
-    // 1 - x^2, modulo the number of rows.
-    const double u = kd1 - x * x;
-    const uint32_t j = (uint32_t)((mathri_bits64(u) >> 48) & 127);
-
-    // xh: x without its 27 low bits, so that its products by itself and by c0 are exact.
-    // Then the row of the cell: a point w in it, and the coefficients of S near w.
-    const double x_1 = x;
-    const double w = mathri_double(mathri_tab_asin_cell_p18[(j << 2) | 0]);
-    const double c0 = mathri_double(mathri_tab_asin_cell_p18[(j << 2) | 1]);
-    const double c1 = mathri_double(mathri_tab_asin_cell_p18[(j << 2) | 2]);
-    const double c2 = mathri_double(mathri_tab_asin_cell_p18[(j << 2) | 3]);
-    const double c3 = mathri_double(mathri_tab_asin_cell_p18_top[(j << 1) | 0]);
-    const double c4 = mathri_double(mathri_tab_asin_cell_p18_top[(j << 1) | 1]);
-
-    // With t = x^2 - w and S(t) = c0 + c1*t + ... (Estrin), x*S(t) is atan or asin of x;
-    // acos(x) is pi/2 minus it.
-    const double v0 = x_1 * x_1;
-    const double v1 = v0 - w;
-    const double v2 = v1 * v1;
-    const double v3 = v1 * c4;
-    const double v4 = v3 + c3;
-    const double v5 = v1 * c2;
-    const double v6 = v5 + c1;
-    const double v7 = v2 * v4;
-    const double v8 = v7 + v6;
-    const double v9 = v1 * v8;
-    const double v10 = c0 + v9;
-    const double v11 = x_1 * v10;
-    const double v12 = kd0 - v11;
-    return v12;
+  // In any rounding mode, without FMA. Below the range of the table the result is x (pi/2
+  // for acos), inside it the polynomial of the cell; every other x takes the full program.
+  if (mathri_abits64(x) < UINT64_C(0x3c80000000000000)) {
+    return kd0;
   } else {
-    if (mathri_abits64(x) < UINT64_C(0x3c80000000000000)) {
-      // |x| < 2^-55: arccos x and pi/2 - x lie between the same two neighbours.
-      return kd0 + (kd2 - x);
+    if (mathri_expect(mathri_abits64(x) - UINT64_C(0x3c80000000000000) < UINT64_C(0x36fef8000000000), 1)) {
+      // The cell of x^2: j is the exponent and the 4 leading bits of u = 1 + x^2 (atan) or
+      // 1 - x^2, modulo the number of rows.
+      const double u = kd1 - x * x;
+      const uint32_t j = (uint32_t)((mathri_bits64(u) >> 48) & 127);
+
+      // xh: x without its 27 low bits, so that its products by itself and by c0 are exact.
+      // Then the row of the cell: a point w in it, and the coefficients of S near w.
+      const double x_1 = x;
+      const double w = mathri_double(mathri_tab_asin_cell_p18[(j << 2) | 0]);
+      const double c0 = mathri_double(mathri_tab_asin_cell_p18[(j << 2) | 1]);
+      const double c1 = mathri_double(mathri_tab_asin_cell_p18[(j << 2) | 2]);
+      const double c2 = mathri_double(mathri_tab_asin_cell_p18[(j << 2) | 3]);
+      const double c3 = mathri_double(mathri_tab_asin_cell_p18_top[(j << 1) | 0]);
+      const double c4 = mathri_double(mathri_tab_asin_cell_p18_top[(j << 1) | 1]);
+
+      // With t = x^2 - w and S(t) = c0 + c1*t + ... (Estrin), x*S(t) is atan or asin of x;
+      // acos(x) is pi/2 minus it.
+      const double v0 = x_1 * x_1;
+      const double v1 = v0 - w;
+      const double v2 = v1 * v1;
+      const double v3 = v1 * c4;
+      const double v4 = v3 + c3;
+      const double v5 = v1 * c2;
+      const double v6 = v5 + c1;
+      const double v7 = v2 * v4;
+      const double v8 = v7 + v6;
+      const double v9 = v1 * v8;
+      const double v10 = c0 + v9;
+      const double v11 = x_1 * v10;
+      const double v12 = kd0 - v11;
+      return v12;
     } else {
       return mathri_acos_full_any_nf(x);
     }
@@ -455,62 +451,62 @@ MATHRI_IMPL_TRY mathri_f64x2 mathri_impl_acos_p19_any_x2(mathri_f64x2 x) {
   static const mk_u64x2 mv_u64x2_k[4] MATHRI_POOL_ALIGN(4 * sizeof(mk_u64x2)) = {MK_K_u64x2(UINT64_C(0x7fffffffffffffff)), MK_K_u64x2(UINT64_C(0x3c80000000000000)), MK_K_u64x2(UINT64_C(0x36fef8000000000)), MK_K_u64x2(127)};
   const mk_u64x2 *k_u64x2 = mv_u64x2_k;
   MATHRI_OPAQUE(k_u64x2);
-  static const mk_f64x2 mv_f64x2_k[3] MATHRI_POOL_ALIGN(3 * sizeof(mk_f64x2)) = {MK_K_f64x2(0x1.921fb54442d18p0), MK_K_f64x2(0x1.fffffffffffffp-1), MK_K_f64x2(0x1.1a62633145c07p-54)};
+  static const mk_f64x2 mv_f64x2_k[2] MATHRI_POOL_ALIGN(2 * sizeof(mk_f64x2)) = {MK_K_f64x2(0x1.921fb54442d18p0), MK_K_f64x2(0x1.fffffffffffffp-1)};
   const mk_f64x2 *k_f64x2 = mv_f64x2_k;
   MATHRI_OPAQUE(k_f64x2);
   static const mk_u32x2 mv_u32x2_k[4] MATHRI_POOL_ALIGN(4 * sizeof(mk_u32x2)) = {MK_K_u32x2(1), MK_K_u32x2(0), MK_K_u32x2(3), MK_K_u32x2(2)};
   const mk_u32x2 *k_u32x2 = mv_u32x2_k;
   MATHRI_OPAQUE(k_u32x2);
-  // Inside the range of the table the polynomial of the cell; below it the result is x
-  // (pi/2 for acos), rounded; every other x takes the full program.
-  const mv_mdx2 v0 = mv_ult_u64x2(mv_sub_u64x2(mv_and_u64x2(mv_bits_f64x2(xv), mv_k_u64x2(k_u64x2[0])), mv_k_u64x2(k_u64x2[1])), mv_k_u64x2(k_u64x2[2]));
-  const mv_mdx2 v1 = v0;
+  // In any rounding mode, without FMA. Below the range of the table the result is x (pi/2
+  // for acos), inside it the polynomial of the cell; every other x takes the full program.
+  const mv_mdx2 v0 = mv_ult_u64x2(mv_and_u64x2(mv_bits_f64x2(xv), mv_k_u64x2(k_u64x2[0])), mv_k_u64x2(k_u64x2[1]));
   const mv_mdx2 v2 = mv_not_mdx2(v0);
   mv_f64x2 v26 = mv_zero_f64x2();
-  if (mv_any_mdx2(v1)) {
-    // The cell of x^2: j is the exponent and the 4 leading bits of u = 1 + x^2 (atan) or
-    // 1 - x^2, modulo the number of rows.
-    const mv_f64x2 u = mv_sub_f64x2(mv_k_f64x2(k_f64x2[1]), mv_mul_f64x2(xv, xv));
-    const mv_u32x2 j = mv_trunc_u64x2(mv_and_u64x2(mv_shr_u64x2(mv_bits_f64x2(u), 48), mv_k_u64x2(k_u64x2[3])));
-
-    // xh: x without its 27 low bits, so that its products by itself and by c0 are exact.
-    // Then the row of the cell: a point w in it, and the coefficients of S near w.
-    const mv_f64x2 x_1 = xv;
-    const mv_f64x2 w = mv_ofbits_u64x2(mv_gather_u64x2(mathri_tab_asin_cell_p18, mv_or_u32x2(mv_shl_u32x2(j, 2), mv_k_u32x2(k_u32x2[1])), 511u));
-    const mv_f64x2 c0 = mv_ofbits_u64x2(mv_gather_u64x2(mathri_tab_asin_cell_p18, mv_or_u32x2(mv_shl_u32x2(j, 2), mv_k_u32x2(k_u32x2[0])), 511u));
-    const mv_f64x2 c1 = mv_ofbits_u64x2(mv_gather_u64x2(mathri_tab_asin_cell_p18, mv_or_u32x2(mv_shl_u32x2(j, 2), mv_k_u32x2(k_u32x2[3])), 511u));
-    const mv_f64x2 c2 = mv_ofbits_u64x2(mv_gather_u64x2(mathri_tab_asin_cell_p18, mv_or_u32x2(mv_shl_u32x2(j, 2), mv_k_u32x2(k_u32x2[2])), 511u));
-    const mv_f64x2 c3 = mv_ofbits_u64x2(mv_gather_u64x2(mathri_tab_asin_cell_p18_top, mv_or_u32x2(mv_shl_u32x2(j, 1), mv_k_u32x2(k_u32x2[1])), 255u));
-    const mv_f64x2 c4 = mv_ofbits_u64x2(mv_gather_u64x2(mathri_tab_asin_cell_p18_top, mv_or_u32x2(mv_shl_u32x2(j, 1), mv_k_u32x2(k_u32x2[0])), 255u));
-
-    // With t = x^2 - w and S(t) = c0 + c1*t + ... (Estrin), x*S(t) is atan or asin of x;
-    // acos(x) is pi/2 minus it.
-    const mv_f64x2 v3 = mv_mul_f64x2(x_1, x_1);
-    const mv_f64x2 v4 = mv_sub_f64x2(v3, w);
-    const mv_f64x2 v5 = mv_mul_f64x2(v4, v4);
-    const mv_f64x2 v6 = mv_mul_f64x2(v4, c4);
-    const mv_f64x2 v7 = mv_add_f64x2(v6, c3);
-    const mv_f64x2 v8 = mv_mul_f64x2(v4, c2);
-    const mv_f64x2 v9 = mv_add_f64x2(v8, c1);
-    const mv_f64x2 v10 = mv_mul_f64x2(v5, v7);
-    const mv_f64x2 v11 = mv_add_f64x2(v10, v9);
-    const mv_f64x2 v12 = mv_mul_f64x2(v4, v11);
-    const mv_f64x2 v13 = mv_add_f64x2(c0, v12);
-    const mv_f64x2 v14 = mv_mul_f64x2(x_1, v13);
-    const mv_f64x2 v15 = mv_sub_f64x2(mv_k_f64x2(k_f64x2[0]), v14);
-    v26 = v15;
-  }
+  v26 = mv_k_f64x2(k_f64x2[0]);
   if (mv_any_mdx2(v2)) {
-    const mv_mdx2 v16 = mv_ult_u64x2(mv_and_u64x2(mv_bits_f64x2(xv), mv_k_u64x2(k_u64x2[0])), mv_k_u64x2(k_u64x2[1]));
-    const mv_mdx2 v18 = mv_andn_mdx2(v2, v16);
+    const mv_mdx2 v3 = mv_ult_u64x2(mv_sub_u64x2(mv_and_u64x2(mv_bits_f64x2(xv), mv_k_u64x2(k_u64x2[0])), mv_k_u64x2(k_u64x2[1])), mv_k_u64x2(k_u64x2[2]));
+    const mv_mdx2 v4 = mv_and_mdx2(v2, v3);
+    const mv_mdx2 v5 = mv_andn_mdx2(v2, v3);
     mv_f64x2 v25 = mv_zero_f64x2();
-    v25 = mv_add_f64x2(mv_k_f64x2(k_f64x2[0]), mv_sub_f64x2(mv_k_f64x2(k_f64x2[2]), xv));
-    if (mv_any_mdx2(v18)) {
+    if (mv_any_mdx2(v4)) {
+      // The cell of x^2: j is the exponent and the 4 leading bits of u = 1 + x^2 (atan) or
+      // 1 - x^2, modulo the number of rows.
+      const mv_f64x2 u = mv_sub_f64x2(mv_k_f64x2(k_f64x2[1]), mv_mul_f64x2(xv, xv));
+      const mv_u32x2 j = mv_trunc_u64x2(mv_and_u64x2(mv_shr_u64x2(mv_bits_f64x2(u), 48), mv_k_u64x2(k_u64x2[3])));
+
+      // xh: x without its 27 low bits, so that its products by itself and by c0 are exact.
+      // Then the row of the cell: a point w in it, and the coefficients of S near w.
+      const mv_f64x2 x_1 = xv;
+      const mv_f64x2 w = mv_ofbits_u64x2(mv_gather_u64x2(mathri_tab_asin_cell_p18, mv_or_u32x2(mv_shl_u32x2(j, 2), mv_k_u32x2(k_u32x2[1])), 511u));
+      const mv_f64x2 c0 = mv_ofbits_u64x2(mv_gather_u64x2(mathri_tab_asin_cell_p18, mv_or_u32x2(mv_shl_u32x2(j, 2), mv_k_u32x2(k_u32x2[0])), 511u));
+      const mv_f64x2 c1 = mv_ofbits_u64x2(mv_gather_u64x2(mathri_tab_asin_cell_p18, mv_or_u32x2(mv_shl_u32x2(j, 2), mv_k_u32x2(k_u32x2[3])), 511u));
+      const mv_f64x2 c2 = mv_ofbits_u64x2(mv_gather_u64x2(mathri_tab_asin_cell_p18, mv_or_u32x2(mv_shl_u32x2(j, 2), mv_k_u32x2(k_u32x2[2])), 511u));
+      const mv_f64x2 c3 = mv_ofbits_u64x2(mv_gather_u64x2(mathri_tab_asin_cell_p18_top, mv_or_u32x2(mv_shl_u32x2(j, 1), mv_k_u32x2(k_u32x2[1])), 255u));
+      const mv_f64x2 c4 = mv_ofbits_u64x2(mv_gather_u64x2(mathri_tab_asin_cell_p18_top, mv_or_u32x2(mv_shl_u32x2(j, 1), mv_k_u32x2(k_u32x2[0])), 255u));
+
+      // With t = x^2 - w and S(t) = c0 + c1*t + ... (Estrin), x*S(t) is atan or asin of x;
+      // acos(x) is pi/2 minus it.
+      const mv_f64x2 v6 = mv_mul_f64x2(x_1, x_1);
+      const mv_f64x2 v7 = mv_sub_f64x2(v6, w);
+      const mv_f64x2 v8 = mv_mul_f64x2(v7, v7);
+      const mv_f64x2 v9 = mv_mul_f64x2(v7, c4);
+      const mv_f64x2 v10 = mv_add_f64x2(v9, c3);
+      const mv_f64x2 v11 = mv_mul_f64x2(v7, c2);
+      const mv_f64x2 v12 = mv_add_f64x2(v11, c1);
+      const mv_f64x2 v13 = mv_mul_f64x2(v8, v10);
+      const mv_f64x2 v14 = mv_add_f64x2(v13, v12);
+      const mv_f64x2 v15 = mv_mul_f64x2(v7, v14);
+      const mv_f64x2 v16 = mv_add_f64x2(c0, v15);
+      const mv_f64x2 v17 = mv_mul_f64x2(x_1, v16);
+      const mv_f64x2 v18 = mv_sub_f64x2(mv_k_f64x2(k_f64x2[0]), v17);
+      v25 = v18;
+    }
+    if (mv_any_mdx2(v5)) {
       double v19[2];
       mv_store_f64x2(v19, xv);
       double v21[2] = {0};
       int32_t v23[2];
-      mv_store_mdx2(v23, v18);
+      mv_store_mdx2(v23, v5);
       MV_UNROLL
       for (int v20 = 0; v20 < 2; v20++) {
         if (v23[v20]) {
@@ -519,7 +515,7 @@ MATHRI_IMPL_TRY mathri_f64x2 mathri_impl_acos_p19_any_x2(mathri_f64x2 x) {
         }
       }
       const mv_f64x2 v24 = mv_load_f64x2(v21);
-      v25 = mv_seld_f64x2(v16, v25, v24);
+      v25 = mv_seld_f64x2(v3, v25, v24);
     }
     v26 = mv_seld_f64x2(v0, v26, v25);
   }
@@ -674,59 +670,59 @@ MATHRI_IMPL_TRY mathri_f64x4 mathri_impl_acos_p19_any_x4(mathri_f64x4 x) {
   static const mk_u64x4 mv_u64x4_k[4] MATHRI_POOL_ALIGN(4 * sizeof(mk_u64x4)) = {MK_K_u64x4(UINT64_C(0x7fffffffffffffff)), MK_K_u64x4(UINT64_C(0x3c80000000000000)), MK_K_u64x4(UINT64_C(0x36fef8000000000)), MK_K_u64x4(127)};
   const mk_u64x4 *k_u64x4 = mv_u64x4_k;
   MATHRI_OPAQUE(k_u64x4);
-  static const mk_f64x4 mv_f64x4_k[3] MATHRI_POOL_ALIGN(3 * sizeof(mk_f64x4)) = {MK_K_f64x4(0x1.921fb54442d18p0), MK_K_f64x4(0x1.fffffffffffffp-1), MK_K_f64x4(0x1.1a62633145c07p-54)};
+  static const mk_f64x4 mv_f64x4_k[2] MATHRI_POOL_ALIGN(2 * sizeof(mk_f64x4)) = {MK_K_f64x4(0x1.921fb54442d18p0), MK_K_f64x4(0x1.fffffffffffffp-1)};
   const mk_f64x4 *k_f64x4 = mv_f64x4_k;
   MATHRI_OPAQUE(k_f64x4);
   static const mk_u32x4 mv_u32x4_k[4] MATHRI_POOL_ALIGN(4 * sizeof(mk_u32x4)) = {MK_K_u32x4(1), MK_K_u32x4(0), MK_K_u32x4(3), MK_K_u32x4(2)};
   const mk_u32x4 *k_u32x4 = mv_u32x4_k;
   MATHRI_OPAQUE(k_u32x4);
-  // Inside the range of the table the polynomial of the cell; below it the result is x
-  // (pi/2 for acos), rounded; every other x takes the full program.
-  const mv_mdx4 v0 = mv_ult_u64x4(mv_sub_u64x4(mv_and_u64x4(mv_bits_f64x4(xv), mv_k_u64x4(k_u64x4[0])), mv_k_u64x4(k_u64x4[1])), mv_k_u64x4(k_u64x4[2]));
-  const mv_mdx4 v1 = v0;
+  // In any rounding mode, without FMA. Below the range of the table the result is x (pi/2
+  // for acos), inside it the polynomial of the cell; every other x takes the full program.
+  const mv_mdx4 v0 = mv_ult_u64x4(mv_and_u64x4(mv_bits_f64x4(xv), mv_k_u64x4(k_u64x4[0])), mv_k_u64x4(k_u64x4[1]));
   const mv_mdx4 v2 = mv_not_mdx4(v0);
   mv_f64x4 v21 = mv_zero_f64x4();
-  if (mv_any_mdx4(v1)) {
-    // The cell of x^2: j is the exponent and the 4 leading bits of u = 1 + x^2 (atan) or
-    // 1 - x^2, modulo the number of rows.
-    const mv_f64x4 u = mv_sub_f64x4(mv_k_f64x4(k_f64x4[1]), mv_mul_f64x4(xv, xv));
-    const mv_u32x4 j = mv_trunc_u64x4(mv_and_u64x4(mv_shr_u64x4(mv_bits_f64x4(u), 48), mv_k_u64x4(k_u64x4[3])));
-
-    // xh: x without its 27 low bits, so that its products by itself and by c0 are exact.
-    // Then the row of the cell: a point w in it, and the coefficients of S near w.
-    const mv_f64x4 x_1 = xv;
-    const mv_f64x4 w = mv_ofbits_u64x4(mv_gather_u64x4(mathri_tab_asin_cell_p18, mv_or_u32x4(mv_shl_u32x4(j, 2), mv_k_u32x4(k_u32x4[1])), 511u));
-    const mv_f64x4 c0 = mv_ofbits_u64x4(mv_gather_u64x4(mathri_tab_asin_cell_p18, mv_or_u32x4(mv_shl_u32x4(j, 2), mv_k_u32x4(k_u32x4[0])), 511u));
-    const mv_f64x4 c1 = mv_ofbits_u64x4(mv_gather_u64x4(mathri_tab_asin_cell_p18, mv_or_u32x4(mv_shl_u32x4(j, 2), mv_k_u32x4(k_u32x4[3])), 511u));
-    const mv_f64x4 c2 = mv_ofbits_u64x4(mv_gather_u64x4(mathri_tab_asin_cell_p18, mv_or_u32x4(mv_shl_u32x4(j, 2), mv_k_u32x4(k_u32x4[2])), 511u));
-    const mv_f64x4 c3 = mv_ofbits_u64x4(mv_gather_u64x4(mathri_tab_asin_cell_p18_top, mv_or_u32x4(mv_shl_u32x4(j, 1), mv_k_u32x4(k_u32x4[1])), 255u));
-    const mv_f64x4 c4 = mv_ofbits_u64x4(mv_gather_u64x4(mathri_tab_asin_cell_p18_top, mv_or_u32x4(mv_shl_u32x4(j, 1), mv_k_u32x4(k_u32x4[0])), 255u));
-
-    // With t = x^2 - w and S(t) = c0 + c1*t + ... (Estrin), x*S(t) is atan or asin of x;
-    // acos(x) is pi/2 minus it.
-    const mv_f64x4 v3 = mv_mul_f64x4(x_1, x_1);
-    const mv_f64x4 v4 = mv_sub_f64x4(v3, w);
-    const mv_f64x4 v5 = mv_mul_f64x4(v4, v4);
-    const mv_f64x4 v6 = mv_mul_f64x4(v4, c4);
-    const mv_f64x4 v7 = mv_add_f64x4(v6, c3);
-    const mv_f64x4 v8 = mv_mul_f64x4(v4, c2);
-    const mv_f64x4 v9 = mv_add_f64x4(v8, c1);
-    const mv_f64x4 v10 = mv_mul_f64x4(v5, v7);
-    const mv_f64x4 v11 = mv_add_f64x4(v10, v9);
-    const mv_f64x4 v12 = mv_mul_f64x4(v4, v11);
-    const mv_f64x4 v13 = mv_add_f64x4(c0, v12);
-    const mv_f64x4 v14 = mv_mul_f64x4(x_1, v13);
-    const mv_f64x4 v15 = mv_sub_f64x4(mv_k_f64x4(k_f64x4[0]), v14);
-    v21 = v15;
-  }
+  v21 = mv_k_f64x4(k_f64x4[0]);
   if (mv_any_mdx4(v2)) {
-    const mv_mdx4 v16 = mv_ult_u64x4(mv_and_u64x4(mv_bits_f64x4(xv), mv_k_u64x4(k_u64x4[0])), mv_k_u64x4(k_u64x4[1]));
-    const mv_mdx4 v18 = mv_andn_mdx4(v2, v16);
+    const mv_mdx4 v3 = mv_ult_u64x4(mv_sub_u64x4(mv_and_u64x4(mv_bits_f64x4(xv), mv_k_u64x4(k_u64x4[0])), mv_k_u64x4(k_u64x4[1])), mv_k_u64x4(k_u64x4[2]));
+    const mv_mdx4 v4 = mv_and_mdx4(v2, v3);
+    const mv_mdx4 v5 = mv_andn_mdx4(v2, v3);
     mv_f64x4 v20 = mv_zero_f64x4();
-    v20 = mv_add_f64x4(mv_k_f64x4(k_f64x4[0]), mv_sub_f64x4(mv_k_f64x4(k_f64x4[2]), xv));
-    if (mv_any_mdx4(v18)) {
-      const mv_f64x4 v19 = mathri_acos_full_any_nf_lanes_x4(xv, mv_narrow_mdx4(v18));
-      v20 = mv_seld_f64x4(v16, v20, v19);
+    if (mv_any_mdx4(v4)) {
+      // The cell of x^2: j is the exponent and the 4 leading bits of u = 1 + x^2 (atan) or
+      // 1 - x^2, modulo the number of rows.
+      const mv_f64x4 u = mv_sub_f64x4(mv_k_f64x4(k_f64x4[1]), mv_mul_f64x4(xv, xv));
+      const mv_u32x4 j = mv_trunc_u64x4(mv_and_u64x4(mv_shr_u64x4(mv_bits_f64x4(u), 48), mv_k_u64x4(k_u64x4[3])));
+
+      // xh: x without its 27 low bits, so that its products by itself and by c0 are exact.
+      // Then the row of the cell: a point w in it, and the coefficients of S near w.
+      const mv_f64x4 x_1 = xv;
+      const mv_f64x4 w = mv_ofbits_u64x4(mv_gather_u64x4(mathri_tab_asin_cell_p18, mv_or_u32x4(mv_shl_u32x4(j, 2), mv_k_u32x4(k_u32x4[1])), 511u));
+      const mv_f64x4 c0 = mv_ofbits_u64x4(mv_gather_u64x4(mathri_tab_asin_cell_p18, mv_or_u32x4(mv_shl_u32x4(j, 2), mv_k_u32x4(k_u32x4[0])), 511u));
+      const mv_f64x4 c1 = mv_ofbits_u64x4(mv_gather_u64x4(mathri_tab_asin_cell_p18, mv_or_u32x4(mv_shl_u32x4(j, 2), mv_k_u32x4(k_u32x4[3])), 511u));
+      const mv_f64x4 c2 = mv_ofbits_u64x4(mv_gather_u64x4(mathri_tab_asin_cell_p18, mv_or_u32x4(mv_shl_u32x4(j, 2), mv_k_u32x4(k_u32x4[2])), 511u));
+      const mv_f64x4 c3 = mv_ofbits_u64x4(mv_gather_u64x4(mathri_tab_asin_cell_p18_top, mv_or_u32x4(mv_shl_u32x4(j, 1), mv_k_u32x4(k_u32x4[1])), 255u));
+      const mv_f64x4 c4 = mv_ofbits_u64x4(mv_gather_u64x4(mathri_tab_asin_cell_p18_top, mv_or_u32x4(mv_shl_u32x4(j, 1), mv_k_u32x4(k_u32x4[0])), 255u));
+
+      // With t = x^2 - w and S(t) = c0 + c1*t + ... (Estrin), x*S(t) is atan or asin of x;
+      // acos(x) is pi/2 minus it.
+      const mv_f64x4 v6 = mv_mul_f64x4(x_1, x_1);
+      const mv_f64x4 v7 = mv_sub_f64x4(v6, w);
+      const mv_f64x4 v8 = mv_mul_f64x4(v7, v7);
+      const mv_f64x4 v9 = mv_mul_f64x4(v7, c4);
+      const mv_f64x4 v10 = mv_add_f64x4(v9, c3);
+      const mv_f64x4 v11 = mv_mul_f64x4(v7, c2);
+      const mv_f64x4 v12 = mv_add_f64x4(v11, c1);
+      const mv_f64x4 v13 = mv_mul_f64x4(v8, v10);
+      const mv_f64x4 v14 = mv_add_f64x4(v13, v12);
+      const mv_f64x4 v15 = mv_mul_f64x4(v7, v14);
+      const mv_f64x4 v16 = mv_add_f64x4(c0, v15);
+      const mv_f64x4 v17 = mv_mul_f64x4(x_1, v16);
+      const mv_f64x4 v18 = mv_sub_f64x4(mv_k_f64x4(k_f64x4[0]), v17);
+      v20 = v18;
+    }
+    if (mv_any_mdx4(v5)) {
+      const mv_f64x4 v19 = mathri_acos_full_any_nf_lanes_x4(xv, mv_narrow_mdx4(v5));
+      v20 = mv_seld_f64x4(v3, v20, v19);
     }
     v21 = mv_seld_f64x4(v0, v21, v20);
   }
@@ -882,59 +878,59 @@ MATHRI_IMPL_TRY mathri_f64x8 mathri_impl_acos_p19_any_x8(mathri_f64x8 x) {
   static const mk_u64x8 mv_u64x8_k[4] MATHRI_POOL_ALIGN(4 * sizeof(mk_u64x8)) = {MK_K_u64x8(UINT64_C(0x7fffffffffffffff)), MK_K_u64x8(UINT64_C(0x3c80000000000000)), MK_K_u64x8(UINT64_C(0x36fef8000000000)), MK_K_u64x8(127)};
   const mk_u64x8 *k_u64x8 = mv_u64x8_k;
   MATHRI_OPAQUE(k_u64x8);
-  static const mk_f64x8 mv_f64x8_k[3] MATHRI_POOL_ALIGN(3 * sizeof(mk_f64x8)) = {MK_K_f64x8(0x1.921fb54442d18p0), MK_K_f64x8(0x1.fffffffffffffp-1), MK_K_f64x8(0x1.1a62633145c07p-54)};
+  static const mk_f64x8 mv_f64x8_k[2] MATHRI_POOL_ALIGN(2 * sizeof(mk_f64x8)) = {MK_K_f64x8(0x1.921fb54442d18p0), MK_K_f64x8(0x1.fffffffffffffp-1)};
   const mk_f64x8 *k_f64x8 = mv_f64x8_k;
   MATHRI_OPAQUE(k_f64x8);
   static const mk_u32x8 mv_u32x8_k[4] MATHRI_POOL_ALIGN(4 * sizeof(mk_u32x8)) = {MK_K_u32x8(1), MK_K_u32x8(0), MK_K_u32x8(3), MK_K_u32x8(2)};
   const mk_u32x8 *k_u32x8 = mv_u32x8_k;
   MATHRI_OPAQUE(k_u32x8);
-  // Inside the range of the table the polynomial of the cell; below it the result is x
-  // (pi/2 for acos), rounded; every other x takes the full program.
-  const mv_mdx8 v0 = mv_ult_u64x8(mv_sub_u64x8(mv_and_u64x8(mv_bits_f64x8(xv), mv_k_u64x8(k_u64x8[0])), mv_k_u64x8(k_u64x8[1])), mv_k_u64x8(k_u64x8[2]));
-  const mv_mdx8 v1 = v0;
+  // In any rounding mode, without FMA. Below the range of the table the result is x (pi/2
+  // for acos), inside it the polynomial of the cell; every other x takes the full program.
+  const mv_mdx8 v0 = mv_ult_u64x8(mv_and_u64x8(mv_bits_f64x8(xv), mv_k_u64x8(k_u64x8[0])), mv_k_u64x8(k_u64x8[1]));
   const mv_mdx8 v2 = mv_not_mdx8(v0);
   mv_f64x8 v21 = mv_zero_f64x8();
-  if (mv_any_mdx8(v1)) {
-    // The cell of x^2: j is the exponent and the 4 leading bits of u = 1 + x^2 (atan) or
-    // 1 - x^2, modulo the number of rows.
-    const mv_f64x8 u = mv_sub_f64x8(mv_k_f64x8(k_f64x8[1]), mv_mul_f64x8(xv, xv));
-    const mv_u32x8 j = mv_trunc_u64x8(mv_and_u64x8(mv_shr_u64x8(mv_bits_f64x8(u), 48), mv_k_u64x8(k_u64x8[3])));
-
-    // xh: x without its 27 low bits, so that its products by itself and by c0 are exact.
-    // Then the row of the cell: a point w in it, and the coefficients of S near w.
-    const mv_f64x8 x_1 = xv;
-    const mv_f64x8 w = mv_ofbits_u64x8(mv_gather_u64x8(mathri_tab_asin_cell_p18, mv_or_u32x8(mv_shl_u32x8(j, 2), mv_k_u32x8(k_u32x8[1])), 511u));
-    const mv_f64x8 c0 = mv_ofbits_u64x8(mv_gather_u64x8(mathri_tab_asin_cell_p18, mv_or_u32x8(mv_shl_u32x8(j, 2), mv_k_u32x8(k_u32x8[0])), 511u));
-    const mv_f64x8 c1 = mv_ofbits_u64x8(mv_gather_u64x8(mathri_tab_asin_cell_p18, mv_or_u32x8(mv_shl_u32x8(j, 2), mv_k_u32x8(k_u32x8[3])), 511u));
-    const mv_f64x8 c2 = mv_ofbits_u64x8(mv_gather_u64x8(mathri_tab_asin_cell_p18, mv_or_u32x8(mv_shl_u32x8(j, 2), mv_k_u32x8(k_u32x8[2])), 511u));
-    const mv_f64x8 c3 = mv_ofbits_u64x8(mv_gather_u64x8(mathri_tab_asin_cell_p18_top, mv_or_u32x8(mv_shl_u32x8(j, 1), mv_k_u32x8(k_u32x8[1])), 255u));
-    const mv_f64x8 c4 = mv_ofbits_u64x8(mv_gather_u64x8(mathri_tab_asin_cell_p18_top, mv_or_u32x8(mv_shl_u32x8(j, 1), mv_k_u32x8(k_u32x8[0])), 255u));
-
-    // With t = x^2 - w and S(t) = c0 + c1*t + ... (Estrin), x*S(t) is atan or asin of x;
-    // acos(x) is pi/2 minus it.
-    const mv_f64x8 v3 = mv_mul_f64x8(x_1, x_1);
-    const mv_f64x8 v4 = mv_sub_f64x8(v3, w);
-    const mv_f64x8 v5 = mv_mul_f64x8(v4, v4);
-    const mv_f64x8 v6 = mv_mul_f64x8(v4, c4);
-    const mv_f64x8 v7 = mv_add_f64x8(v6, c3);
-    const mv_f64x8 v8 = mv_mul_f64x8(v4, c2);
-    const mv_f64x8 v9 = mv_add_f64x8(v8, c1);
-    const mv_f64x8 v10 = mv_mul_f64x8(v5, v7);
-    const mv_f64x8 v11 = mv_add_f64x8(v10, v9);
-    const mv_f64x8 v12 = mv_mul_f64x8(v4, v11);
-    const mv_f64x8 v13 = mv_add_f64x8(c0, v12);
-    const mv_f64x8 v14 = mv_mul_f64x8(x_1, v13);
-    const mv_f64x8 v15 = mv_sub_f64x8(mv_k_f64x8(k_f64x8[0]), v14);
-    v21 = v15;
-  }
+  v21 = mv_k_f64x8(k_f64x8[0]);
   if (mv_any_mdx8(v2)) {
-    const mv_mdx8 v16 = mv_ult_u64x8(mv_and_u64x8(mv_bits_f64x8(xv), mv_k_u64x8(k_u64x8[0])), mv_k_u64x8(k_u64x8[1]));
-    const mv_mdx8 v18 = mv_andn_mdx8(v2, v16);
+    const mv_mdx8 v3 = mv_ult_u64x8(mv_sub_u64x8(mv_and_u64x8(mv_bits_f64x8(xv), mv_k_u64x8(k_u64x8[0])), mv_k_u64x8(k_u64x8[1])), mv_k_u64x8(k_u64x8[2]));
+    const mv_mdx8 v4 = mv_and_mdx8(v2, v3);
+    const mv_mdx8 v5 = mv_andn_mdx8(v2, v3);
     mv_f64x8 v20 = mv_zero_f64x8();
-    v20 = mv_add_f64x8(mv_k_f64x8(k_f64x8[0]), mv_sub_f64x8(mv_k_f64x8(k_f64x8[2]), xv));
-    if (mv_any_mdx8(v18)) {
-      const mv_f64x8 v19 = mathri_acos_full_any_nf_lanes_x8(xv, mv_narrow_mdx8(v18));
-      v20 = mv_seld_f64x8(v16, v20, v19);
+    if (mv_any_mdx8(v4)) {
+      // The cell of x^2: j is the exponent and the 4 leading bits of u = 1 + x^2 (atan) or
+      // 1 - x^2, modulo the number of rows.
+      const mv_f64x8 u = mv_sub_f64x8(mv_k_f64x8(k_f64x8[1]), mv_mul_f64x8(xv, xv));
+      const mv_u32x8 j = mv_trunc_u64x8(mv_and_u64x8(mv_shr_u64x8(mv_bits_f64x8(u), 48), mv_k_u64x8(k_u64x8[3])));
+
+      // xh: x without its 27 low bits, so that its products by itself and by c0 are exact.
+      // Then the row of the cell: a point w in it, and the coefficients of S near w.
+      const mv_f64x8 x_1 = xv;
+      const mv_f64x8 w = mv_ofbits_u64x8(mv_gather_u64x8(mathri_tab_asin_cell_p18, mv_or_u32x8(mv_shl_u32x8(j, 2), mv_k_u32x8(k_u32x8[1])), 511u));
+      const mv_f64x8 c0 = mv_ofbits_u64x8(mv_gather_u64x8(mathri_tab_asin_cell_p18, mv_or_u32x8(mv_shl_u32x8(j, 2), mv_k_u32x8(k_u32x8[0])), 511u));
+      const mv_f64x8 c1 = mv_ofbits_u64x8(mv_gather_u64x8(mathri_tab_asin_cell_p18, mv_or_u32x8(mv_shl_u32x8(j, 2), mv_k_u32x8(k_u32x8[3])), 511u));
+      const mv_f64x8 c2 = mv_ofbits_u64x8(mv_gather_u64x8(mathri_tab_asin_cell_p18, mv_or_u32x8(mv_shl_u32x8(j, 2), mv_k_u32x8(k_u32x8[2])), 511u));
+      const mv_f64x8 c3 = mv_ofbits_u64x8(mv_gather_u64x8(mathri_tab_asin_cell_p18_top, mv_or_u32x8(mv_shl_u32x8(j, 1), mv_k_u32x8(k_u32x8[1])), 255u));
+      const mv_f64x8 c4 = mv_ofbits_u64x8(mv_gather_u64x8(mathri_tab_asin_cell_p18_top, mv_or_u32x8(mv_shl_u32x8(j, 1), mv_k_u32x8(k_u32x8[0])), 255u));
+
+      // With t = x^2 - w and S(t) = c0 + c1*t + ... (Estrin), x*S(t) is atan or asin of x;
+      // acos(x) is pi/2 minus it.
+      const mv_f64x8 v6 = mv_mul_f64x8(x_1, x_1);
+      const mv_f64x8 v7 = mv_sub_f64x8(v6, w);
+      const mv_f64x8 v8 = mv_mul_f64x8(v7, v7);
+      const mv_f64x8 v9 = mv_mul_f64x8(v7, c4);
+      const mv_f64x8 v10 = mv_add_f64x8(v9, c3);
+      const mv_f64x8 v11 = mv_mul_f64x8(v7, c2);
+      const mv_f64x8 v12 = mv_add_f64x8(v11, c1);
+      const mv_f64x8 v13 = mv_mul_f64x8(v8, v10);
+      const mv_f64x8 v14 = mv_add_f64x8(v13, v12);
+      const mv_f64x8 v15 = mv_mul_f64x8(v7, v14);
+      const mv_f64x8 v16 = mv_add_f64x8(c0, v15);
+      const mv_f64x8 v17 = mv_mul_f64x8(x_1, v16);
+      const mv_f64x8 v18 = mv_sub_f64x8(mv_k_f64x8(k_f64x8[0]), v17);
+      v20 = v18;
+    }
+    if (mv_any_mdx8(v5)) {
+      const mv_f64x8 v19 = mathri_acos_full_any_nf_lanes_x8(xv, mv_narrow_mdx8(v5));
+      v20 = mv_seld_f64x8(v3, v20, v19);
     }
     v21 = mv_seld_f64x8(v0, v21, v20);
   }
@@ -944,6 +940,15 @@ MATHRI_IMPL_TRY mathri_f64x8 mathri_impl_acos_p19_any_x8(mathri_f64x8 x) {
 #endif
 
 /* The public names that run it. */
+#if MATHRI_FMA
+#if MATHRI_M4
+MATHRI_THUNKS64(acos, p19, acos_p19)
+MATHRI_THUNKS64(acos, p20, acos_p19)
+MATHRI_THUNKS64(acos, p21, acos_p19)
+MATHRI_THUNKS64(acos, p22, acos_p19)
+MATHRI_THUNKS64(acos, p23, acos_p19)
+MATHRI_THUNKS64(acos, p24, acos_p19)
+MATHRI_THUNKS64(acos, p25, acos_p19)
 MATHRI_THUNKS64(acos, p26, acos_p19)
 MATHRI_THUNKS64(acos, p27, acos_p19)
 MATHRI_THUNKS64(acos, p28, acos_p19)
@@ -970,7 +975,8 @@ MATHRI_THUNKS64(acos, p48, acos_p19)
 MATHRI_THUNKS64(acos, p49, acos_p19)
 MATHRI_THUNKS64(acos, p50, acos_p19)
 MATHRI_THUNKS64(acos, p51, acos_p19)
-#if MATHRI_FMA
+#endif
+#if !MATHRI_M4
 MATHRI_THUNKS64(acos, p19, acos_p19)
 MATHRI_THUNKS64(acos, p20, acos_p19)
 MATHRI_THUNKS64(acos, p21, acos_p19)
@@ -978,6 +984,33 @@ MATHRI_THUNKS64(acos, p22, acos_p19)
 MATHRI_THUNKS64(acos, p23, acos_p19)
 MATHRI_THUNKS64(acos, p24, acos_p19)
 MATHRI_THUNKS64(acos, p25, acos_p19)
+MATHRI_THUNKS64(acos, p26, acos_p19)
+MATHRI_THUNKS64(acos, p27, acos_p19)
+MATHRI_THUNKS64(acos, p28, acos_p19)
+MATHRI_THUNKS64(acos, p29, acos_p19)
+MATHRI_THUNKS64(acos, p30, acos_p19)
+MATHRI_THUNKS64(acos, p31, acos_p19)
+MATHRI_THUNKS64(acos, p32, acos_p19)
+MATHRI_THUNKS64(acos, p33, acos_p19)
+MATHRI_THUNKS64(acos, p34, acos_p19)
+MATHRI_THUNKS64(acos, p35, acos_p19)
+MATHRI_THUNKS64(acos, p36, acos_p19)
+MATHRI_THUNKS64(acos, p37, acos_p19)
+MATHRI_THUNKS64(acos, p38, acos_p19)
+MATHRI_THUNKS64(acos, p39, acos_p19)
+MATHRI_THUNKS64(acos, p40, acos_p19)
+MATHRI_THUNKS64(acos, p41, acos_p19)
+MATHRI_THUNKS64(acos, p42, acos_p19)
+MATHRI_THUNKS64(acos, p43, acos_p19)
+MATHRI_THUNKS64(acos, p44, acos_p19)
+MATHRI_THUNKS64(acos, p45, acos_p19)
+MATHRI_THUNKS64(acos, p46, acos_p19)
+MATHRI_THUNKS64(acos, p47, acos_p19)
+MATHRI_THUNKS64(acos, p48, acos_p19)
+MATHRI_THUNKS64(acos, p49, acos_p19)
+MATHRI_THUNKS64(acos, p50, acos_p19)
+MATHRI_THUNKS64(acos, p51, acos_p19)
+#endif
 #endif
 #if !MATHRI_FMA
 MATHRI_THUNKS64(acos, p19, acos_p19)
@@ -987,4 +1020,30 @@ MATHRI_THUNKS64(acos, p22, acos_p19)
 MATHRI_THUNKS64(acos, p23, acos_p19)
 MATHRI_THUNKS64(acos, p24, acos_p19)
 MATHRI_THUNKS64(acos, p25, acos_p19)
+MATHRI_THUNKS64(acos, p26, acos_p19)
+MATHRI_THUNKS64(acos, p27, acos_p19)
+MATHRI_THUNKS64(acos, p28, acos_p19)
+MATHRI_THUNKS64(acos, p29, acos_p19)
+MATHRI_THUNKS64(acos, p30, acos_p19)
+MATHRI_THUNKS64(acos, p31, acos_p19)
+MATHRI_THUNKS64(acos, p32, acos_p19)
+MATHRI_THUNKS64(acos, p33, acos_p19)
+MATHRI_THUNKS64(acos, p34, acos_p19)
+MATHRI_THUNKS64(acos, p35, acos_p19)
+MATHRI_THUNKS64(acos, p36, acos_p19)
+MATHRI_THUNKS64(acos, p37, acos_p19)
+MATHRI_THUNKS64(acos, p38, acos_p19)
+MATHRI_THUNKS64(acos, p39, acos_p19)
+MATHRI_THUNKS64(acos, p40, acos_p19)
+MATHRI_THUNKS64(acos, p41, acos_p19)
+MATHRI_THUNKS64(acos, p42, acos_p19)
+MATHRI_THUNKS64(acos, p43, acos_p19)
+MATHRI_THUNKS64(acos, p44, acos_p19)
+MATHRI_THUNKS64(acos, p45, acos_p19)
+MATHRI_THUNKS64(acos, p46, acos_p19)
+MATHRI_THUNKS64(acos, p47, acos_p19)
+MATHRI_THUNKS64(acos, p48, acos_p19)
+MATHRI_THUNKS64(acos, p49, acos_p19)
+MATHRI_THUNKS64(acos, p50, acos_p19)
+MATHRI_THUNKS64(acos, p51, acos_p19)
 #endif

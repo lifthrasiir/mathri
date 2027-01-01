@@ -16,7 +16,7 @@ MATHRI_HIDDEN struct mathri_si_sincos_r mathri_si_sincos(double x) {
   const double kd6 = k_f64[6];
   const double kd7 = k_f64[7];
   const double kd8 = k_f64[8];
-  // One short path for 2^-26 <= |x| < 2^20, a whole sin and cos for any other x.
+  // One short path for 2^-26 <= |x| < 2^20, another program for any other x.
   const uint64_t ax = mathri_abits64(x);
   if (mathri_expect(ax - UINT64_C(0x3e50000000000000) < UINT64_C(0x2e0000000000000), 1)) {
     // kf = round(x*128/pi), its low bits in kf0; rh = x - kf*P1, exactly, P1 the head of
@@ -43,9 +43,8 @@ MATHRI_HIDDEN struct mathri_si_sincos_r mathri_si_sincos(double x) {
     const double cosx = c + mathri_fma(-s, r, mathri_fma(-s, sn, mathri_fma(c * z, q, mathri_fma(-sl, r, cl))));
     return (struct mathri_si_sincos_r){ sinx, cosx };
   } else {
-    const double v0 = mathri_sin_p0_full(x);
-    const double v1 = mathri_cos_p0_full(x);
-    return (struct mathri_si_sincos_r){ v0, v1 };
+    const struct mathri_sincos_p0_full_r res = mathri_sincos_p0_full(x);
+    return (struct mathri_si_sincos_r){ res.r0, res.r1 };
   }
 }
 #endif

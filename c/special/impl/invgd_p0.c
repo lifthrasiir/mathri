@@ -5,9 +5,9 @@
 #include "../../inline/log2_dd_nofma_x4.h"
 #include "../../inline/log2_dd_nofma_x8.h"
 #include "../../inline/log2_hl.h"
+#include "../../inline/log2_hl_x2.h"
 #include "../../inline/log2_hl_x4.h"
 #include "../../inline/log2_hl_x8.h"
-#include "../../inline/log2_hl_x2.h"
 
 /* mathri_impl_invgd_p0: mathri_invgd_p0, within 2^0 ulp.
    Lean: Mathri.Special.Invgd.F64.P0.Gen.p0

@@ -3,57 +3,6 @@
 #if (MATHRI_FMA ? 1 : !MATHRI_M4) || MATHRI_IMPLS
 #include "../internal.h"
 
-static MATHRI_NOINLINE MATHRI_COLD MATHRI_UNUSED mv_f32x4 mathri_log10p1f_cr_slow_lanes_x4(mv_f32x4 x, mv_mx4 act) {
-  float v0[4];
-  mv_store_f32x4(v0, x);
-  float v2[4] = {0};
-  int32_t v4[4];
-  mv_store_mx4(v4, act);
-  MV_UNROLL
-  for (int v1 = 0; v1 < 4; v1++) {
-    if (v4[v1]) {
-      const float v3 = mathri_log10p1f_cr_slow(v0[v1]);
-      v2[v1] = v3;
-    }
-  }
-  const mv_f32x4 v5 = mv_load_f32x4(v2);
-  return v5;
-}
-
-static MATHRI_NOINLINE MATHRI_COLD MATHRI_UNUSED mv_f32x8 mathri_log10p1f_cr_slow_lanes_x8(mv_f32x8 x, mv_mx8 act) {
-  float v0[8];
-  mv_store_f32x8(v0, x);
-  float v2[8] = {0};
-  int32_t v4[8];
-  mv_store_mx8(v4, act);
-  MV_UNROLL
-  for (int v1 = 0; v1 < 8; v1++) {
-    if (v4[v1]) {
-      const float v3 = mathri_log10p1f_cr_slow(v0[v1]);
-      v2[v1] = v3;
-    }
-  }
-  const mv_f32x8 v5 = mv_load_f32x8(v2);
-  return v5;
-}
-
-static MATHRI_NOINLINE MATHRI_COLD MATHRI_UNUSED mv_f32x16 mathri_log10p1f_cr_slow_lanes_x16(mv_f32x16 x, mv_mx16 act) {
-  float v0[16];
-  mv_store_f32x16(v0, x);
-  float v2[16] = {0};
-  int32_t v4[16];
-  mv_store_mx16(v4, act);
-  MV_UNROLL
-  for (int v1 = 0; v1 < 16; v1++) {
-    if (v4[v1]) {
-      const float v3 = mathri_log10p1f_cr_slow(v0[v1]);
-      v2[v1] = v3;
-    }
-  }
-  const mv_f32x16 v5 = mv_load_f32x16(v2);
-  return v5;
-}
-
 /* mathri_impl_log10p1f_cr_v: mathri_log10p1f_cr_v, correctly rounded.
    Lean: Mathri.Log10p1.F32.CR.GenV.cr (axiom: Mathri.TMD.log10p1f_cell)
    Without hardware FMA: an FMA-free program, Lean: Mathri.Log10p1.F32.CR.NoFma.cr (axiom: Mathri.TMD.log10p1f_cell)

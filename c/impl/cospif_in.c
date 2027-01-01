@@ -5,12 +5,12 @@
 #include "../inline/sinf_cr_kernel_x8.h"
 #include "../inline/sinf_cr_kernel_x16.h"
 #include "../inline/ends32.h"
-#include "../inline/ends32_x4.h"
-#include "../inline/ends32_x8.h"
-#include "../inline/ends32_x16.h"
 #include "../inline/ends32_off.h"
+#include "../inline/ends32_x4.h"
 #include "../inline/ends32_off_x4.h"
+#include "../inline/ends32_x8.h"
 #include "../inline/ends32_off_x8.h"
+#include "../inline/ends32_x16.h"
 #include "../inline/ends32_off_x16.h"
 
 struct mathri_cospif_in_slow_r { float r0; float r1; };
@@ -126,6 +126,87 @@ static inline MATHRI_ALWAYS_INLINE MATHRI_UNUSED double mathri_pi32_cos_p3(doubl
   return mathri_fma(t, mathri_double(mathri_bits64(q) ^ (mathri_bits64(kf_) << 63)), 0.0);
 }
 #endif
+
+struct mathri_cospif_in_any_slow_r { float r0; float r1; };
+static MATHRI_NOINLINE MATHRI_COLD MATHRI_UNUSED struct mathri_cospif_in_any_slow_r mathri_cospif_in_any_slow(float x) {
+  MATHRI_FP_EXCEPT
+  static const double k_f64_tab[10] MATHRI_POOL_ALIGN(10 * sizeof(double)) = {0x1.fffffffcp-1, 0x1.921fb54442d16p1, -0x1.4abbce625bcbap2, 0x1.466bc6774c36ap1, -0x1.32d2ccdfc5aa8p-1, 0x1.507831b305da5p-4, -0x1.e305ee4e808d8p-8, 0x1.e893783b2524cp-12, -0x1.61b9e912cac0ep-16, 0x1.8p52};
+  const double *k_f64 = k_f64_tab;
+  MATHRI_OPAQUE(k_f64);
+  const double kd0 = k_f64[0];
+  const double kd1 = k_f64[1];
+  const double kd2 = k_f64[2];
+  const double kd3 = k_f64[3];
+  const double kd4 = k_f64[4];
+  const double kd5 = k_f64[5];
+  const double kd6 = k_f64[6];
+  const double kd7 = k_f64[7];
+  const double kd8 = k_f64[8];
+  const double kd9 = k_f64[9];
+  const uint32_t ux = mathri_bits(x);
+  // Listed inputs (exceptions and hard cases), by a perfect hash on the bits of x: the ends
+  // come from a stored binary64 z inside the right binary32 cell.
+  if (mathri_tab_cospif_exc_key[(ux * 0x9910d179) >> 27] == ux) {
+    const double z = mathri_double(mathri_tab_cospif_exc_val[(ux * 0x9910d179) >> 27]);
+    const struct mathri_ends32_off_r res = mathri_ends32_off(z);
+    return (struct mathri_cospif_in_any_slow_r){ res.r0, res.r1 };
+  } else {
+    const uint32_t ax = ux & 0x7fffffff;
+    if (ax - 1 < 0x387fffff) {
+      // 0 < |x| < 2^-14: the ends of 1 - 2^-31, which are [1 - 2^-24, 1].
+      const double y = kd0;
+      const struct mathri_ends32_off_r res_1 = mathri_ends32_off(y);
+      return (struct mathri_cospif_in_any_slow_r){ res_1.r0, res_1.r1 };
+    } else {
+      if (ax < 0x4b000000) {
+        // Reduction: a = |x| = K + u with K an integer and |u| <= 1/2 (by adding and subtracting
+        // 1.5*2^52).
+        const double a = mathri_f2d(mathri_fabsf(x));
+        const double s = a + kd9;
+        const double u = a - (s - kd9);
+        // v = 1/2 - |u| and r = |v|, so that |cos(pi*a)| = sin(pi*r).
+        // sg: sign of the result (1: negative), from the parity of K and v < 0.
+        const double v = 0x1p-1 - mathri_fabs(u);
+        const double r = mathri_fabs(v);
+        const uint32_t sg = ((uint32_t)mathri_bits64(s) & 1) ^ mathri_bit32(v < 0.0);
+        if (0.0 < r) {
+          if (r < 0x1p-1) {
+            // 0 < r < 1/2: y = +-r*P(r^2) in binary64; the ends are the binary32 rounding down and up
+            // of y.
+            const double s_1 = r * r;
+            const double p = r * (kd1 + s_1 * (kd2 + s_1 * (kd3 + s_1 * (kd4 + s_1 * (kd5 + s_1 * (kd6 + s_1 * (kd7 + s_1 * kd8)))))));
+            const double y_1 = mathri_negd_eq32(sg, 1, p);
+            const struct mathri_ends32_off_r res_2 = mathri_ends32_off(y_1);
+            return (struct mathri_cospif_in_any_slow_r){ res_2.r0, res_2.r1 };
+          } else {
+            // r = 1/2: the value is exactly +-1.
+            const float e = mathri_self_eq32(sg, 1, -0x1p0f, 0x1p0f);
+            return (struct mathri_cospif_in_any_slow_r){ e, e };
+          }
+        } else {
+          // r = 0: the value is an exact zero.
+          const float e_1 = 0.0f;
+          return (struct mathri_cospif_in_any_slow_r){ e_1, e_1 };
+        }
+      } else {
+        if (ax < 0x4b800000) {
+          // 2^23 <= |x| < 2^24: an integer of parity ax & 1: [+-1, +-1].
+          const float e_2 = mathri_self_eq32(ux & 1, 1, -0x1p0f, 0x1p0f);
+          return (struct mathri_cospif_in_any_slow_r){ e_2, e_2 };
+        } else {
+          if (mathri_expect(ax < 0x7f800000, 1)) {
+            // |x| >= 2^24 is an even integer: [1, 1].
+            const float e_3 = 0x1p0f;
+            return (struct mathri_cospif_in_any_slow_r){ e_3, e_3 };
+          } else {
+            // x is NaN or infinity: [NaN, NaN].
+            return (struct mathri_cospif_in_any_slow_r){ mathri_float(0x7fc00000), mathri_float(0x7fc00000) };
+          }
+        }
+      }
+    }
+  }
+}
 
 static inline MATHRI_ALWAYS_INLINE MATHRI_UNUSED double mathri_pi32_cos_p3_nf(double x) {
   MATHRI_FP_EXCEPT
@@ -785,9 +866,9 @@ static inline MATHRI_ALWAYS_INLINE MATHRI_UNUSED mv_f64x16 mathri_pi32_cos_p3_nf
 }
 
 /* mathri_impl_cospif_in: mathri_cospif_in, an enclosure.
-   Lean: Mathri.Pi.F32.IN.WideInst.cospif_in (axiom: Mathri.TMD.cospif_in_tmd, Mathri.TMD.cospif_cell)
+   Lean: Mathri.Pi.F32.IN.RowInst.cospif_in (axiom: Mathri.TMD.cospif_in_tmd, Mathri.TMD.cospif_cell)
    Without hardware FMA: an FMA-free program, Lean: Mathri.Pi.F32.IN.WideInst.cospif_inNoFma (axiom: Mathri.TMD.cospif_in_tmd, Mathri.TMD.cospif_cell)
-   In every rounding mode, without the rounding-mode guard, Lean: Mathri.Pi.F32.IN.WideInst.cosSpec
+   In every rounding mode, without the rounding-mode guard, Lean: Mathri.Pi.F32.IN.RowInst.cosSpec
    Without hardware FMA, in every rounding mode, without the rounding-mode guard, Lean: Mathri.Pi.F32.IN.WideInst.cosSpecNoFma */
 #if MATHRI_FMA
 MATHRI_IMPL mathri_f32_in mathri_impl_cospif_in(float x) {
@@ -824,81 +905,41 @@ MATHRI_IMPL mathri_f32_in mathri_impl_cospif_in(float x) {
       }
     }
   } else {
-    static const double k_f64_tab[10] MATHRI_POOL_ALIGN(10 * sizeof(double)) = {0x1.fffffffcp-1, 0x1.921fb54442d16p1, -0x1.4abbce625bcbap2, 0x1.466bc6774c36ap1, -0x1.32d2ccdfc5aa8p-1, 0x1.507831b305da5p-4, -0x1.e305ee4e808d8p-8, 0x1.e893783b2524cp-12, -0x1.61b9e912cac0ep-16, 0x1.8p52};
-    const double *k_f64 = k_f64_tab;
-    MATHRI_OPAQUE(k_f64);
-    const double kd0 = k_f64[0];
-    const double kd1 = k_f64[1];
-    const double kd2 = k_f64[2];
-    const double kd3 = k_f64[3];
-    const double kd4 = k_f64[4];
-    const double kd5 = k_f64[5];
-    const double kd6 = k_f64[6];
-    const double kd7 = k_f64[7];
-    const double kd8 = k_f64[8];
-    const double kd9 = k_f64[9];
-    const uint32_t ux_1 = mathri_bits(x);
-    // Listed inputs (exceptions and hard cases), by a perfect hash on the bits of x: the ends
-    // come from a stored binary64 z inside the right binary32 cell.
-    if (mathri_tab_cospif_exc_key[(ux_1 * 0x9910d179) >> 27] == ux_1) {
-      const double z = mathri_double(mathri_tab_cospif_exc_val[(ux_1 * 0x9910d179) >> 27]);
-      const struct mathri_ends32_off_r res_3 = mathri_ends32_off(z);
-      return (struct mathri_f32_in){ res_3.r0, res_3.r1 };
-    } else {
-      const uint32_t ax_1 = ux_1 & 0x7fffffff;
-      if (ax_1 - 1 < 0x387fffff) {
-        // 0 < |x| < 2^-14: the ends of 1 - 2^-31, which are [1 - 2^-24, 1].
-        const double y_1 = kd0;
-        const struct mathri_ends32_off_r res_4 = mathri_ends32_off(y_1);
-        return (struct mathri_f32_in){ res_4.r0, res_4.r1 };
-      } else {
-        if (ax_1 < 0x4b000000) {
-          // Reduction: a = |x| = K + u with K an integer and |u| <= 1/2 (by adding and subtracting
-          // 1.5*2^52).
-          const double a = mathri_f2d(mathri_fabsf(x));
-          const double s = a + kd9;
-          const double u = a - (s - kd9);
-          // v = 1/2 - |u| and r = |v|, so that |cos(pi*a)| = sin(pi*r).
-          // sg: sign of the result (1: negative), from the parity of K and v < 0.
-          const double v = 0x1p-1 - mathri_fabs(u);
-          const double r = mathri_fabs(v);
-          const uint32_t sg = ((uint32_t)mathri_bits64(s) & 1) ^ mathri_bit32(v < 0.0);
-          if (0.0 < r) {
-            if (r < 0x1p-1) {
-              // 0 < r < 1/2: y = +-r*P(r^2) in binary64; the ends are the binary32 rounding down and up
-              // of y.
-              const double s_1 = r * r;
-              const double p = r * (kd1 + s_1 * (kd2 + s_1 * (kd3 + s_1 * (kd4 + s_1 * (kd5 + s_1 * (kd6 + s_1 * (kd7 + s_1 * kd8)))))));
-              const double y_2 = mathri_negd_eq32(sg, 1, p);
-              const struct mathri_ends32_off_r res_5 = mathri_ends32_off(y_2);
-              return (struct mathri_f32_in){ res_5.r0, res_5.r1 };
-            } else {
-              // r = 1/2: the value is exactly +-1.
-              const float e = mathri_self_eq32(sg, 1, -0x1p0f, 0x1p0f);
-              return (struct mathri_f32_in){ e, e };
-            }
-          } else {
-            // r = 0: the value is an exact zero.
-            const float e_1 = 0.0f;
-            return (struct mathri_f32_in){ e_1, e_1 };
-          }
+    const uint32_t ax_1 = mathri_bits(x) & 0x7fffffff;
+    if (mathri_expect(ax_1 - 0x38800000 < 0xe800000, 1)) {
+      // x = kf + rf exactly, kf the multiple of one over the rows of a unit that is nearest to
+      // x in any rounding mode.
+      const float kf_ = mathri_nearf(x, 6);
+      const float rf = x - kf_;
+      if (mathri_expect(0.0f < mathri_fabsf(rf), 1)) {
+        const double r = mathri_f2d(rf);
+        const uint32_t i = ((mathri_neari(x, 6) + 32) & 127) << 3;
+        // sin(pi*(j/64 + r)) by a degree-7 polynomial in r whose coefficients are row j; Estrin's
+        // scheme on pairs.
+        const double r2 = r * r;
+        const double r4 = r2 * r2;
+        const double p01 = mathri_fma(mathri_double((mathri_tab_sin_row_coef + i)[1]), r, mathri_double(mathri_tab_sin_row_coef[i]));
+        const double p23 = mathri_fma(mathri_double((mathri_tab_sin_row_coef + i)[3]), r, mathri_double((mathri_tab_sin_row_coef + i)[2]));
+        const double p45 = mathri_fma(mathri_double((mathri_tab_sin_row_coef + i)[5]), r, mathri_double((mathri_tab_sin_row_coef + i)[4]));
+        const double p67 = mathri_fma(mathri_double((mathri_tab_sin_row_coef + i)[7]), r, mathri_double((mathri_tab_sin_row_coef + i)[6]));
+        const double lo_1 = mathri_fma(p23, r2, p01);
+        const double hi_1 = mathri_fma(p67, r2, p45);
+        const double y_1 = mathri_fma(hi_1, r4, lo_1);
+        // The ends, if y is further from the next float and midpoint of two than its error.
+        if (mathri_expect(0xff < (((uint32_t)mathri_bits64(y_1) + 128) & 0xfffffff), 1)) {
+          const struct mathri_ends32_off_r res_3 = mathri_ends32_off(y_1);
+          return (struct mathri_f32_in){ res_3.r0, res_3.r1 };
         } else {
-          if (ax_1 < 0x4b800000) {
-            // 2^23 <= |x| < 2^24: an integer of parity ax & 1: [+-1, +-1].
-            const float e_2 = mathri_self_eq32(ux_1 & 1, 1, -0x1p0f, 0x1p0f);
-            return (struct mathri_f32_in){ e_2, e_2 };
-          } else {
-            if (mathri_expect(ax_1 < 0x7f800000, 1)) {
-              // |x| >= 2^24 is an even integer: [1, 1].
-              const float e_3 = 0x1p0f;
-              return (struct mathri_f32_in){ e_3, e_3 };
-            } else {
-              // x is NaN or infinity: [NaN, NaN].
-              return (struct mathri_f32_in){ mathri_float(0x7fc00000), mathri_float(0x7fc00000) };
-            }
-          }
+          const struct mathri_cospif_in_any_slow_r res_4 = mathri_cospif_in_any_slow(x);
+          return (struct mathri_f32_in){ res_4.r0, res_4.r1 };
         }
+      } else {
+        const struct mathri_cospif_in_any_slow_r res_5 = mathri_cospif_in_any_slow(x);
+        return (struct mathri_f32_in){ res_5.r0, res_5.r1 };
       }
+    } else {
+      const struct mathri_cospif_in_any_slow_r res_6 = mathri_cospif_in_any_slow(x);
+      return (struct mathri_f32_in){ res_6.r0, res_6.r1 };
     }
   }
 }
@@ -1017,7 +1058,8 @@ MATHRI_IMPL mathri_f32_in mathri_impl_cospif_in(float x) {
 }
 #endif
 
-/* mathri_impl_cospif_in, lane by lane on 4 lanes. */
+/* mathri_impl_cospif_in, lane by lane on 4 lanes.
+   Lean: Mathri.Pi.F32.IN.WideInst.cospif_in (axiom: Mathri.TMD.cospif_in_tmd, Mathri.TMD.cospif_cell) */
 #if MATHRI_FMA
 MATHRI_IMPL mathri_f32x4_in mathri_impl_cospif_in_x4(mathri_f32x4 x) {
   const mv_f32x4 xv = mv_in_f32x4(x);
@@ -1458,7 +1500,8 @@ MATHRI_IMPL mathri_f32x4_in mathri_impl_cospif_in_x4(mathri_f32x4 x) {
 }
 #endif
 
-/* mathri_impl_cospif_in, lane by lane on 8 lanes. */
+/* mathri_impl_cospif_in, lane by lane on 8 lanes.
+   Lean: Mathri.Pi.F32.IN.WideInst.cospif_in (axiom: Mathri.TMD.cospif_in_tmd, Mathri.TMD.cospif_cell) */
 #ifdef MATHRI_VEC256
 #if MATHRI_FMA
 MATHRI_IMPL mathri_f32x8_in mathri_impl_cospif_in_x8(mathri_f32x8 x) {
@@ -1901,7 +1944,8 @@ MATHRI_IMPL mathri_f32x8_in mathri_impl_cospif_in_x8(mathri_f32x8 x) {
 #endif
 #endif
 
-/* mathri_impl_cospif_in, lane by lane on 16 lanes. */
+/* mathri_impl_cospif_in, lane by lane on 16 lanes.
+   Lean: Mathri.Pi.F32.IN.WideInst.cospif_in (axiom: Mathri.TMD.cospif_in_tmd, Mathri.TMD.cospif_cell) */
 #ifdef MATHRI_VEC512
 #if MATHRI_FMA
 MATHRI_IMPL mathri_f32x16_in mathri_impl_cospif_in_x16(mathri_f32x16 x) {

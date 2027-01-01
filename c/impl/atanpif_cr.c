@@ -70,42 +70,58 @@ static MATHRI_NOINLINE MATHRI_COLD MATHRI_UNUSED float mathri_atanpif_cr_slow(fl
 #if MATHRI_FMA
 MATHRI_IMPL_ALT float mathri_impl_atanpif_cr(float x) {
   MATHRI_FP_EXCEPT
-  if (mathri_expect(mathri_is_rn(), 1)) {
-    // Rows for 2^-5 <= |x| < 4, with no division; every other x goes to the slow path.
-    // The sign of x is put on y.
-    const uint32_t aw = mathri_bits(x) & 0x7fffffff;
-    if (mathri_expect(aw - 0x3d000000 < 0x3800000, 1)) {
-      const uint64_t w = mathri_bits64(mathri_f2d(x));
-      // j = first word of the row of this cell (16 cells for each binade from 2^-5), 8
-      // coefficients t_k.
-      const uint32_t j = ((aw >> 19) - 1952) << 3;
-      const double t0 = mathri_double(mathri_tab_atanpif_row[(j | 0) & 0x3ff]);
-      const double t1 = mathri_double(mathri_tab_atanpif_row[(j | 1) & 0x3ff]);
-      const double t2 = mathri_double(mathri_tab_atanpif_row[(j | 2) & 0x3ff]);
-      const double t3 = mathri_double(mathri_tab_atanpif_row[(j | 3) & 0x3ff]);
-      const double t4 = mathri_double(mathri_tab_atanpif_row[(j | 4) & 0x3ff]);
-      const double t5 = mathri_double(mathri_tab_atanpif_row[(j | 5) & 0x3ff]);
-      const double t6 = mathri_double(mathri_tab_atanpif_row[(j | 6) & 0x3ff]);
-      const double t7 = mathri_double(mathri_tab_atanpif_row[(j | 7) & 0x3ff]);
+  static const double k_f64_tab[2] MATHRI_POOL_ALIGN(2 * sizeof(double)) = {0x1.ffffffcp-2, 0x1.45f306dc9c883p-2};
+  const double *k_f64 = k_f64_tab;
+  MATHRI_OPAQUE(k_f64);
+  const double kd0 = k_f64[0];
+  const double kd1 = k_f64[1];
+  // Rows for 2^-5 <= |x| < 4, with no division, in any rounding mode. The sign of x is put
+  // on y.
+  const uint32_t aw = mathri_bits(x) & 0x7fffffff;
+  if (mathri_expect(aw - 0x3d000000 < 0x3800000, 1)) {
+    const uint64_t w = mathri_bits64(mathri_f2d(x));
+    // j = first word of the row of this cell (16 cells for each binade from 2^-5), 8
+    // coefficients t_k.
+    const uint32_t j = ((aw >> 19) - 1952) << 3;
+    const double t0 = mathri_double(mathri_tab_atanpif_row[(j | 0) & 0x3ff]);
+    const double t1 = mathri_double(mathri_tab_atanpif_row[(j | 1) & 0x3ff]);
+    const double t2 = mathri_double(mathri_tab_atanpif_row[(j | 2) & 0x3ff]);
+    const double t3 = mathri_double(mathri_tab_atanpif_row[(j | 3) & 0x3ff]);
+    const double t4 = mathri_double(mathri_tab_atanpif_row[(j | 4) & 0x3ff]);
+    const double t5 = mathri_double(mathri_tab_atanpif_row[(j | 5) & 0x3ff]);
+    const double t6 = mathri_double(mathri_tab_atanpif_row[(j | 6) & 0x3ff]);
+    const double t7 = mathri_double(mathri_tab_atanpif_row[(j | 7) & 0x3ff]);
 
-      // r = |x| - c, exact, c the centre of the cell, from the bits of x alone; then y
-      // = sum of t_k * r^k by Estrin's scheme.
-      const double r = mathri_adouble(w) - mathri_double((w & UINT64_C(0x7fff000000000000)) | UINT64_C(0x800000000000));
-      const double v0 = r * r;
-      const double v1 = v0 * v0;
-      const double v2 = mathri_fma(r, t7, t6);
-      const double v3 = mathri_fma(r, t5, t4);
-      const double v4 = mathri_fma(v0, v2, v3);
-      const double v5 = mathri_fma(r, t3, t2);
-      const double v6 = mathri_fma(r, t1, t0);
-      const double v7 = mathri_fma(v0, v5, v6);
-      const double y = mathri_fma(v1, v4, v7);
-      return mathri_d2f(mathri_double(mathri_bits64(y) | (w & UINT64_C(0x8000000000000000))));
-    } else {
-      return mathri_atanpif_cr_slow(x);
-    }
+    // r = |x| - c, exact, c the centre of the cell, from the bits of x alone; then y
+    // = sum of t_k * r^k by Estrin's scheme.
+    const double r = mathri_adouble(w) - mathri_double((w & UINT64_C(0x7fff000000000000)) | UINT64_C(0x800000000000));
+    const double v0 = r * r;
+    const double v1 = v0 * v0;
+    const double v2 = mathri_fma(r, t7, t6);
+    const double v3 = mathri_fma(r, t5, t4);
+    const double v4 = mathri_fma(v0, v2, v3);
+    const double v5 = mathri_fma(r, t3, t2);
+    const double v6 = mathri_fma(r, t1, t0);
+    const double v7 = mathri_fma(v0, v5, v6);
+    const double y = mathri_fma(v1, v4, v7);
+    return mathri_d2f(mathri_double(mathri_bits64(y) | (w & UINT64_C(0x8000000000000000))));
   } else {
-    return mathri_atanpif_cr_slow(x);
+    // Neither tiny nor huge, or not finite: the slow path.
+    if (mathri_expect(aw - 0x33000000 < 0x19000000, 0)) {
+      return mathri_atanpif_cr_slow(x);
+    } else {
+      if (mathri_expect(aw < 0x7f800000, 1)) {
+        // Tiny |x|: a multiple of x. Huge |x|: a constant. Both are computed and one is
+        // selected: a branch on them would be unpredictable.
+        const double tiny = mathri_f2d(x) * kd1;
+        const uint32_t ux = mathri_bits(x);
+        const double y_1 = mathri_opq64(kd0);
+        const double huge = mathri_xsgnd_32(y_1, ux);
+        return mathri_d2f(mathri_seld_lt32(aw, 0x33000000, tiny, huge));
+      } else {
+        return mathri_atanpif_cr_slow(x);
+      }
+    }
   }
 }
 #else

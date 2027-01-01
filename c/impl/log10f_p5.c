@@ -8,13 +8,12 @@
 /* mathri_impl_log10f_p5: mathri_log10f_p5, within 2^5 ulp.
    Lean: Mathri.Log10.F32.P5.Gen.p5
    Without hardware FMA: an FMA-free program, Lean: Mathri.Log10.F32.P5.Gen.p5NoFma
-   In every rounding mode, without the rounding-mode guard (with hardware FMA): mathri_log10f_cr outside round-to-nearest, Lean: Mathri.Log10.F32.CrAlt.log10f_p5_any
+   In every rounding mode, without the rounding-mode guard (with hardware FMA; the FMA-free program keeps it), Lean: Mathri.Log10.F32.P5.Gen.any
+   The SPMD versions (with hardware FMA): mathri_log10f_cr outside round-to-nearest, Lean: Mathri.Log10.F32.CrAlt.log10f_p5V_any
    Without hardware FMA, in every rounding mode, without the rounding-mode guard: mathri_log10f_cr outside round-to-nearest, Lean: Mathri.Log10.F32.CrAlt.log10f_p5_nf_any */
 #if MATHRI_FMA
-MATHRI_IMPL_ALT float mathri_impl_log10f_cr(float x);
 MATHRI_IMPL float mathri_impl_log10f_p5(float x) {
   MATHRI_FP_EXCEPT
-  MATHRI_RM_ALT(mathri_impl_log10f_cr, x);
   static const float k_f32_tab[4] MATHRI_POOL_ALIGN(4 * sizeof(float)) = {-0x1.bcb7b2p-3f, 0x1.bcb7b2p-2f, 0x1.0001p23f, 0x1.344136p-2f};
   const float *k_f32 = k_f32_tab;
   MATHRI_OPAQUE(k_f32);
@@ -34,18 +33,23 @@ MATHRI_IMPL float mathri_impl_log10f_p5(float x) {
   const double kd6 = k_f64[6];
   // Fast path on positive normal x; the general program on all other inputs
   if (mathri_bits(x) - 0x800000 < 0x7f000000) {
-    // x = 2^kk * z, z near 1, zw its word; iw = table index
-    const uint32_t ix = mathri_bits(x);
-    const uint32_t u = ix + 0xccc000;
-    const uint32_t kk = u >> 23;
-    const uint32_t iw = u >> 15;
-    const uint32_t zw = ix - (kk << 23) + 0x40000000;
-    // w ~ z*R[iw] - 1, small
-    const float w = mathri_fmaf(mathri_float(zw), mathri_float(mathri_tab_logf_p5_inv[iw & 0xff]), -0x1p0f);
-    const float w2 = w * w;
-    // s = kk * log(2) - log(R[iw]) in the result's base; the result is s + c0*w + c1*w^2
-    const float s = mathri_fmaf(mathri_float(kk + 0x4b000000) - kf2, kf3, mathri_float(mathri_tab_log10f_p5_log[iw & 0xff]));
-    return mathri_fmaf(w2, kf0, mathri_fmaf(w, kf1, s));
+    // +0 at x = 1, where round-down would give -0
+    if (mathri_expect(mathri_bits(x) == 0x3f800000, 0)) {
+      return 0.0f;
+    } else {
+      // x = 2^kk * z, z near 1, zw its word; iw = table index
+      const uint32_t ix = mathri_bits(x);
+      const uint32_t u = ix + 0xccc000;
+      const uint32_t kk = u >> 23;
+      const uint32_t iw = u >> 15;
+      const uint32_t zw = ix - (kk << 23) + 0x40000000;
+      // w ~ z*R[iw] - 1, small
+      const float w = mathri_fmaf(mathri_float(zw), mathri_float(mathri_tab_logf_p5_inv[iw & 0xff]), -0x1p0f);
+      const float w2 = w * w;
+      // s = kk * log(2) - log(R[iw]) in the result's base; the result is s + c0*w + c1*w^2
+      const float s = mathri_fmaf(mathri_float(kk + 0x4b000000) - kf2, kf3, mathri_float(mathri_tab_log10f_p5_log[iw & 0xff]));
+      return mathri_fmaf(w2, kf0, mathri_fmaf(w, kf1, s));
+    }
   } else {
     // Positive finite x: round the binary64 kernel
     // value; +0 at x = 1. Else -inf at x = +-0, +inf at
@@ -180,7 +184,8 @@ MATHRI_IMPL float mathri_impl_log10f_p5(float x) {
 }
 #endif
 
-/* mathri_impl_log10f_p5, lane by lane on 4 lanes. */
+/* mathri_impl_log10f_p5, lane by lane on 4 lanes.
+   Lean: Mathri.Log10.F32.P5.Gen.p5V */
 #if MATHRI_FMA
 MATHRI_IMPL_ALT mathri_f32x4 mathri_impl_log10f_cr_x4(mathri_f32x4 x);
 MATHRI_IMPL mathri_f32x4 mathri_impl_log10f_p5_x4(mathri_f32x4 x) {
@@ -377,7 +382,8 @@ MATHRI_IMPL mathri_f32x4 mathri_impl_log10f_p5_x4(mathri_f32x4 x) {
 }
 #endif
 
-/* mathri_impl_log10f_p5, lane by lane on 8 lanes. */
+/* mathri_impl_log10f_p5, lane by lane on 8 lanes.
+   Lean: Mathri.Log10.F32.P5.Gen.p5V */
 #ifdef MATHRI_VEC256
 #if MATHRI_FMA
 MATHRI_IMPL_ALT mathri_f32x8 mathri_impl_log10f_cr_x8(mathri_f32x8 x);
@@ -576,7 +582,8 @@ MATHRI_IMPL mathri_f32x8 mathri_impl_log10f_p5_x8(mathri_f32x8 x) {
 #endif
 #endif
 
-/* mathri_impl_log10f_p5, lane by lane on 16 lanes. */
+/* mathri_impl_log10f_p5, lane by lane on 16 lanes.
+   Lean: Mathri.Log10.F32.P5.Gen.p5V */
 #ifdef MATHRI_VEC512
 #if MATHRI_FMA
 MATHRI_IMPL_ALT mathri_f32x16 mathri_impl_log10f_cr_x16(mathri_f32x16 x);

@@ -12,7 +12,7 @@
 /* mathri_impl_sinhf_p2: mathri_sinhf_p2, within 2^2 ulp.
    Lean: Mathri.Sinh.F32.P2.GenSinh.sinhf_p2
    Only with hardware FMA (MATHRI_FMA).
-   In every rounding mode, without the rounding-mode guard: mathri_sinhf_p0_any outside round-to-nearest, Lean: Mathri.Sinh.F32.P2.GenSinh.sinhf_p2_any */
+   In every rounding mode, without the rounding-mode guard: mathri_sinhf_p0_any outside round-to-nearest, Lean: Mathri.Sinh.F32.P0.DirTab.sinhf_p2_any */
 #if MATHRI_FMA
 MATHRI_IMPL_ALT float mathri_impl_sinhf_p0_any(float x);
 MATHRI_IMPL float mathri_impl_sinhf_p2(float x) {
@@ -572,7 +572,6 @@ MATHRI_IMPL mathri_f32x16 mathri_impl_sinhf_p2_x16(mathri_f32x16 x) {
 
 /* The public names that run it. */
 #if MATHRI_FMA
-#if MATHRI_M4
 MATHRI_THUNKV32(sinhf, p2, sinhf_p2)
 MATHRI_THUNKV32(sinhf, p3, sinhf_p2)
 MATHRI_THUNKV32(sinhf, p4, sinhf_p2)
@@ -594,28 +593,4 @@ MATHRI_THUNKV32(sinhf, p19, sinhf_p2)
 MATHRI_THUNKV32(sinhf, p20, sinhf_p2)
 MATHRI_THUNKV32(sinhf, p21, sinhf_p2)
 MATHRI_THUNKV32(sinhf, p22, sinhf_p2)
-#endif
-#if !MATHRI_M4
-MATHRI_THUNK32(sinhf, p2, sinhf_p2)
-MATHRI_THUNK32(sinhf, p3, sinhf_p2)
-MATHRI_THUNK32(sinhf, p4, sinhf_p2)
-MATHRI_THUNK32(sinhf, p5, sinhf_p2)
-MATHRI_THUNK32(sinhf, p6, sinhf_p2)
-MATHRI_THUNK32(sinhf, p7, sinhf_p2)
-MATHRI_THUNK32(sinhf, p8, sinhf_p2)
-MATHRI_THUNK32(sinhf, p9, sinhf_p2)
-MATHRI_THUNK32(sinhf, p10, sinhf_p2)
-MATHRI_THUNK32(sinhf, p11, sinhf_p2)
-MATHRI_THUNK32(sinhf, p12, sinhf_p2)
-MATHRI_THUNK32(sinhf, p13, sinhf_p2)
-MATHRI_THUNK32(sinhf, p14, sinhf_p2)
-MATHRI_THUNK32(sinhf, p15, sinhf_p2)
-MATHRI_THUNK32(sinhf, p16, sinhf_p2)
-MATHRI_THUNK32(sinhf, p17, sinhf_p2)
-MATHRI_THUNK32(sinhf, p18, sinhf_p2)
-MATHRI_THUNK32(sinhf, p19, sinhf_p2)
-MATHRI_THUNK32(sinhf, p20, sinhf_p2)
-MATHRI_THUNK32(sinhf, p21, sinhf_p2)
-MATHRI_THUNK32(sinhf, p22, sinhf_p2)
-#endif
 #endif

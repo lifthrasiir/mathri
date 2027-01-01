@@ -224,7 +224,45 @@ MATHRI_IMPL float mathri_impl_sinf_cr(float x) {
       return mathri_sinf_cr_slow(x);
     }
   } else {
-    return mathri_sinf_cr_slow(x);
+    static const double k_f64_tab[3] MATHRI_POOL_ALIGN(3 * sizeof(double)) = {0x1.45f306dc9c883p4, 0x1p-6, -0x1.6b01ec5417056p-56};
+    const double *k_f64 = k_f64_tab;
+    MATHRI_OPAQUE(k_f64);
+    const double kd0 = k_f64[0];
+    const double kd1 = k_f64[1];
+    const double kd2 = k_f64[2];
+    // The directed modes, 2^-12 <= |x| < 2^20; other x go to the general program.
+    const uint32_t ux = mathri_bits(x);
+    if (mathri_expect((ux & 0x7fffffff) - 0x39800000 < 0x10000000, 1)) {
+      // Exceptions (perfect hash): a listed input gives its double, rounded.
+      if (mathri_tab_sinf_cr_exc_key[(ux * 0xfd95f46d) >> 24] == ux) {
+        const uint64_t z = mathri_tab_sinf_cr_exc_val[(ux * 0xfd95f46d) >> 24];
+        return mathri_d2f(mathri_double(z));
+      } else {
+        const double xd_1 = mathri_f2d(x);
+        // n is x/pi in steps of the table, rounded to nearest in any rounding mode; k its low
+        // bits.
+        const double z_1 = xd_1 * kd0;
+        const double n = mathri_rintd(z_1);
+        const uint32_t k = mathri_rintw(z_1);
+        // r = x/pi - n*step, with 1/pi in two doubles.
+        const double r_1 = mathri_fma(mathri_fma(xd_1, kd0, -n), kd1, xd_1 * kd2);
+        // The kernel on row k mod 128, eight words each, for cos a quarter turn on.
+        const uint32_t i8 = (k & 127) << 3;
+        // sin(pi*(j/64 + r)) by a degree-7 polynomial in r whose coefficients are row j; Estrin's
+        // scheme on pairs.
+        const double r2_1 = r_1 * r_1;
+        const double r4_1 = r2_1 * r2_1;
+        const double p01_1 = mathri_fma(mathri_double((mathri_tab_sin_row_coef + i8)[1]), r_1, mathri_double(mathri_tab_sin_row_coef[i8]));
+        const double p23_1 = mathri_fma(mathri_double((mathri_tab_sin_row_coef + i8)[3]), r_1, mathri_double((mathri_tab_sin_row_coef + i8)[2]));
+        const double p45_1 = mathri_fma(mathri_double((mathri_tab_sin_row_coef + i8)[5]), r_1, mathri_double((mathri_tab_sin_row_coef + i8)[4]));
+        const double p67_1 = mathri_fma(mathri_double((mathri_tab_sin_row_coef + i8)[7]), r_1, mathri_double((mathri_tab_sin_row_coef + i8)[6]));
+        const double lo_1 = mathri_fma(p23_1, r2_1, p01_1);
+        const double hi_1 = mathri_fma(p67_1, r2_1, p45_1);
+        return mathri_d2f(mathri_fma(hi_1, r4_1, lo_1));
+      }
+    } else {
+      return mathri_sinf_cr_slow(x);
+    }
   }
 }
 #else

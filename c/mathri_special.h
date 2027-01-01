@@ -1498,10 +1498,10 @@ MATHRI_GRID32P(MATHRI_DECL32, cosm1f)
 
 /* cosm1: for every finite binary64 x, mathri_cosm1_pN(x) is finite and within 2^N ulp of cos(x) - 1;
    +-0 give +0, +-inf and NaN give NaN.
-   mathri_cosm1_p0..p51 run mathri_cosm1_p0 (Lean: Mathri.Special.Cosm1.F64.P0.Gen.certified).
+   mathri_cosm1_p0..p51 run mathri_cosm1_p0 (Lean: Mathri.Special.Cosm1.F64.P0.Gen.certified), in the SPMD versions mathri_cosm1_p0_spmd (Lean: Mathri.Special.Cosm1.F64.P0.GenSpmd.certified).
    Without hardware FMA: mathri_cosm1_p0..p51 run mathri_cosm1_p0 (Lean: Mathri.Special.Cosm1.F64.P0.Gen.noFma).
    No mathri_cosm1_cr: no search of its hardest cases exists
-   The versions _x2/_x4/_x8 run the same programs lane by lane. */
+   The versions _x2/_x4/_x8 run their own programs, where named, else the same programs lane by lane. */
 MATHRI_GRID64P(MATHRI_DECL64, cosm1)
 
 /* cotf: for every finite binary32 x != 0, mathri_cotf_pN(x) is within 2^N ulp of cot(x) =
@@ -1515,17 +1515,17 @@ MATHRI_GRID32(MATHRI_DECL32, cotf)
 /* cot: for every finite binary64 x != 0, mathri_cot_pN(x) is within 2^N ulp of cot(x) =
    cos/sin(x), or +-inf where a value within 2^N ulp of it is beyond the largest finite binary64
    (|x| <= 2^-1024); +-0 give +-inf, +-inf and NaN give NaN.
-   mathri_cot_p0..p51 run mathri_cot_p0 (Lean: Mathri.Special.Cot.F64.P0.Gen.certified).
+   mathri_cot_p0..p51 run mathri_cot_p0 (Lean: Mathri.Special.Cot.F64.P0.Gen.certified), in the SPMD versions mathri_cot_p0_spmd (Lean: Mathri.Special.Cot.F64.P0.GenSpmd.certified).
    Without hardware FMA: mathri_cot_p0..p51 run mathri_cot_p0 (Lean: Mathri.Special.Cot.F64.P0.Gen.noFma).
    No mathri_cot_cr: the hardest cases of binary64 cot are not known
-   The versions _x2/_x4/_x8 run the same programs lane by lane. */
+   The versions _x2/_x4/_x8 run their own programs, where named, else the same programs lane by lane. */
 MATHRI_GRID64P(MATHRI_DECL64, cot)
 
 /* cotpif: for every finite binary32 x with 2x not an integer, mathri_cotpif_pN(x) is within 2^N ulp of
    cot(pi*x), or the infinity of its sign where a value that close is beyond the largest finite one.
    The signs elsewhere are those of 1/tanpi(x): +inf at even and -inf at odd integers x >= +0, the
    opposite at -x (so +-0 give +-inf); +0 at n + 1/2 for even and -0 for odd n; +-inf and NaN give NaN.
-   mathri_cotpif_p0..p22 run mathri_cotpif_p0 (Lean: Mathri.Special.Cotpi.F32.P0.Gen.p0).
+   mathri_cotpif_p0..p22 run mathri_cotpif_p0 (Lean: Mathri.Special.Cotpi.F32.P0.Row.certified).
    Without hardware FMA: mathri_cotpif_p0..p22 run mathri_cotpif_p0 (Lean: Mathri.Special.Cotpi.F32.P0.Gen.p0NoFma).
    No mathri_cotpif_cr: no search of its hardest cases exists
    The versions _x4/_x8/_x16 run the same programs lane by lane. */
@@ -1567,7 +1567,8 @@ MATHRI_GRID32(MATHRI_DECL32, dawsonf)
 
 /* dawson: dawson(x) = exp(-x^2) * (integral of exp(t^2) from 0 to x). For every finite binary64 x,
    mathri_dawson_pN(x) is within 2^N ulp of dawson(x); +-inf give +-0, +-0 give +-0, NaN gives NaN.
-   mathri_dawson_p4..p51 run mathri_dawson_p4 (Lean: Mathri.Special.Dawson.F64.P4.Gen.p4).
+   mathri_dawson_p4..p51 run mathri_dawson_p4 (Lean: Mathri.Special.Dawson.F64.P4.Fma.Gen.p4).
+   Without hardware FMA: mathri_dawson_p4..p51 run mathri_dawson_p4 (Lean: Mathri.Special.Dawson.F64.P4.Gen.p4).
    No mathri_dawson_cr: no search of the hard cases of dawson was made
    The names start at mathri_dawson_p4: no program is proved more accurate.
    The versions _x2/_x4/_x8 run the same programs lane by lane. */
@@ -2235,7 +2236,8 @@ MATHRI_GRID64P(MATHRI_DECL64, expmx2)
 /* exprelf: for every finite binary32 x <= 0x1.750868p+6, mathri_exprelf_pN(x) is finite and within
    2^N ulp of (exp(x) - 1)/x (1 at x = 0); every greater x gives +inf (the value is above 2^128),
    +inf gives +inf, -inf gives +0, NaN gives NaN.
-   mathri_exprelf_p0..p22 run mathri_exprelf_p0 (Lean: Mathri.Special.Exprel.F32.P0.Inst.exprelf_p0).
+   mathri_exprelf_p0..p22 run mathri_exprelf_p0_tab (Lean: Mathri.Special.Exprel.F32.P0.TabEx.certified).
+   Without hardware FMA: mathri_exprelf_p0..p22 run mathri_exprelf_p0 (Lean: Mathri.Special.Exprel.F32.P0.Inst.exprelf_p0).
    No mathri_exprelf_cr: no search of its hardest cases was made
    The versions _x4/_x8/_x16 run the same programs lane by lane. */
 MATHRI_GRID32P(MATHRI_DECL32, exprelf)
@@ -2251,16 +2253,17 @@ MATHRI_GRID32(MATHRI_DECL32, log1mexpf)
 /* log1pmxf: for every finite binary32 x > -1, mathri_log1pmxf_pN(x) is finite and within 2^N ulp of
    log(1 + x) - x; +-0 give +0, -1 and +inf give -inf, every x < -1 (-inf included) and NaN give
    NaN.
-   mathri_log1pmxf_p0..p22 run mathri_log1pmxf_p0 (Lean: Mathri.Special.Exprel.F32.P0.AnyLp.certified).
+   mathri_log1pmxf_p0..p22 run mathri_log1pmxf_p0 (Lean: Mathri.Special.Exprel.F32.P0.FmaLp.certified).
+   Without hardware FMA: mathri_log1pmxf_p0..p22 run mathri_log1pmxf_p0 (Lean: Mathri.Special.Exprel.F32.P0.AnyLp.certified).
    No mathri_log1pmxf_cr: no search of its hardest cases was made
    The versions _x4/_x8/_x16 run the same programs lane by lane. */
 MATHRI_GRID32P(MATHRI_DECL32, log1pmxf)
 
 /* sqrt1pm1f: for every finite binary32 x >= -1, mathri_sqrt1pm1f_pN(x) is finite and within 2^N ulp of
    sqrt(1 + x) - 1; +-0 give +-0, +inf gives +inf, every x < -1 (-inf included) and NaN give NaN.
-   mathri_sqrt1pm1f_p0..p22 run mathri_sqrt1pm1f_p0 (Lean: Mathri.Special.Exprel.F32.P0.Inst.sqrt1pm1f_p0).
+   mathri_sqrt1pm1f_p0..p22 run mathri_sqrt1pm1f_p0_scalar (Lean: Mathri.Special.Exprel.F32.P0.SqInst.scalar), in the SPMD versions mathri_sqrt1pm1f_p0 (Lean: Mathri.Special.Exprel.F32.P0.Inst.sqrt1pm1f_p0).
    No mathri_sqrt1pm1f_cr: no search of its hardest cases was made
-   The versions _x4/_x8/_x16 run the same programs lane by lane. */
+   The versions _x4/_x8/_x16 run their own programs, where named, else the same programs lane by lane. */
 MATHRI_GRID32P(MATHRI_DECL32, sqrt1pm1f)
 
 /* exprel: for every finite binary64 x <= 0x1.662dae9df3736p+9, mathri_exprel_pN(x) is finite and
@@ -2378,10 +2381,10 @@ MATHRI_DECL64(log1mexp, p51)
 
 /* sqrt1pm1: for every finite binary64 x >= -1, mathri_sqrt1pm1_pN(x) is finite and within 2^N ulp of
    sqrt(1 + x) - 1; +-0 give +-0, +inf gives +inf, every x < -1 (-inf included) and NaN give NaN.
-   mathri_sqrt1pm1_p2..p51 run mathri_sqrt1pm1_p2 (Lean: Mathri.Special.Exprel.F64.Inst.sqrt1pm1_p2).
+   mathri_sqrt1pm1_p2..p51 run mathri_sqrt1pm1_p2_scalar (Lean: Mathri.Special.Exprel.F64.SqFast.p2), in the SPMD versions mathri_sqrt1pm1_p2 (Lean: Mathri.Special.Exprel.F64.Inst.sqrt1pm1_p2).
    No mathri_sqrt1pm1_cr: no search of its hardest cases exists
    The names start at mathri_sqrt1pm1_p2: no program is proved more accurate.
-   The versions _x2/_x4/_x8 run the same programs lane by lane. */
+   The versions _x2/_x4/_x8 run their own programs, where named, else the same programs lane by lane. */
 MATHRI_DECL64(sqrt1pm1, p2)
 MATHRI_DECL64(sqrt1pm1, p3)
 MATHRI_DECL64(sqrt1pm1, p4)
@@ -3218,7 +3221,8 @@ MATHRI_GRID32(MATHRI_DECL32, logitf)
 
 /* logistic: for every finite binary64 x, mathri_logistic_pN(x) is within 2^N ulp of
    1/(1 + exp(-x)); +inf gives 1, -inf gives +0, NaN gives NaN.
-   mathri_logistic_p2..p51 run mathri_logistic_p2 (Lean: Mathri.Special.Logistic.F64.P2.Inst.logistic_p2).
+   mathri_logistic_p2..p51 run mathri_logistic_p2 (Lean: Mathri.Special.Logistic.F64.P2.TabInst.logistic_p2).
+   Without hardware FMA: mathri_logistic_p2..p51 run mathri_logistic_p2 (Lean: Mathri.Special.Logistic.F64.P2.Inst.logistic_p2).
    No mathri_logistic_cr: no search of its hardest cases exists
    The names start at mathri_logistic_p2: no program is proved more accurate.
    The versions _x2/_x4/_x8 run the same programs lane by lane. */
@@ -3399,7 +3403,8 @@ MATHRI_GRID32(MATHRI_DECL32, ndtrf)
 /* ndtr: for every finite binary64 x, mathri_ndtr_pN(x) is within 2^N ulp of the normal distribution
    function Phi(x) = 1/sqrt(2 pi) times the integral of e^(-t^2/2) from -inf to x; +inf gives 1,
    -inf gives +0, NaN gives NaN.
-   mathri_ndtr_p5..p51 run mathri_ndtr_p5 (Lean: Mathri.Special.Ndtr.F64.P5.Gen.p5).
+   mathri_ndtr_p5..p51 run mathri_ndtr_p5 (Lean: Mathri.Special.Ndtr.F64.P5.Fma.Gen.p5).
+   Without hardware FMA: mathri_ndtr_p5..p51 run mathri_ndtr_p5 (Lean: Mathri.Special.Ndtr.F64.P5.Gen.p5).
    No mathri_ndtr_cr: no search of the hardest cases exists for binary64
    The names start at mathri_ndtr_p5: no program is proved more accurate.
    The versions _x2/_x4/_x8 run the same programs lane by lane. */
@@ -3880,7 +3885,7 @@ MATHRI_GRID64P(MATHRI_DECL64, sinc)
    x)/(pi x) (1 at 0), and mathri_sincpif_cr(x) is it correctly rounded to nearest-even; +-0 give 1, the
    other integers a zero, +-inf give +0, NaN gives NaN.
    mathri_sincpif_cr runs mathri_sincpif_cr (Lean: Mathri.Special.Sincpi.F32.CR.Gen.certified (axiom: Mathri.TMD.sincpif_tmd)),
-   mathri_sincpif_p0..p22 run mathri_sincpif_p0 (Lean: Mathri.Special.Sincpi.F32.P0.Gen.certified).
+   mathri_sincpif_p0..p22 run mathri_sincpif_p0 (Lean: Mathri.Special.Sincpi.F32.P0.Row.certified).
    Without hardware FMA: mathri_sincpif_cr runs mathri_sincpif_cr (Lean: Mathri.Special.Sincpi.F32.CR.NoFma.certified (axiom: Mathri.TMD.sincpif_tmd)),
    mathri_sincpif_p0..p22 run mathri_sincpif_p0 (Lean: Mathri.Special.Sincpi.F32.P0.Gen.noFma).
    The versions _x4/_x8/_x16 run the same programs lane by lane. */
@@ -7003,6 +7008,16 @@ mathri_f32x8 mathri_impl_j0f_p0_x8(mathri_f32x8 x);
 #ifdef MATHRI_VEC512
 mathri_f32x16 mathri_impl_j0f_p0_x16(mathri_f32x16 x);
 #endif
+float mathri_impl_j0f_p0_any(float x);
+#ifdef MATHRI_VEC128
+mathri_f32x4 mathri_impl_j0f_p0_any_x4(mathri_f32x4 x);
+#endif
+#ifdef MATHRI_VEC256
+mathri_f32x8 mathri_impl_j0f_p0_any_x8(mathri_f32x8 x);
+#endif
+#ifdef MATHRI_VEC512
+mathri_f32x16 mathri_impl_j0f_p0_any_x16(mathri_f32x16 x);
+#endif
 float mathri_impl_j1f_p0(float x);
 #ifdef MATHRI_VEC128
 mathri_f32x4 mathri_impl_j1f_p0_x4(mathri_f32x4 x);
@@ -7012,6 +7027,16 @@ mathri_f32x8 mathri_impl_j1f_p0_x8(mathri_f32x8 x);
 #endif
 #ifdef MATHRI_VEC512
 mathri_f32x16 mathri_impl_j1f_p0_x16(mathri_f32x16 x);
+#endif
+float mathri_impl_j1f_p0_any(float x);
+#ifdef MATHRI_VEC128
+mathri_f32x4 mathri_impl_j1f_p0_any_x4(mathri_f32x4 x);
+#endif
+#ifdef MATHRI_VEC256
+mathri_f32x8 mathri_impl_j1f_p0_any_x8(mathri_f32x8 x);
+#endif
+#ifdef MATHRI_VEC512
+mathri_f32x16 mathri_impl_j1f_p0_any_x16(mathri_f32x16 x);
 #endif
 float mathri_impl_y0f_p0(float x);
 #ifdef MATHRI_VEC128
@@ -7023,6 +7048,16 @@ mathri_f32x8 mathri_impl_y0f_p0_x8(mathri_f32x8 x);
 #ifdef MATHRI_VEC512
 mathri_f32x16 mathri_impl_y0f_p0_x16(mathri_f32x16 x);
 #endif
+float mathri_impl_y0f_p0_any(float x);
+#ifdef MATHRI_VEC128
+mathri_f32x4 mathri_impl_y0f_p0_any_x4(mathri_f32x4 x);
+#endif
+#ifdef MATHRI_VEC256
+mathri_f32x8 mathri_impl_y0f_p0_any_x8(mathri_f32x8 x);
+#endif
+#ifdef MATHRI_VEC512
+mathri_f32x16 mathri_impl_y0f_p0_any_x16(mathri_f32x16 x);
+#endif
 float mathri_impl_y1f_p0(float x);
 #ifdef MATHRI_VEC128
 mathri_f32x4 mathri_impl_y1f_p0_x4(mathri_f32x4 x);
@@ -7032,6 +7067,16 @@ mathri_f32x8 mathri_impl_y1f_p0_x8(mathri_f32x8 x);
 #endif
 #ifdef MATHRI_VEC512
 mathri_f32x16 mathri_impl_y1f_p0_x16(mathri_f32x16 x);
+#endif
+float mathri_impl_y1f_p0_any(float x);
+#ifdef MATHRI_VEC128
+mathri_f32x4 mathri_impl_y1f_p0_any_x4(mathri_f32x4 x);
+#endif
+#ifdef MATHRI_VEC256
+mathri_f32x8 mathri_impl_y1f_p0_any_x8(mathri_f32x8 x);
+#endif
+#ifdef MATHRI_VEC512
+mathri_f32x16 mathri_impl_y1f_p0_any_x16(mathri_f32x16 x);
 #endif
 double mathri_impl_j0_p0(double x);
 #ifdef MATHRI_VEC128
@@ -7533,6 +7578,24 @@ mathri_f64x4 mathri_impl_cosm1_p0_x4(mathri_f64x4 x);
 #ifdef MATHRI_VEC512
 mathri_f64x8 mathri_impl_cosm1_p0_x8(mathri_f64x8 x);
 #endif
+#if MATHRI_FMA
+double mathri_impl_cosm1_p0_spmd(double x);
+#endif
+#ifdef MATHRI_VEC128
+#if MATHRI_FMA
+mathri_f64x2 mathri_impl_cosm1_p0_spmd_x2(mathri_f64x2 x);
+#endif
+#endif
+#ifdef MATHRI_VEC256
+#if MATHRI_FMA
+mathri_f64x4 mathri_impl_cosm1_p0_spmd_x4(mathri_f64x4 x);
+#endif
+#endif
+#ifdef MATHRI_VEC512
+#if MATHRI_FMA
+mathri_f64x8 mathri_impl_cosm1_p0_spmd_x8(mathri_f64x8 x);
+#endif
+#endif
 float mathri_impl_cotf_cr(float x);
 #ifdef MATHRI_VEC128
 mathri_f32x4 mathri_impl_cotf_cr_x4(mathri_f32x4 x);
@@ -7552,6 +7615,24 @@ mathri_f64x4 mathri_impl_cot_p0_x4(mathri_f64x4 x);
 #endif
 #ifdef MATHRI_VEC512
 mathri_f64x8 mathri_impl_cot_p0_x8(mathri_f64x8 x);
+#endif
+#if MATHRI_FMA
+double mathri_impl_cot_p0_spmd(double x);
+#endif
+#ifdef MATHRI_VEC128
+#if MATHRI_FMA
+mathri_f64x2 mathri_impl_cot_p0_spmd_x2(mathri_f64x2 x);
+#endif
+#endif
+#ifdef MATHRI_VEC256
+#if MATHRI_FMA
+mathri_f64x4 mathri_impl_cot_p0_spmd_x4(mathri_f64x4 x);
+#endif
+#endif
+#ifdef MATHRI_VEC512
+#if MATHRI_FMA
+mathri_f64x8 mathri_impl_cot_p0_spmd_x8(mathri_f64x8 x);
+#endif
 #endif
 float mathri_impl_cotpif_p0(float x);
 #ifdef MATHRI_VEC128
@@ -8073,25 +8154,77 @@ mathri_f64x4 mathri_impl_expmx2_p0_x4(mathri_f64x4 x);
 #ifdef MATHRI_VEC512
 mathri_f64x8 mathri_impl_expmx2_p0_x8(mathri_f64x8 x);
 #endif
-float mathri_impl_exprelf_p0(float x);
+#if MATHRI_FMA
+float mathri_impl_exprelf_p0_tab(float x);
+#endif
 #ifdef MATHRI_VEC128
+#if MATHRI_FMA
+mathri_f32x4 mathri_impl_exprelf_p0_tab_x4(mathri_f32x4 x);
+#endif
+#endif
+#ifdef MATHRI_VEC256
+#if MATHRI_FMA
+mathri_f32x8 mathri_impl_exprelf_p0_tab_x8(mathri_f32x8 x);
+#endif
+#endif
+#ifdef MATHRI_VEC512
+#if MATHRI_FMA
+mathri_f32x16 mathri_impl_exprelf_p0_tab_x16(mathri_f32x16 x);
+#endif
+#endif
+#if MATHRI_FMA
+float mathri_impl_exprelf_p0_tab_any(float x);
+#endif
+#ifdef MATHRI_VEC128
+#if MATHRI_FMA
+mathri_f32x4 mathri_impl_exprelf_p0_tab_any_x4(mathri_f32x4 x);
+#endif
+#endif
+#ifdef MATHRI_VEC256
+#if MATHRI_FMA
+mathri_f32x8 mathri_impl_exprelf_p0_tab_any_x8(mathri_f32x8 x);
+#endif
+#endif
+#ifdef MATHRI_VEC512
+#if MATHRI_FMA
+mathri_f32x16 mathri_impl_exprelf_p0_tab_any_x16(mathri_f32x16 x);
+#endif
+#endif
+#if !MATHRI_FMA
+float mathri_impl_exprelf_p0(float x);
+#endif
+#ifdef MATHRI_VEC128
+#if !MATHRI_FMA
 mathri_f32x4 mathri_impl_exprelf_p0_x4(mathri_f32x4 x);
 #endif
+#endif
 #ifdef MATHRI_VEC256
+#if !MATHRI_FMA
 mathri_f32x8 mathri_impl_exprelf_p0_x8(mathri_f32x8 x);
 #endif
+#endif
 #ifdef MATHRI_VEC512
+#if !MATHRI_FMA
 mathri_f32x16 mathri_impl_exprelf_p0_x16(mathri_f32x16 x);
 #endif
+#endif
+#if !MATHRI_FMA
 float mathri_impl_exprelf_p0_any(float x);
+#endif
 #ifdef MATHRI_VEC128
+#if !MATHRI_FMA
 mathri_f32x4 mathri_impl_exprelf_p0_any_x4(mathri_f32x4 x);
 #endif
+#endif
 #ifdef MATHRI_VEC256
+#if !MATHRI_FMA
 mathri_f32x8 mathri_impl_exprelf_p0_any_x8(mathri_f32x8 x);
 #endif
+#endif
 #ifdef MATHRI_VEC512
+#if !MATHRI_FMA
 mathri_f32x16 mathri_impl_exprelf_p0_any_x16(mathri_f32x16 x);
+#endif
 #endif
 float mathri_impl_log1mexpf_p0(float x);
 #ifdef MATHRI_VEC128
@@ -8123,6 +8256,16 @@ mathri_f32x8 mathri_impl_log1pmxf_p0_x8(mathri_f32x8 x);
 #ifdef MATHRI_VEC512
 mathri_f32x16 mathri_impl_log1pmxf_p0_x16(mathri_f32x16 x);
 #endif
+float mathri_impl_sqrt1pm1f_p0_scalar(float x);
+#ifdef MATHRI_VEC128
+mathri_f32x4 mathri_impl_sqrt1pm1f_p0_scalar_x4(mathri_f32x4 x);
+#endif
+#ifdef MATHRI_VEC256
+mathri_f32x8 mathri_impl_sqrt1pm1f_p0_scalar_x8(mathri_f32x8 x);
+#endif
+#ifdef MATHRI_VEC512
+mathri_f32x16 mathri_impl_sqrt1pm1f_p0_scalar_x16(mathri_f32x16 x);
+#endif
 float mathri_impl_sqrt1pm1f_p0(float x);
 #ifdef MATHRI_VEC128
 mathri_f32x4 mathri_impl_sqrt1pm1f_p0_x4(mathri_f32x4 x);
@@ -8143,6 +8286,16 @@ mathri_f32x8 mathri_impl_sqrt1pm1f_p0_any_x8(mathri_f32x8 x);
 #ifdef MATHRI_VEC512
 mathri_f32x16 mathri_impl_sqrt1pm1f_p0_any_x16(mathri_f32x16 x);
 #endif
+float mathri_impl_sqrt1pm1f_p0_scalar_any(float x);
+#ifdef MATHRI_VEC128
+mathri_f32x4 mathri_impl_sqrt1pm1f_p0_scalar_any_x4(mathri_f32x4 x);
+#endif
+#ifdef MATHRI_VEC256
+mathri_f32x8 mathri_impl_sqrt1pm1f_p0_scalar_any_x8(mathri_f32x8 x);
+#endif
+#ifdef MATHRI_VEC512
+mathri_f32x16 mathri_impl_sqrt1pm1f_p0_scalar_any_x16(mathri_f32x16 x);
+#endif
 double mathri_impl_exprel_p3(double x);
 #ifdef MATHRI_VEC128
 mathri_f64x2 mathri_impl_exprel_p3_x2(mathri_f64x2 x);
@@ -8162,6 +8315,16 @@ mathri_f64x4 mathri_impl_log1mexp_p3_x4(mathri_f64x4 x);
 #endif
 #ifdef MATHRI_VEC512
 mathri_f64x8 mathri_impl_log1mexp_p3_x8(mathri_f64x8 x);
+#endif
+double mathri_impl_sqrt1pm1_p2_scalar(double x);
+#ifdef MATHRI_VEC128
+mathri_f64x2 mathri_impl_sqrt1pm1_p2_scalar_x2(mathri_f64x2 x);
+#endif
+#ifdef MATHRI_VEC256
+mathri_f64x4 mathri_impl_sqrt1pm1_p2_scalar_x4(mathri_f64x4 x);
+#endif
+#ifdef MATHRI_VEC512
+mathri_f64x8 mathri_impl_sqrt1pm1_p2_scalar_x8(mathri_f64x8 x);
 #endif
 double mathri_impl_sqrt1pm1_p2(double x);
 #ifdef MATHRI_VEC128
@@ -8422,6 +8585,16 @@ mathri_f32x8 mathri_impl_jincpif_p0_x8(mathri_f32x8 x);
 #endif
 #ifdef MATHRI_VEC512
 mathri_f32x16 mathri_impl_jincpif_p0_x16(mathri_f32x16 x);
+#endif
+float mathri_impl_jincpif_p0_any(float x);
+#ifdef MATHRI_VEC128
+mathri_f32x4 mathri_impl_jincpif_p0_any_x4(mathri_f32x4 x);
+#endif
+#ifdef MATHRI_VEC256
+mathri_f32x8 mathri_impl_jincpif_p0_any_x8(mathri_f32x8 x);
+#endif
+#ifdef MATHRI_VEC512
+mathri_f32x16 mathri_impl_jincpif_p0_any_x16(mathri_f32x16 x);
 #endif
 double mathri_impl_jincpi_p0(double x);
 #ifdef MATHRI_VEC128
@@ -8772,6 +8945,16 @@ mathri_f32x8 mathri_impl_rcbrtf_p0_x8(mathri_f32x8 x);
 #endif
 #ifdef MATHRI_VEC512
 mathri_f32x16 mathri_impl_rcbrtf_p0_x16(mathri_f32x16 x);
+#endif
+float mathri_impl_rcbrtf_p0_any(float x);
+#ifdef MATHRI_VEC128
+mathri_f32x4 mathri_impl_rcbrtf_p0_any_x4(mathri_f32x4 x);
+#endif
+#ifdef MATHRI_VEC256
+mathri_f32x8 mathri_impl_rcbrtf_p0_any_x8(mathri_f32x8 x);
+#endif
+#ifdef MATHRI_VEC512
+mathri_f32x16 mathri_impl_rcbrtf_p0_any_x16(mathri_f32x16 x);
 #endif
 double mathri_impl_rcbrt_p0(double x);
 #ifdef MATHRI_VEC128

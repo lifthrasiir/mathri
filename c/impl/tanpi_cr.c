@@ -4,17 +4,9 @@
 #include "../inline/two_prod_err_x2.h"
 #include "../inline/two_prod_err_x4.h"
 #include "../inline/two_prod_err_x8.h"
-#include "../inline/trig64_any_row.h"
-#include "../inline/dd64_any_quot.h"
 #include "../inline/trig64_any_nf_row.h"
-#include "../inline/trig64_any_row_x2.h"
-#include "../inline/dd64_any_quot_x2.h"
 #include "../inline/trig64_any_nf_row_x2.h"
-#include "../inline/trig64_any_row_x4.h"
-#include "../inline/dd64_any_quot_x4.h"
 #include "../inline/trig64_any_nf_row_x4.h"
-#include "../inline/trig64_any_row_x8.h"
-#include "../inline/dd64_any_quot_x8.h"
 #include "../inline/trig64_any_nf_row_x8.h"
 #include "../inline/dd64_any_nf_quot.h"
 #include "../inline/dd64_any_nf_quot_x2.h"
@@ -22,14 +14,18 @@
 #include "../inline/dd64_any_nf_quot_x8.h"
 #include "../inline/tan_cr_kernel.h"
 #include "../inline/tan_cr_nf_kernel.h"
-#include "../inline/pi64_any_red.h"
-#include "../inline/pi64_any_red_x2.h"
-#include "../inline/pi64_any_red_x4.h"
-#include "../inline/pi64_any_red_x8.h"
 #include "../inline/pi64_any_nf_red.h"
 #include "../inline/pi64_any_nf_red_x2.h"
 #include "../inline/pi64_any_nf_red_x4.h"
 #include "../inline/pi64_any_nf_red_x8.h"
+#include "../inline/pi64_any_arg.h"
+#include "../inline/pi64_any_arg_x2.h"
+#include "../inline/pi64_any_arg_x4.h"
+#include "../inline/pi64_any_arg_x8.h"
+#include "../inline/pi64_any_tan.h"
+#include "../inline/pi64_any_tan_x2.h"
+#include "../inline/pi64_any_tan_x4.h"
+#include "../inline/pi64_any_tan_x8.h"
 #include "../inline/pi64_tan.h"
 #include "../inline/pi64_tan_x2.h"
 #include "../inline/pi64_tan_x4.h"
@@ -84,6 +80,31 @@ static MATHRI_NOINLINE MATHRI_COLD MATHRI_UNUSED double mathri_tanpi_cr_stage2(d
   } else {
     // Small, large or non-finite x: the general program.
     return mathri_tanpi_cr_dd_slow(x);
+  }
+}
+#endif
+
+#if MATHRI_FMA
+static inline MATHRI_ALWAYS_INLINE MATHRI_UNUSED double mathri_tanpi_cr_ends(double x) {
+  MATHRI_FP_EXCEPT
+  static const double k_f64_tab[3] MATHRI_POOL_ALIGN(3 * sizeof(double)) = {0x1.921fb54442d18p1, 0x1.1a62633145d07p-53, 0x1.1a62633145b07p-53};
+  const double *k_f64 = k_f64_tab;
+  MATHRI_OPAQUE(k_f64);
+  const double kd0 = k_f64[0];
+  const double kd1 = k_f64[1];
+  const double kd2 = k_f64[2];
+  // Below 2^-60 tan(pi*x) rounds as pi*x: lb and ub are the products by a little less and a
+  // little more than pi, each rounded once. From 2^53 on x is an even integer: a zero with
+  // its sign. The rest, and the products that differ, are left to the general program.
+  const uint64_t ux = mathri_bits64(x);
+  const uint64_t ax = mathri_low64(ux, 63);
+  const double a = mathri_double(mathri_sel64_lt64(ax, UINT64_C(0x3c30000000000000), ux, ux & UINT64_C(0x8000000000000000)));
+  const double lb = mathri_fma(a, kd0, a * kd2);
+  const double ub = mathri_fma(a, kd0, a * kd1);
+  if (mathri_expect(mathri_sel64_eq64(mathri_bits64(lb), mathri_bits64(ub), ax - mathri_sel64_lt64(ax, UINT64_C(0x3c30000000000000), UINT64_C(0x7a0000000000000), UINT64_C(0x4340000000000000)), UINT64_C(0xffffffffffffffff)) < UINT64_C(0x3cb0000000000000), 1)) {
+    return lb;
+  } else {
+    return mathri_tanpi_cr_stage2(x);
   }
 }
 #endif
@@ -207,6 +228,56 @@ static MATHRI_NOINLINE MATHRI_COLD MATHRI_UNUSED double mathri_tanpi_cr_nf_stage
 }
 
 #if MATHRI_FMA
+static inline MATHRI_ALWAYS_INLINE MATHRI_UNUSED mv_f64x2 mathri_tanpi_cr_ends_x2(mv_f64x2 x, mv_mx2 act) {
+  static const mk_u64x2 mv_u64x2_k[7] MATHRI_POOL_ALIGN(7 * sizeof(mk_u64x2)) = {MK_K_u64x2(UINT64_C(0x3c30000000000000)), MK_K_u64x2(UINT64_C(0x7a0000000000000)), MK_K_u64x2(UINT64_C(0x4340000000000000)), MK_K_u64x2(UINT64_C(0xffffffffffffffff)), MK_K_u64x2(UINT64_C(0x3cb0000000000000)), MK_K_u64x2(UINT64_C(0x8000000000000000)), MK_K_u64x2(UINT64_C(0x7fffffffffffffff))};
+  const mk_u64x2 *k_u64x2 = mv_u64x2_k;
+  MATHRI_OPAQUE(k_u64x2);
+  static const mk_f64x2 mv_f64x2_k[3] MATHRI_POOL_ALIGN(3 * sizeof(mk_f64x2)) = {MK_K_f64x2(0x1.921fb54442d18p1), MK_K_f64x2(0x1.1a62633145d07p-53), MK_K_f64x2(0x1.1a62633145b07p-53)};
+  const mk_f64x2 *k_f64x2 = mv_f64x2_k;
+  MATHRI_OPAQUE(k_f64x2);
+  (void)act;
+  // Below 2^-60 tan(pi*x) rounds as pi*x: lb and ub are the products by a little less and a
+  // little more than pi, each rounded once. From 2^53 on x is an even integer: a zero with
+  // its sign. The rest, and the products that differ, are left to the general program.
+  const mv_u64x2 ux = mv_bits_f64x2(x);
+  const mv_u64x2 ax = mv_and_u64x2(ux, mv_k_u64x2(k_u64x2[6]));
+  const mv_mdx2 v17 = mv_ult_u64x2(ax, mv_k_u64x2(k_u64x2[0]));
+  const mv_f64x2 a = mv_ofbits_u64x2(mv_seld_u64x2(v17, ux, mv_and_u64x2(ux, mv_k_u64x2(k_u64x2[5]))));
+  const mv_f64x2 lb = mv_fma_f64x2(a, mv_k_f64x2(k_f64x2[0]), mv_mul_f64x2(a, mv_k_f64x2(k_f64x2[2])));
+  const mv_f64x2 ub = mv_fma_f64x2(a, mv_k_f64x2(k_f64x2[0]), mv_mul_f64x2(a, mv_k_f64x2(k_f64x2[1])));
+  const mv_mdx2 v0 = mv_eq_u64x2(mv_bits_f64x2(lb), mv_bits_f64x2(ub));
+  const mv_mdx2 v1 = mv_and_mdx2(mv_widen_mx2(act), v0);
+  mv_u64x2 v6 = mv_zero_u64x2();
+  if (mv_any_mdx2(v1)) {
+    const mv_mdx2 v3 = mv_ult_u64x2(ax, mv_k_u64x2(k_u64x2[0]));
+    v6 = mv_sub_u64x2(ax, mv_seld_u64x2(v3, mv_k_u64x2(k_u64x2[1]), mv_k_u64x2(k_u64x2[2])));
+  }
+  v6 = mv_seld_u64x2(v0, v6, mv_k_u64x2(k_u64x2[3]));
+  const mv_mdx2 v7 = mv_ult_u64x2(v6, mv_k_u64x2(k_u64x2[4]));
+  const mv_mdx2 v9 = mv_andn_mdx2(mv_widen_mx2(act), v7);
+  mv_f64x2 v16 = mv_zero_f64x2();
+  v16 = lb;
+  if (mv_any_mdx2(v9)) {
+    double v10[2];
+    mv_store_f64x2(v10, x);
+    double v12[2] = {0};
+    int32_t v14[2];
+    mv_store_mdx2(v14, v9);
+    MV_UNROLL
+    for (int v11 = 0; v11 < 2; v11++) {
+      if (v14[v11]) {
+        const double v13 = mathri_tanpi_cr_stage2(v10[v11]);
+        v12[v11] = v13;
+      }
+    }
+    const mv_f64x2 v15 = mv_load_f64x2(v12);
+    v16 = mv_seld_f64x2(v7, v16, v15);
+  }
+  return v16;
+}
+#endif
+
+#if MATHRI_FMA
 static MATHRI_NOINLINE MATHRI_COLD MATHRI_UNUSED mv_f64x4 mathri_tanpi_cr_stage2_lanes_x4(mv_f64x4 x, mv_mx4 act) {
   double v0[4];
   mv_store_f64x4(v0, x);
@@ -222,6 +293,44 @@ static MATHRI_NOINLINE MATHRI_COLD MATHRI_UNUSED mv_f64x4 mathri_tanpi_cr_stage2
   }
   const mv_f64x4 v5 = mv_load_f64x4(v2);
   return v5;
+}
+#endif
+
+#if MATHRI_FMA
+static inline MATHRI_ALWAYS_INLINE MATHRI_UNUSED mv_f64x4 mathri_tanpi_cr_ends_x4(mv_f64x4 x, mv_mx4 act) {
+  static const mk_u64x4 mv_u64x4_k[7] MATHRI_POOL_ALIGN(7 * sizeof(mk_u64x4)) = {MK_K_u64x4(UINT64_C(0x3c30000000000000)), MK_K_u64x4(UINT64_C(0x7a0000000000000)), MK_K_u64x4(UINT64_C(0x4340000000000000)), MK_K_u64x4(UINT64_C(0xffffffffffffffff)), MK_K_u64x4(UINT64_C(0x3cb0000000000000)), MK_K_u64x4(UINT64_C(0x8000000000000000)), MK_K_u64x4(UINT64_C(0x7fffffffffffffff))};
+  const mk_u64x4 *k_u64x4 = mv_u64x4_k;
+  MATHRI_OPAQUE(k_u64x4);
+  static const mk_f64x4 mv_f64x4_k[3] MATHRI_POOL_ALIGN(3 * sizeof(mk_f64x4)) = {MK_K_f64x4(0x1.921fb54442d18p1), MK_K_f64x4(0x1.1a62633145d07p-53), MK_K_f64x4(0x1.1a62633145b07p-53)};
+  const mk_f64x4 *k_f64x4 = mv_f64x4_k;
+  MATHRI_OPAQUE(k_f64x4);
+  (void)act;
+  // Below 2^-60 tan(pi*x) rounds as pi*x: lb and ub are the products by a little less and a
+  // little more than pi, each rounded once. From 2^53 on x is an even integer: a zero with
+  // its sign. The rest, and the products that differ, are left to the general program.
+  const mv_u64x4 ux = mv_bits_f64x4(x);
+  const mv_u64x4 ax = mv_and_u64x4(ux, mv_k_u64x4(k_u64x4[6]));
+  const mv_mdx4 v12 = mv_ult_u64x4(ax, mv_k_u64x4(k_u64x4[0]));
+  const mv_f64x4 a = mv_ofbits_u64x4(mv_seld_u64x4(v12, ux, mv_and_u64x4(ux, mv_k_u64x4(k_u64x4[5]))));
+  const mv_f64x4 lb = mv_fma_f64x4(a, mv_k_f64x4(k_f64x4[0]), mv_mul_f64x4(a, mv_k_f64x4(k_f64x4[2])));
+  const mv_f64x4 ub = mv_fma_f64x4(a, mv_k_f64x4(k_f64x4[0]), mv_mul_f64x4(a, mv_k_f64x4(k_f64x4[1])));
+  const mv_mdx4 v0 = mv_eq_u64x4(mv_bits_f64x4(lb), mv_bits_f64x4(ub));
+  const mv_mdx4 v1 = mv_and_mdx4(mv_widen_mx4(act), v0);
+  mv_u64x4 v6 = mv_zero_u64x4();
+  if (mv_any_mdx4(v1)) {
+    const mv_mdx4 v3 = mv_ult_u64x4(ax, mv_k_u64x4(k_u64x4[0]));
+    v6 = mv_sub_u64x4(ax, mv_seld_u64x4(v3, mv_k_u64x4(k_u64x4[1]), mv_k_u64x4(k_u64x4[2])));
+  }
+  v6 = mv_seld_u64x4(v0, v6, mv_k_u64x4(k_u64x4[3]));
+  const mv_mdx4 v7 = mv_ult_u64x4(v6, mv_k_u64x4(k_u64x4[4]));
+  const mv_mdx4 v9 = mv_andn_mdx4(mv_widen_mx4(act), v7);
+  mv_f64x4 v11 = mv_zero_f64x4();
+  v11 = lb;
+  if (mv_any_mdx4(v9)) {
+    const mv_f64x4 v10 = mathri_tanpi_cr_stage2_lanes_x4(x, mv_narrow_mdx4(v9));
+    v11 = mv_seld_f64x4(v7, v11, v10);
+  }
+  return v11;
 }
 #endif
 
@@ -261,6 +370,44 @@ static MATHRI_NOINLINE MATHRI_COLD MATHRI_UNUSED mv_f64x8 mathri_tanpi_cr_stage2
 }
 #endif
 
+#if MATHRI_FMA
+static inline MATHRI_ALWAYS_INLINE MATHRI_UNUSED mv_f64x8 mathri_tanpi_cr_ends_x8(mv_f64x8 x, mv_mx8 act) {
+  static const mk_u64x8 mv_u64x8_k[7] MATHRI_POOL_ALIGN(7 * sizeof(mk_u64x8)) = {MK_K_u64x8(UINT64_C(0x3c30000000000000)), MK_K_u64x8(UINT64_C(0x7a0000000000000)), MK_K_u64x8(UINT64_C(0x4340000000000000)), MK_K_u64x8(UINT64_C(0xffffffffffffffff)), MK_K_u64x8(UINT64_C(0x3cb0000000000000)), MK_K_u64x8(UINT64_C(0x8000000000000000)), MK_K_u64x8(UINT64_C(0x7fffffffffffffff))};
+  const mk_u64x8 *k_u64x8 = mv_u64x8_k;
+  MATHRI_OPAQUE(k_u64x8);
+  static const mk_f64x8 mv_f64x8_k[3] MATHRI_POOL_ALIGN(3 * sizeof(mk_f64x8)) = {MK_K_f64x8(0x1.921fb54442d18p1), MK_K_f64x8(0x1.1a62633145d07p-53), MK_K_f64x8(0x1.1a62633145b07p-53)};
+  const mk_f64x8 *k_f64x8 = mv_f64x8_k;
+  MATHRI_OPAQUE(k_f64x8);
+  (void)act;
+  // Below 2^-60 tan(pi*x) rounds as pi*x: lb and ub are the products by a little less and a
+  // little more than pi, each rounded once. From 2^53 on x is an even integer: a zero with
+  // its sign. The rest, and the products that differ, are left to the general program.
+  const mv_u64x8 ux = mv_bits_f64x8(x);
+  const mv_u64x8 ax = mv_and_u64x8(ux, mv_k_u64x8(k_u64x8[6]));
+  const mv_mdx8 v12 = mv_ult_u64x8(ax, mv_k_u64x8(k_u64x8[0]));
+  const mv_f64x8 a = mv_ofbits_u64x8(mv_seld_u64x8(v12, ux, mv_and_u64x8(ux, mv_k_u64x8(k_u64x8[5]))));
+  const mv_f64x8 lb = mv_fma_f64x8(a, mv_k_f64x8(k_f64x8[0]), mv_mul_f64x8(a, mv_k_f64x8(k_f64x8[2])));
+  const mv_f64x8 ub = mv_fma_f64x8(a, mv_k_f64x8(k_f64x8[0]), mv_mul_f64x8(a, mv_k_f64x8(k_f64x8[1])));
+  const mv_mdx8 v0 = mv_eq_u64x8(mv_bits_f64x8(lb), mv_bits_f64x8(ub));
+  const mv_mdx8 v1 = mv_and_mdx8(mv_widen_mx8(act), v0);
+  mv_u64x8 v6 = mv_zero_u64x8();
+  if (mv_any_mdx8(v1)) {
+    const mv_mdx8 v3 = mv_ult_u64x8(ax, mv_k_u64x8(k_u64x8[0]));
+    v6 = mv_sub_u64x8(ax, mv_seld_u64x8(v3, mv_k_u64x8(k_u64x8[1]), mv_k_u64x8(k_u64x8[2])));
+  }
+  v6 = mv_seld_u64x8(v0, v6, mv_k_u64x8(k_u64x8[3]));
+  const mv_mdx8 v7 = mv_ult_u64x8(v6, mv_k_u64x8(k_u64x8[4]));
+  const mv_mdx8 v9 = mv_andn_mdx8(mv_widen_mx8(act), v7);
+  mv_f64x8 v11 = mv_zero_f64x8();
+  v11 = lb;
+  if (mv_any_mdx8(v9)) {
+    const mv_f64x8 v10 = mathri_tanpi_cr_stage2_lanes_x8(x, mv_narrow_mdx8(v9));
+    v11 = mv_seld_f64x8(v7, v11, v10);
+  }
+  return v11;
+}
+#endif
+
 static MATHRI_NOINLINE MATHRI_COLD MATHRI_UNUSED mv_f64x8 mathri_tanpi_cr_nf_stage2_lanes_x8(mv_f64x8 x, mv_mx8 act) {
   double v0[8];
   mv_store_f64x8(v0, x);
@@ -282,12 +429,12 @@ static MATHRI_NOINLINE MATHRI_COLD MATHRI_UNUSED mv_f64x8 mathri_tanpi_cr_nf_sta
    Lean: Mathri.Pi.F64.RowInst.tanpi_cr (axiom: Mathri.TMD.tanpi_tmd, Mathri.TMD.pix_tmd)
    Without hardware FMA: an FMA-free program, Lean: Mathri.Pi.F64.NoFma.RowInst.tanpi_cr (axiom: Mathri.TMD.tanpi_tmd, Mathri.TMD.pix_tmd)
    In the directed rounding modes: the end of mathri_tanpi_in the mode selects, Lean: Mathri.Dir64.isRound (tanpi in Mathri.Registry.dirs64)
-   Before it, with hardware FMA: mathri_impl_tanpi_cr_any in the caller's mode, on the inputs it covers, unless it returns NaN, Lean: Mathri.Pi.F64.AnyMode.Inst.tanpiDir
+   Before it, with hardware FMA: mathri_impl_tanpi_cr_any in the caller's mode, on the inputs it covers, unless it returns NaN, Lean: Mathri.Pi.F64.AnyMode.TauInst.tanpiDir
    Before it, without hardware FMA: mathri_impl_tanpi_cr_any in the caller's mode, on the inputs it covers, unless it returns NaN, Lean: Mathri.Pi.F64.AnyMode.NoFma.Inst.tanpiDir */
 #if MATHRI_FMA
 MATHRI_IMPL_TRY double mathri_impl_tanpi_cr_any(double x);
 MATHRI_RM_DIRE(MATHRI_IMPL, double, mathri_impl_tanpi_cr, mathri_tanpi_in, mathri_f64_in, 0)
-MATHRI_RM_ALTDIR64E(mathri_impl_tanpi_cr, mathri_impl_tanpi_cr_any, UINT64_C(0x3c30000000000000), UINT64_C(0x41a0000000000000))
+MATHRI_RM_ALTDIR64E(mathri_impl_tanpi_cr, mathri_impl_tanpi_cr_any, UINT64_C(0x10000000000000), UINT64_C(0x7ff0000000000000))
 MATHRI_IMPL double mathri_impl_tanpi_cr(double x) {
   MATHRI_FP_EXCEPT
   MATHRI_RM_ENTRY_TRY(mathri_impl_tanpi_cr, x);
@@ -335,41 +482,104 @@ MATHRI_IMPL double mathri_impl_tanpi_cr(double x) {
       }
     }
   } else {
-    return mathri_tanpi_cr_stage2(x);
+    return mathri_tanpi_cr_ends(x);
   }
 }
 MATHRI_IMPL_TRY double mathri_impl_tanpi_cr_any(double x) {
   MATHRI_FP_EXCEPT
-  static const double k_f64_tab[1] MATHRI_POOL_ALIGN(1 * sizeof(double)) = {0x1.8p-60};
+  static const double k_f64_tab[8] MATHRI_POOL_ALIGN(8 * sizeof(double)) = {0x1p-200, 0x1.2p-62, 0x1p-560, 0x1.1a62633145c07p-53, 0x1.921fb54442d18p1, 0x1p560, 0x1.1a62633145d07p-53, 0x1.1a62633145b07p-53};
   const double *k_f64 = k_f64_tab;
   MATHRI_OPAQUE(k_f64);
   const double kd0 = k_f64[0];
-  const struct mathri_pi64_any_red_r res = mathri_pi64_any_red(x);
-  const uint32_t k = res.r0;
-  const double r0 = res.r1;
-  const double rh = res.r2;
-  const double v = res.r3;
-  const double c = res.r4;
-  if (mathri_expect(((mathri_bits64(r0) << 1) | ((k & 63) ^ 0)) == 0, 0)) {
-    return mathri_double(UINT64_C(0x7ff8000000000000));
-  } else {
-    const struct mathri_trig64_any_row_r res_1 = mathri_trig64_any_row(k, rh, v, c);
-    const double h = res_1.r0;
-    const double l = res_1.r1;
-    const struct mathri_trig64_any_row_r res_2 = mathri_trig64_any_row(k + 64, rh, v, c);
-    const double h_1 = res_2.r0;
-    const double l_1 = res_2.r1;
-    const struct mathri_dd64_any_quot_r res_3 = mathri_dd64_any_quot(h, l, h_1, l_1);
-    const double q = res_3.r0;
-    const double t = res_3.r1;
-    // Rounding test: lb and ub are h + l moved down and up by more than its error. If they
-    // differ, return NaN (undecided).
-    const double lb = q + mathri_fma(q, -kd0, t);
-    const double ub = q + mathri_fma(q, kd0, t);
-    if (mathri_expect(mathri_bits64(lb) == mathri_bits64(ub), 1)) {
-      return lb;
+  const double kd1 = k_f64[1];
+  const double kd2 = k_f64[2];
+  const double kd3 = k_f64[3];
+  const double kd4 = k_f64[4];
+  const double kd5 = k_f64[5];
+  const double kd6 = k_f64[6];
+  const double kd7 = k_f64[7];
+  // Tiny inputs and even integers from 2^53 on need no reduction.
+  if (mathri_expect(mathri_abits64(x) - UINT64_C(0x3c30000000000000) < UINT64_C(0x710000000000000), 1)) {
+    double y;
+    if (mathri_expect(mathri_abits64(x) < UINT64_C(0x41a0000000000000), 1)) {
+      y = x;
     } else {
-      return mathri_double(UINT64_C(0x7ff8000000000000));
+      // From 2^27, take off the bits of x worth 2 or more: x mod 2, exactly.
+      y = x - mathri_double(mathri_bits64(x) & (UINT64_C(0xffffffffffffffff) << (mathri_sel64_lt64(mathri_abits64(x), UINT64_C(0x4340000000000000), 1076 - (mathri_abits64(x) >> 52), 0) & 63)));
+    }
+    const struct mathri_pi64_any_arg_r res = mathri_pi64_any_arg(y);
+    const uint32_t k = res.r0;
+    const double r0 = res.r1;
+    const double rh = res.r2;
+    const double rl = res.r3;
+    if (mathri_expect(((mathri_bits64(r0) << 1) | ((k & 31) ^ 0)) == 0, 0)) {
+      // Multiples of 1/4: +-1, or a zero; NaN (the slow path) at the poles, for their flag.
+      uint64_t v1;
+      if ((k & 32) == 0) {
+        uint64_t v0;
+        if (mathri_abits64(mathri_double(mathri_sel64_eq32(k & 64, 0, mathri_bits64(x) & UINT64_C(0x8000000000000000), UINT64_C(0x7ff0000000000000)) ^ (((uint64_t)k << 56) & UINT64_C(0x8000000000000000)))) == 0) {
+          v0 = mathri_bits64(mathri_double(mathri_sel64_eq32(k & 64, 0, mathri_bits64(x) & UINT64_C(0x8000000000000000), UINT64_C(0x7ff0000000000000)) ^ (((uint64_t)k << 56) & UINT64_C(0x8000000000000000))));
+        } else {
+          v0 = UINT64_C(0x7ff8000000000000);
+        }
+        v1 = v0;
+      } else {
+        v1 = UINT64_C(0x3ff0000000000000) | (((uint64_t)k << 57) & UINT64_C(0x8000000000000000));
+      }
+      return mathri_double(v1);
+    } else {
+      const struct mathri_pi64_any_tan_r res_1 = mathri_pi64_any_tan(k, r0, rh, rl);
+      const double q = res_1.r0;
+      const double p = res_1.r1;
+      // Rounding test: lb and ub are q + p moved down and up by more than its error. If they
+      // agree, that is the result.
+      const double w = q * kd1;
+      const double lb = q + (p - w);
+      const double ub = q + (p + w);
+      if (mathri_bits64(lb) == mathri_bits64(ub)) {
+        return lb;
+      } else {
+        // Otherwise truncate in integers, from a double near the value: z. The value is strictly
+        // between z and the next double away from zero, and so is z + z*2^-200, which rounds like
+        // it in a directed mode.
+        const uint64_t ux = mathri_bits64(x);
+        const uint64_t hb = mathri_bits64(ub);
+        const double z = mathri_c64_tanpi_any_accurate(hb, ux);
+        return mathri_fma(z, kd0, z);
+      }
+    }
+  } else {
+    const uint64_t ux_1 = mathri_bits64(x);
+    const uint64_t ax = mathri_low64(ux_1, 63);
+    if (mathri_expect(ax < UINT64_C(0x7a0000000000000), 0)) {
+      // Below 2^-901 take pi*X for X = x*2^560, and scale the rounded value back.
+      const double X = x * kd5;
+      const double th = X * kd4;
+      const double tl = mathri_fma(X, kd3, mathri_fma(X, kd4, -th));
+      // Rounding test: lb and ub are h + l moved down and up by more than its error. If they
+      // differ, return NaN (undecided).
+      const double w_1 = th * kd1;
+      const double lb_1 = th + (tl - w_1);
+      const double ub_1 = th + (tl + w_1);
+      double z_1;
+      if (mathri_expect(mathri_bits64(lb_1) == mathri_bits64(ub_1), 1)) {
+        z_1 = lb_1;
+      } else {
+        z_1 = mathri_double(UINT64_C(0x7ff8000000000000));
+      }
+      return z_1 * kd2;
+    } else {
+      // Below 2^-60, tan(pi*x) rounds as pi*x: lb and ub are the products by a little less and
+      // a little more than pi, each rounded once. From 2^53 on x is an even integer: a zero
+      // with its sign.
+      const double a = mathri_double(mathri_sel64_lt64(ax, UINT64_C(0x3c30000000000000), ux_1, ux_1 & UINT64_C(0x8000000000000000)));
+      const double lb_2 = mathri_fma(a, kd4, a * kd7);
+      const double ub_2 = mathri_fma(a, kd4, a * kd6);
+      if (mathri_expect(mathri_bits64(lb_2) == mathri_bits64(ub_2), 1)) {
+        return lb_2;
+      } else {
+        return mathri_double(UINT64_C(0x7ff8000000000000));
+      }
     }
   }
 }
@@ -541,7 +751,7 @@ MATHRI_IMPL_TRY double mathri_impl_tanpi_cr_any(double x) {
 #if MATHRI_FMA
 MATHRI_IMPL_TRY mathri_f64x2 mathri_impl_tanpi_cr_any_x2(mathri_f64x2 x);
 MATHRI_RM_DIRVA(MATHRI_IMPL, mathri_f64x2, mathri_i64x2, mathri_impl_tanpi_cr_x2, mathri_tanpi_in_x2, mathri_f64x2_in)
-MATHRI_RM_ALTDIR64VE(mathri_impl_tanpi_cr, mathri_impl_tanpi_cr_any_x2, UINT64_C(0x3c30000000000000), UINT64_C(0x41a0000000000000), 2)
+MATHRI_RM_ALTDIR64VE(mathri_impl_tanpi_cr, mathri_impl_tanpi_cr_any_x2, UINT64_C(0x10000000000000), UINT64_C(0x7ff0000000000000), 2)
 MATHRI_IMPL mathri_f64x2 mathri_impl_tanpi_cr_x2(mathri_f64x2 x) {
   MATHRI_RM_ENTRY_TRY(mathri_impl_tanpi_cr_x2, x);
   const mv_f64x2 xv = mv_in_f64x2(x);
@@ -561,7 +771,7 @@ MATHRI_IMPL mathri_f64x2 mathri_impl_tanpi_cr_x2(mathri_f64x2 x) {
   const mv_mdx2 v0 = mv_ult_u64x2(mv_sub_u64x2(ax, mv_k_u64x2(k_u64x2[0])), mv_k_u64x2(k_u64x2[1]));
   const mv_mdx2 v1 = v0;
   const mv_mdx2 v2 = mv_not_mdx2(v0);
-  mv_f64x2 v26 = mv_zero_f64x2();
+  mv_f64x2 v21 = mv_zero_f64x2();
   if (mv_any_mdx2(v1)) {
     const mv_f64x2 kf_ = mv_add_f64x2(xv, mv_k_f64x2(k_f64x2[1]));
     const mv_f64x2 t = mv_sub_f64x2(xv, mv_sub_f64x2(kf_, mv_k_f64x2(k_f64x2[1])));
@@ -611,65 +821,144 @@ MATHRI_IMPL mathri_f64x2 mathri_impl_tanpi_cr_x2(mathri_f64x2 x) {
       }
       v19 = mv_seld_f64x2(v3, v19, v18);
     }
-    v26 = v19;
+    v21 = v19;
   }
   if (mv_any_mdx2(v2)) {
-    double v20[2];
-    mv_store_f64x2(v20, xv);
-    double v22[2] = {0};
-    int32_t v24[2];
-    mv_store_mdx2(v24, v2);
-    MV_UNROLL
-    for (int v21 = 0; v21 < 2; v21++) {
-      if (v24[v21]) {
-        const double v23 = mathri_tanpi_cr_stage2(v20[v21]);
-        v22[v21] = v23;
-      }
-    }
-    const mv_f64x2 v25 = mv_load_f64x2(v22);
-    v26 = mv_seld_f64x2(v0, v26, v25);
+    const mv_f64x2 v20 = mathri_tanpi_cr_ends_x2(xv, mv_narrow_mdx2(v2));
+    v21 = mv_seld_f64x2(v0, v21, v20);
   }
-  return mv_out_f64x2(v26);
+  return mv_out_f64x2(v21);
 }
 MATHRI_IMPL_TRY mathri_f64x2 mathri_impl_tanpi_cr_any_x2(mathri_f64x2 x) {
   const mv_f64x2 xv = mv_in_f64x2(x);
-  static const mk_u32x2 mv_u32x2_k[3] MATHRI_POOL_ALIGN(3 * sizeof(mk_u32x2)) = {MK_K_u32x2(63), MK_K_u32x2(0), MK_K_u32x2(64)};
-  const mk_u32x2 *k_u32x2 = mv_u32x2_k;
-  MATHRI_OPAQUE(k_u32x2);
-  static const mk_u64x2 mv_u64x2_k[2] MATHRI_POOL_ALIGN(2 * sizeof(mk_u64x2)) = {MK_K_u64x2(0), MK_K_u64x2(UINT64_C(0x7ff8000000000000))};
+  static const mk_u64x2 mv_u64x2_k[14] MATHRI_POOL_ALIGN(14 * sizeof(mk_u64x2)) = {MK_K_u64x2(UINT64_C(0x7fffffffffffffff)), MK_K_u64x2(UINT64_C(0x3c30000000000000)), MK_K_u64x2(UINT64_C(0x710000000000000)), MK_K_u64x2(0), MK_K_u64x2(UINT64_C(0x8000000000000000)), MK_K_u64x2(UINT64_C(0x7ff0000000000000)), MK_K_u64x2(UINT64_C(0x7ff8000000000000)), MK_K_u64x2(UINT64_C(0x3ff0000000000000)), MK_K_u64x2(UINT64_C(0x41a0000000000000)), MK_K_u64x2(UINT64_C(0xffffffffffffffff)), MK_K_u64x2(UINT64_C(0x4340000000000000)), MK_K_u64x2(1076), MK_K_u64x2(63), MK_K_u64x2(UINT64_C(0x7a0000000000000))};
   const mk_u64x2 *k_u64x2 = mv_u64x2_k;
   MATHRI_OPAQUE(k_u64x2);
-  static const mk_f64x2 mv_f64x2_k[1] MATHRI_POOL_ALIGN(1 * sizeof(mk_f64x2)) = {MK_K_f64x2(0x1.8p-60)};
+  static const mk_u32x2 mv_u32x2_k[4] MATHRI_POOL_ALIGN(4 * sizeof(mk_u32x2)) = {MK_K_u32x2(31), MK_K_u32x2(0), MK_K_u32x2(32), MK_K_u32x2(64)};
+  const mk_u32x2 *k_u32x2 = mv_u32x2_k;
+  MATHRI_OPAQUE(k_u32x2);
+  static const mk_f64x2 mv_f64x2_k[8] MATHRI_POOL_ALIGN(8 * sizeof(mk_f64x2)) = {MK_K_f64x2(0x1p-200), MK_K_f64x2(0x1.2p-62), MK_K_f64x2(0x1p-560), MK_K_f64x2(0x1.1a62633145c07p-53), MK_K_f64x2(0x1.921fb54442d18p1), MK_K_f64x2(0x1p560), MK_K_f64x2(0x1.1a62633145d07p-53), MK_K_f64x2(0x1.1a62633145b07p-53)};
   const mk_f64x2 *k_f64x2 = mv_f64x2_k;
   MATHRI_OPAQUE(k_f64x2);
-  const struct mathri_pi64_any_red_x2_r res = mathri_pi64_any_red_x2(xv, mv_true_mx2());
-  const mv_u32x2 k = res.r0;
-  const mv_f64x2 r0 = res.r1;
-  const mv_f64x2 rh = res.r2;
-  const mv_f64x2 v = res.r3;
-  const mv_f64x2 c = res.r4;
-  const mv_mdx2 v0 = mv_eq_u64x2(mv_or_u64x2(mv_shl_u64x2(mv_bits_f64x2(r0), 1), mv_zext_u32x2(mv_xor_u32x2(mv_and_u32x2(k, mv_k_u32x2(k_u32x2[0])), mv_k_u32x2(k_u32x2[1])))), mv_k_u64x2(k_u64x2[0]));
+  // Tiny inputs and even integers from 2^53 on need no reduction.
+  const mv_mdx2 v0 = mv_ult_u64x2(mv_sub_u64x2(mv_and_u64x2(mv_bits_f64x2(xv), mv_k_u64x2(k_u64x2[0])), mv_k_u64x2(k_u64x2[1])), mv_k_u64x2(k_u64x2[2]));
+  const mv_mdx2 v1 = v0;
   const mv_mdx2 v2 = mv_not_mdx2(v0);
-  mv_f64x2 v6 = mv_zero_f64x2();
-  v6 = mv_ofbits_u64x2(mv_k_u64x2(k_u64x2[1]));
-  if (mv_any_mdx2(v2)) {
-    const struct mathri_trig64_any_row_x2_r res_1 = mathri_trig64_any_row_x2(k, rh, v, c, mv_narrow_mdx2(v2));
-    const mv_f64x2 h = res_1.r0;
-    const mv_f64x2 l = res_1.r1;
-    const struct mathri_trig64_any_row_x2_r res_2 = mathri_trig64_any_row_x2(mv_add_u32x2(k, mv_k_u32x2(k_u32x2[2])), rh, v, c, mv_narrow_mdx2(v2));
-    const mv_f64x2 h_1 = res_2.r0;
-    const mv_f64x2 l_1 = res_2.r1;
-    const struct mathri_dd64_any_quot_x2_r res_3 = mathri_dd64_any_quot_x2(h, l, h_1, l_1, mv_narrow_mdx2(v2));
-    const mv_f64x2 q = res_3.r0;
-    const mv_f64x2 t = res_3.r1;
-    // Rounding test: lb and ub are h + l moved down and up by more than its error. If they
-    // differ, return NaN (undecided).
-    const mv_f64x2 lb = mv_add_f64x2(q, mv_fma_f64x2(q, mv_neg_f64x2(mv_k_f64x2(k_f64x2[0])), t));
-    const mv_f64x2 ub = mv_add_f64x2(q, mv_fma_f64x2(q, mv_k_f64x2(k_f64x2[0]), t));
-    const mv_mdx2 v3 = mv_eq_u64x2(mv_bits_f64x2(lb), mv_bits_f64x2(ub));
-    v6 = mv_seld_f64x2(v0, v6, mv_seld_f64x2(v3, lb, mv_ofbits_u64x2(mv_k_u64x2(k_u64x2[1]))));
+  mv_f64x2 v52 = mv_zero_f64x2();
+  if (mv_any_mdx2(v1)) {
+    const mv_mdx2 v32 = mv_ult_u64x2(mv_and_u64x2(mv_bits_f64x2(xv), mv_k_u64x2(k_u64x2[0])), mv_k_u64x2(k_u64x2[8]));
+    const mv_mdx2 v34 = mv_andn_mdx2(v1, v32);
+    mv_f64x2 y = mv_zero_f64x2();
+    y = xv;
+    if (mv_any_mdx2(v34)) {
+      // From 2^27, take off the bits of x worth 2 or more: x mod 2, exactly.
+      const mv_mdx2 v35 = mv_ult_u64x2(mv_and_u64x2(mv_bits_f64x2(xv), mv_k_u64x2(k_u64x2[0])), mv_k_u64x2(k_u64x2[10]));
+      y = mv_seld_f64x2(v32, y, mv_sub_f64x2(xv, mv_ofbits_u64x2(mv_and_u64x2(mv_bits_f64x2(xv), mv_shlv_u64x2(mv_k_u64x2(k_u64x2[9]), mv_and_u64x2(mv_seld_u64x2(v35, mv_sub_u64x2(mv_k_u64x2(k_u64x2[11]), mv_shr_u64x2(mv_and_u64x2(mv_bits_f64x2(xv), mv_k_u64x2(k_u64x2[0])), 52)), mv_k_u64x2(k_u64x2[3])), mv_k_u64x2(k_u64x2[12])))))));
+    }
+    const struct mathri_pi64_any_arg_x2_r res = mathri_pi64_any_arg_x2(y, mv_narrow_mdx2(v1));
+    const mv_u32x2 k = res.r0;
+    const mv_f64x2 r0 = res.r1;
+    const mv_f64x2 rh = res.r2;
+    const mv_f64x2 rl = res.r3;
+    const mv_mdx2 v3 = mv_eq_u64x2(mv_or_u64x2(mv_shl_u64x2(mv_bits_f64x2(r0), 1), mv_zext_u32x2(mv_xor_u32x2(mv_and_u32x2(k, mv_k_u32x2(k_u32x2[0])), mv_k_u32x2(k_u32x2[1])))), mv_k_u64x2(k_u64x2[3]));
+    const mv_mdx2 v4 = mv_and_mdx2(v1, v3);
+    const mv_mdx2 v5 = mv_andn_mdx2(v1, v3);
+    mv_f64x2 v31 = mv_zero_f64x2();
+    if (mv_any_mdx2(v4)) {
+      // Multiples of 1/4: +-1, or a zero; NaN (the slow path) at the poles, for their flag.
+      const mv_mx2 v6 = mv_eq_u32x2(mv_and_u32x2(k, mv_k_u32x2(k_u32x2[2])), mv_k_u32x2(k_u32x2[1]));
+      const mv_mx2 v7 = mv_and_mx2(mv_narrow_mdx2(v4), v6);
+      mv_u64x2 v19 = mv_zero_u64x2();
+      if (mv_any_mx2(v7)) {
+        const mv_mx2 v9 = mv_eq_u32x2(mv_and_u32x2(k, mv_k_u32x2(k_u32x2[3])), mv_k_u32x2(k_u32x2[1]));
+        const mv_mdx2 v12 = mv_eq_u64x2(mv_and_u64x2(mv_bits_f64x2(mv_ofbits_u64x2(mv_xor_u64x2(mv_sel_u64x2(v9, mv_and_u64x2(mv_bits_f64x2(xv), mv_k_u64x2(k_u64x2[4])), mv_k_u64x2(k_u64x2[5])), mv_and_u64x2(mv_shl_u64x2(mv_zext_u32x2(k), 56), mv_k_u64x2(k_u64x2[4]))))), mv_k_u64x2(k_u64x2[0])), mv_k_u64x2(k_u64x2[3]));
+        const mv_mdx2 v13 = mv_and_mdx2(mv_widen_mx2(v7), v12);
+        mv_u64x2 v18 = mv_zero_u64x2();
+        if (mv_any_mdx2(v13)) {
+          const mv_mx2 v15 = mv_eq_u32x2(mv_and_u32x2(k, mv_k_u32x2(k_u32x2[3])), mv_k_u32x2(k_u32x2[1]));
+          v18 = mv_bits_f64x2(mv_ofbits_u64x2(mv_xor_u64x2(mv_sel_u64x2(v15, mv_and_u64x2(mv_bits_f64x2(xv), mv_k_u64x2(k_u64x2[4])), mv_k_u64x2(k_u64x2[5])), mv_and_u64x2(mv_shl_u64x2(mv_zext_u32x2(k), 56), mv_k_u64x2(k_u64x2[4])))));
+        }
+        v18 = mv_seld_u64x2(v12, v18, mv_k_u64x2(k_u64x2[6]));
+        v19 = v18;
+      }
+      v19 = mv_sel_u64x2(v6, v19, mv_or_u64x2(mv_k_u64x2(k_u64x2[7]), mv_and_u64x2(mv_shl_u64x2(mv_zext_u32x2(k), 57), mv_k_u64x2(k_u64x2[4]))));
+      v31 = mv_ofbits_u64x2(v19);
+    }
+    if (mv_any_mdx2(v5)) {
+      const struct mathri_pi64_any_tan_x2_r res_1 = mathri_pi64_any_tan_x2(k, r0, rh, rl, mv_narrow_mdx2(v5));
+      const mv_f64x2 q = res_1.r0;
+      const mv_f64x2 p = res_1.r1;
+      // Rounding test: lb and ub are q + p moved down and up by more than its error. If they
+      // agree, that is the result.
+      const mv_f64x2 w = mv_mul_f64x2(q, mv_k_f64x2(k_f64x2[1]));
+      const mv_f64x2 lb = mv_add_f64x2(q, mv_sub_f64x2(p, w));
+      const mv_f64x2 ub = mv_add_f64x2(q, mv_add_f64x2(p, w));
+      const mv_mdx2 v20 = mv_eq_u64x2(mv_bits_f64x2(lb), mv_bits_f64x2(ub));
+      const mv_mdx2 v22 = mv_andn_mdx2(v5, v20);
+      mv_f64x2 v30 = mv_zero_f64x2();
+      v30 = lb;
+      if (mv_any_mdx2(v22)) {
+        // Otherwise truncate in integers, from a double near the value: z. The value is strictly
+        // between z and the next double away from zero, and so is z + z*2^-200, which rounds like
+        // it in a directed mode.
+        const mv_u64x2 ux = mv_bits_f64x2(xv);
+        const mv_u64x2 hb = mv_bits_f64x2(ub);
+        uint64_t v23[2];
+        mv_store_u64x2(v23, hb);
+        uint64_t v24[2];
+        mv_store_u64x2(v24, ux);
+        double v26[2] = {0};
+        int32_t v28[2];
+        mv_store_mdx2(v28, v22);
+        MV_UNROLL
+        for (int v25 = 0; v25 < 2; v25++) {
+          if (v28[v25]) {
+            const double v27 = mathri_c64_tanpi_any_accurate(v23[v25], v24[v25]);
+            v26[v25] = v27;
+          }
+        }
+        const mv_f64x2 z = mv_load_f64x2(v26);
+        v30 = mv_seld_f64x2(v20, v30, mv_fma_f64x2(z, mv_k_f64x2(k_f64x2[0]), z));
+      }
+      v31 = mv_seld_f64x2(v3, v31, v30);
+    }
+    v52 = v31;
   }
-  return mv_out_f64x2(v6);
+  if (mv_any_mdx2(v2)) {
+    const mv_u64x2 ux_1 = mv_bits_f64x2(xv);
+    const mv_u64x2 ax = mv_and_u64x2(ux_1, mv_k_u64x2(k_u64x2[0]));
+    const mv_mdx2 v39 = mv_ult_u64x2(ax, mv_k_u64x2(k_u64x2[13]));
+    const mv_mdx2 v40 = mv_and_mdx2(v2, v39);
+    const mv_mdx2 v41 = mv_andn_mdx2(v2, v39);
+    mv_f64x2 v51 = mv_zero_f64x2();
+    if (mv_any_mdx2(v40)) {
+      // Below 2^-901 take pi*X for X = x*2^560, and scale the rounded value back.
+      const mv_f64x2 X = mv_mul_f64x2(xv, mv_k_f64x2(k_f64x2[5]));
+      const mv_f64x2 th = mv_mul_f64x2(X, mv_k_f64x2(k_f64x2[4]));
+      const mv_f64x2 tl = mv_fma_f64x2(X, mv_k_f64x2(k_f64x2[3]), mv_fma_f64x2(X, mv_k_f64x2(k_f64x2[4]), mv_neg_f64x2(th)));
+      // Rounding test: lb and ub are h + l moved down and up by more than its error. If they
+      // differ, return NaN (undecided).
+      const mv_f64x2 w_1 = mv_mul_f64x2(th, mv_k_f64x2(k_f64x2[1]));
+      const mv_f64x2 lb_1 = mv_add_f64x2(th, mv_sub_f64x2(tl, w_1));
+      const mv_f64x2 ub_1 = mv_add_f64x2(th, mv_add_f64x2(tl, w_1));
+      const mv_mdx2 v42 = mv_eq_u64x2(mv_bits_f64x2(lb_1), mv_bits_f64x2(ub_1));
+      const mv_f64x2 z_1 = mv_seld_f64x2(v42, lb_1, mv_ofbits_u64x2(mv_k_u64x2(k_u64x2[6])));
+      v51 = mv_mul_f64x2(z_1, mv_k_f64x2(k_f64x2[2]));
+    }
+    if (mv_any_mdx2(v41)) {
+      // Below 2^-60, tan(pi*x) rounds as pi*x: lb and ub are the products by a little less and
+      // a little more than pi, each rounded once. From 2^53 on x is an even integer: a zero
+      // with its sign.
+      const mv_mdx2 v48 = mv_ult_u64x2(ax, mv_k_u64x2(k_u64x2[1]));
+      const mv_f64x2 a = mv_ofbits_u64x2(mv_seld_u64x2(v48, ux_1, mv_and_u64x2(ux_1, mv_k_u64x2(k_u64x2[4]))));
+      const mv_f64x2 lb_2 = mv_fma_f64x2(a, mv_k_f64x2(k_f64x2[4]), mv_mul_f64x2(a, mv_k_f64x2(k_f64x2[7])));
+      const mv_f64x2 ub_2 = mv_fma_f64x2(a, mv_k_f64x2(k_f64x2[4]), mv_mul_f64x2(a, mv_k_f64x2(k_f64x2[6])));
+      const mv_mdx2 v45 = mv_eq_u64x2(mv_bits_f64x2(lb_2), mv_bits_f64x2(ub_2));
+      v51 = mv_seld_f64x2(v39, v51, mv_seld_f64x2(v45, lb_2, mv_ofbits_u64x2(mv_k_u64x2(k_u64x2[6]))));
+    }
+    v52 = mv_seld_f64x2(v0, v52, v51);
+  }
+  return mv_out_f64x2(v52);
 }
 #else
 MATHRI_IMPL_TRY mathri_f64x2 mathri_impl_tanpi_cr_any_x2(mathri_f64x2 x);
@@ -870,7 +1159,7 @@ MATHRI_IMPL_TRY mathri_f64x2 mathri_impl_tanpi_cr_any_x2(mathri_f64x2 x) {
 #if MATHRI_FMA
 MATHRI_IMPL_TRY mathri_f64x4 mathri_impl_tanpi_cr_any_x4(mathri_f64x4 x);
 MATHRI_RM_DIRVA(MATHRI_IMPL, mathri_f64x4, mathri_i64x4, mathri_impl_tanpi_cr_x4, mathri_tanpi_in_x4, mathri_f64x4_in)
-MATHRI_RM_ALTDIR64VE(mathri_impl_tanpi_cr, mathri_impl_tanpi_cr_any_x4, UINT64_C(0x3c30000000000000), UINT64_C(0x41a0000000000000), 4)
+MATHRI_RM_ALTDIR64VE(mathri_impl_tanpi_cr, mathri_impl_tanpi_cr_any_x4, UINT64_C(0x10000000000000), UINT64_C(0x7ff0000000000000), 4)
 MATHRI_IMPL mathri_f64x4 mathri_impl_tanpi_cr_x4(mathri_f64x4 x) {
   MATHRI_RM_ENTRY_TRY(mathri_impl_tanpi_cr_x4, x);
   const mv_f64x4 xv = mv_in_f64x4(x);
@@ -931,50 +1220,127 @@ MATHRI_IMPL mathri_f64x4 mathri_impl_tanpi_cr_x4(mathri_f64x4 x) {
     v16 = v14;
   }
   if (mv_any_mdx4(v2)) {
-    const mv_f64x4 v15 = mathri_tanpi_cr_stage2_lanes_x4(xv, mv_narrow_mdx4(v2));
+    const mv_f64x4 v15 = mathri_tanpi_cr_ends_x4(xv, mv_narrow_mdx4(v2));
     v16 = mv_seld_f64x4(v0, v16, v15);
   }
   return mv_out_f64x4(v16);
 }
 MATHRI_IMPL_TRY mathri_f64x4 mathri_impl_tanpi_cr_any_x4(mathri_f64x4 x) {
   const mv_f64x4 xv = mv_in_f64x4(x);
-  static const mk_u32x4 mv_u32x4_k[3] MATHRI_POOL_ALIGN(3 * sizeof(mk_u32x4)) = {MK_K_u32x4(63), MK_K_u32x4(0), MK_K_u32x4(64)};
-  const mk_u32x4 *k_u32x4 = mv_u32x4_k;
-  MATHRI_OPAQUE(k_u32x4);
-  static const mk_u64x4 mv_u64x4_k[2] MATHRI_POOL_ALIGN(2 * sizeof(mk_u64x4)) = {MK_K_u64x4(0), MK_K_u64x4(UINT64_C(0x7ff8000000000000))};
+  static const mk_u64x4 mv_u64x4_k[14] MATHRI_POOL_ALIGN(14 * sizeof(mk_u64x4)) = {MK_K_u64x4(UINT64_C(0x7fffffffffffffff)), MK_K_u64x4(UINT64_C(0x3c30000000000000)), MK_K_u64x4(UINT64_C(0x710000000000000)), MK_K_u64x4(0), MK_K_u64x4(UINT64_C(0x8000000000000000)), MK_K_u64x4(UINT64_C(0x7ff0000000000000)), MK_K_u64x4(UINT64_C(0x7ff8000000000000)), MK_K_u64x4(UINT64_C(0x3ff0000000000000)), MK_K_u64x4(UINT64_C(0x41a0000000000000)), MK_K_u64x4(UINT64_C(0xffffffffffffffff)), MK_K_u64x4(UINT64_C(0x4340000000000000)), MK_K_u64x4(1076), MK_K_u64x4(63), MK_K_u64x4(UINT64_C(0x7a0000000000000))};
   const mk_u64x4 *k_u64x4 = mv_u64x4_k;
   MATHRI_OPAQUE(k_u64x4);
-  static const mk_f64x4 mv_f64x4_k[1] MATHRI_POOL_ALIGN(1 * sizeof(mk_f64x4)) = {MK_K_f64x4(0x1.8p-60)};
+  static const mk_u32x4 mv_u32x4_k[4] MATHRI_POOL_ALIGN(4 * sizeof(mk_u32x4)) = {MK_K_u32x4(31), MK_K_u32x4(0), MK_K_u32x4(32), MK_K_u32x4(64)};
+  const mk_u32x4 *k_u32x4 = mv_u32x4_k;
+  MATHRI_OPAQUE(k_u32x4);
+  static const mk_f64x4 mv_f64x4_k[8] MATHRI_POOL_ALIGN(8 * sizeof(mk_f64x4)) = {MK_K_f64x4(0x1p-200), MK_K_f64x4(0x1.2p-62), MK_K_f64x4(0x1p-560), MK_K_f64x4(0x1.1a62633145c07p-53), MK_K_f64x4(0x1.921fb54442d18p1), MK_K_f64x4(0x1p560), MK_K_f64x4(0x1.1a62633145d07p-53), MK_K_f64x4(0x1.1a62633145b07p-53)};
   const mk_f64x4 *k_f64x4 = mv_f64x4_k;
   MATHRI_OPAQUE(k_f64x4);
-  const struct mathri_pi64_any_red_x4_r res = mathri_pi64_any_red_x4(xv, mv_true_mx4());
-  const mv_u32x4 k = res.r0;
-  const mv_f64x4 r0 = res.r1;
-  const mv_f64x4 rh = res.r2;
-  const mv_f64x4 v = res.r3;
-  const mv_f64x4 c = res.r4;
-  const mv_mdx4 v0 = mv_eq_u64x4(mv_or_u64x4(mv_shl_u64x4(mv_bits_f64x4(r0), 1), mv_zext_u32x4(mv_xor_u32x4(mv_and_u32x4(k, mv_k_u32x4(k_u32x4[0])), mv_k_u32x4(k_u32x4[1])))), mv_k_u64x4(k_u64x4[0]));
+  // Tiny inputs and even integers from 2^53 on need no reduction.
+  const mv_mdx4 v0 = mv_ult_u64x4(mv_sub_u64x4(mv_and_u64x4(mv_bits_f64x4(xv), mv_k_u64x4(k_u64x4[0])), mv_k_u64x4(k_u64x4[1])), mv_k_u64x4(k_u64x4[2]));
+  const mv_mdx4 v1 = v0;
   const mv_mdx4 v2 = mv_not_mdx4(v0);
-  mv_f64x4 v6 = mv_zero_f64x4();
-  v6 = mv_ofbits_u64x4(mv_k_u64x4(k_u64x4[1]));
-  if (mv_any_mdx4(v2)) {
-    const struct mathri_trig64_any_row_x4_r res_1 = mathri_trig64_any_row_x4(k, rh, v, c, mv_narrow_mdx4(v2));
-    const mv_f64x4 h = res_1.r0;
-    const mv_f64x4 l = res_1.r1;
-    const struct mathri_trig64_any_row_x4_r res_2 = mathri_trig64_any_row_x4(mv_add_u32x4(k, mv_k_u32x4(k_u32x4[2])), rh, v, c, mv_narrow_mdx4(v2));
-    const mv_f64x4 h_1 = res_2.r0;
-    const mv_f64x4 l_1 = res_2.r1;
-    const struct mathri_dd64_any_quot_x4_r res_3 = mathri_dd64_any_quot_x4(h, l, h_1, l_1, mv_narrow_mdx4(v2));
-    const mv_f64x4 q = res_3.r0;
-    const mv_f64x4 t = res_3.r1;
-    // Rounding test: lb and ub are h + l moved down and up by more than its error. If they
-    // differ, return NaN (undecided).
-    const mv_f64x4 lb = mv_add_f64x4(q, mv_fma_f64x4(q, mv_neg_f64x4(mv_k_f64x4(k_f64x4[0])), t));
-    const mv_f64x4 ub = mv_add_f64x4(q, mv_fma_f64x4(q, mv_k_f64x4(k_f64x4[0]), t));
-    const mv_mdx4 v3 = mv_eq_u64x4(mv_bits_f64x4(lb), mv_bits_f64x4(ub));
-    v6 = mv_seld_f64x4(v0, v6, mv_seld_f64x4(v3, lb, mv_ofbits_u64x4(mv_k_u64x4(k_u64x4[1]))));
+  mv_f64x4 v46 = mv_zero_f64x4();
+  if (mv_any_mdx4(v1)) {
+    const mv_mdx4 v26 = mv_ult_u64x4(mv_and_u64x4(mv_bits_f64x4(xv), mv_k_u64x4(k_u64x4[0])), mv_k_u64x4(k_u64x4[8]));
+    const mv_mdx4 v28 = mv_andn_mdx4(v1, v26);
+    mv_f64x4 y = mv_zero_f64x4();
+    y = xv;
+    if (mv_any_mdx4(v28)) {
+      // From 2^27, take off the bits of x worth 2 or more: x mod 2, exactly.
+      const mv_mdx4 v29 = mv_ult_u64x4(mv_and_u64x4(mv_bits_f64x4(xv), mv_k_u64x4(k_u64x4[0])), mv_k_u64x4(k_u64x4[10]));
+      y = mv_seld_f64x4(v26, y, mv_sub_f64x4(xv, mv_ofbits_u64x4(mv_and_u64x4(mv_bits_f64x4(xv), mv_shlv_u64x4(mv_k_u64x4(k_u64x4[9]), mv_and_u64x4(mv_seld_u64x4(v29, mv_sub_u64x4(mv_k_u64x4(k_u64x4[11]), mv_shr_u64x4(mv_and_u64x4(mv_bits_f64x4(xv), mv_k_u64x4(k_u64x4[0])), 52)), mv_k_u64x4(k_u64x4[3])), mv_k_u64x4(k_u64x4[12])))))));
+    }
+    const struct mathri_pi64_any_arg_x4_r res = mathri_pi64_any_arg_x4(y, mv_narrow_mdx4(v1));
+    const mv_u32x4 k = res.r0;
+    const mv_f64x4 r0 = res.r1;
+    const mv_f64x4 rh = res.r2;
+    const mv_f64x4 rl = res.r3;
+    const mv_mdx4 v3 = mv_eq_u64x4(mv_or_u64x4(mv_shl_u64x4(mv_bits_f64x4(r0), 1), mv_zext_u32x4(mv_xor_u32x4(mv_and_u32x4(k, mv_k_u32x4(k_u32x4[0])), mv_k_u32x4(k_u32x4[1])))), mv_k_u64x4(k_u64x4[3]));
+    const mv_mdx4 v4 = mv_and_mdx4(v1, v3);
+    const mv_mdx4 v5 = mv_andn_mdx4(v1, v3);
+    mv_f64x4 v25 = mv_zero_f64x4();
+    if (mv_any_mdx4(v4)) {
+      // Multiples of 1/4: +-1, or a zero; NaN (the slow path) at the poles, for their flag.
+      const mv_mx4 v6 = mv_eq_u32x4(mv_and_u32x4(k, mv_k_u32x4(k_u32x4[2])), mv_k_u32x4(k_u32x4[1]));
+      const mv_mx4 v7 = mv_and_mx4(mv_narrow_mdx4(v4), v6);
+      mv_u64x4 v19 = mv_zero_u64x4();
+      if (mv_any_mx4(v7)) {
+        const mv_mx4 v9 = mv_eq_u32x4(mv_and_u32x4(k, mv_k_u32x4(k_u32x4[3])), mv_k_u32x4(k_u32x4[1]));
+        const mv_mdx4 v12 = mv_eq_u64x4(mv_and_u64x4(mv_bits_f64x4(mv_ofbits_u64x4(mv_xor_u64x4(mv_sel_u64x4(v9, mv_and_u64x4(mv_bits_f64x4(xv), mv_k_u64x4(k_u64x4[4])), mv_k_u64x4(k_u64x4[5])), mv_and_u64x4(mv_shl_u64x4(mv_zext_u32x4(k), 56), mv_k_u64x4(k_u64x4[4]))))), mv_k_u64x4(k_u64x4[0])), mv_k_u64x4(k_u64x4[3]));
+        const mv_mdx4 v13 = mv_and_mdx4(mv_widen_mx4(v7), v12);
+        mv_u64x4 v18 = mv_zero_u64x4();
+        if (mv_any_mdx4(v13)) {
+          const mv_mx4 v15 = mv_eq_u32x4(mv_and_u32x4(k, mv_k_u32x4(k_u32x4[3])), mv_k_u32x4(k_u32x4[1]));
+          v18 = mv_bits_f64x4(mv_ofbits_u64x4(mv_xor_u64x4(mv_sel_u64x4(v15, mv_and_u64x4(mv_bits_f64x4(xv), mv_k_u64x4(k_u64x4[4])), mv_k_u64x4(k_u64x4[5])), mv_and_u64x4(mv_shl_u64x4(mv_zext_u32x4(k), 56), mv_k_u64x4(k_u64x4[4])))));
+        }
+        v18 = mv_seld_u64x4(v12, v18, mv_k_u64x4(k_u64x4[6]));
+        v19 = v18;
+      }
+      v19 = mv_sel_u64x4(v6, v19, mv_or_u64x4(mv_k_u64x4(k_u64x4[7]), mv_and_u64x4(mv_shl_u64x4(mv_zext_u32x4(k), 57), mv_k_u64x4(k_u64x4[4]))));
+      v25 = mv_ofbits_u64x4(v19);
+    }
+    if (mv_any_mdx4(v5)) {
+      const struct mathri_pi64_any_tan_x4_r res_1 = mathri_pi64_any_tan_x4(k, r0, rh, rl, mv_narrow_mdx4(v5));
+      const mv_f64x4 q = res_1.r0;
+      const mv_f64x4 p = res_1.r1;
+      // Rounding test: lb and ub are q + p moved down and up by more than its error. If they
+      // agree, that is the result.
+      const mv_f64x4 w = mv_mul_f64x4(q, mv_k_f64x4(k_f64x4[1]));
+      const mv_f64x4 lb = mv_add_f64x4(q, mv_sub_f64x4(p, w));
+      const mv_f64x4 ub = mv_add_f64x4(q, mv_add_f64x4(p, w));
+      const mv_mdx4 v20 = mv_eq_u64x4(mv_bits_f64x4(lb), mv_bits_f64x4(ub));
+      const mv_mdx4 v22 = mv_andn_mdx4(v5, v20);
+      mv_f64x4 v24 = mv_zero_f64x4();
+      v24 = lb;
+      if (mv_any_mdx4(v22)) {
+        // Otherwise truncate in integers, from a double near the value: z. The value is strictly
+        // between z and the next double away from zero, and so is z + z*2^-200, which rounds like
+        // it in a directed mode.
+        const mv_u64x4 ux = mv_bits_f64x4(xv);
+        const mv_u64x4 hb = mv_bits_f64x4(ub);
+        const mv_f64x4 z = mathri_c64_tanpi_any_accurate_lanes_x4(hb, ux, mv_narrow_mdx4(v22));
+        v24 = mv_seld_f64x4(v20, v24, mv_fma_f64x4(z, mv_k_f64x4(k_f64x4[0]), z));
+      }
+      v25 = mv_seld_f64x4(v3, v25, v24);
+    }
+    v46 = v25;
   }
-  return mv_out_f64x4(v6);
+  if (mv_any_mdx4(v2)) {
+    const mv_u64x4 ux_1 = mv_bits_f64x4(xv);
+    const mv_u64x4 ax = mv_and_u64x4(ux_1, mv_k_u64x4(k_u64x4[0]));
+    const mv_mdx4 v33 = mv_ult_u64x4(ax, mv_k_u64x4(k_u64x4[13]));
+    const mv_mdx4 v34 = mv_and_mdx4(v2, v33);
+    const mv_mdx4 v35 = mv_andn_mdx4(v2, v33);
+    mv_f64x4 v45 = mv_zero_f64x4();
+    if (mv_any_mdx4(v34)) {
+      // Below 2^-901 take pi*X for X = x*2^560, and scale the rounded value back.
+      const mv_f64x4 X = mv_mul_f64x4(xv, mv_k_f64x4(k_f64x4[5]));
+      const mv_f64x4 th = mv_mul_f64x4(X, mv_k_f64x4(k_f64x4[4]));
+      const mv_f64x4 tl = mv_fma_f64x4(X, mv_k_f64x4(k_f64x4[3]), mv_fma_f64x4(X, mv_k_f64x4(k_f64x4[4]), mv_neg_f64x4(th)));
+      // Rounding test: lb and ub are h + l moved down and up by more than its error. If they
+      // differ, return NaN (undecided).
+      const mv_f64x4 w_1 = mv_mul_f64x4(th, mv_k_f64x4(k_f64x4[1]));
+      const mv_f64x4 lb_1 = mv_add_f64x4(th, mv_sub_f64x4(tl, w_1));
+      const mv_f64x4 ub_1 = mv_add_f64x4(th, mv_add_f64x4(tl, w_1));
+      const mv_mdx4 v36 = mv_eq_u64x4(mv_bits_f64x4(lb_1), mv_bits_f64x4(ub_1));
+      const mv_f64x4 z_1 = mv_seld_f64x4(v36, lb_1, mv_ofbits_u64x4(mv_k_u64x4(k_u64x4[6])));
+      v45 = mv_mul_f64x4(z_1, mv_k_f64x4(k_f64x4[2]));
+    }
+    if (mv_any_mdx4(v35)) {
+      // Below 2^-60, tan(pi*x) rounds as pi*x: lb and ub are the products by a little less and
+      // a little more than pi, each rounded once. From 2^53 on x is an even integer: a zero
+      // with its sign.
+      const mv_mdx4 v42 = mv_ult_u64x4(ax, mv_k_u64x4(k_u64x4[1]));
+      const mv_f64x4 a = mv_ofbits_u64x4(mv_seld_u64x4(v42, ux_1, mv_and_u64x4(ux_1, mv_k_u64x4(k_u64x4[4]))));
+      const mv_f64x4 lb_2 = mv_fma_f64x4(a, mv_k_f64x4(k_f64x4[4]), mv_mul_f64x4(a, mv_k_f64x4(k_f64x4[7])));
+      const mv_f64x4 ub_2 = mv_fma_f64x4(a, mv_k_f64x4(k_f64x4[4]), mv_mul_f64x4(a, mv_k_f64x4(k_f64x4[6])));
+      const mv_mdx4 v39 = mv_eq_u64x4(mv_bits_f64x4(lb_2), mv_bits_f64x4(ub_2));
+      v45 = mv_seld_f64x4(v33, v45, mv_seld_f64x4(v39, lb_2, mv_ofbits_u64x4(mv_k_u64x4(k_u64x4[6]))));
+    }
+    v46 = mv_seld_f64x4(v0, v46, v45);
+  }
+  return mv_out_f64x4(v46);
 }
 #else
 MATHRI_IMPL_TRY mathri_f64x4 mathri_impl_tanpi_cr_any_x4(mathri_f64x4 x);
@@ -1152,7 +1518,7 @@ MATHRI_IMPL_TRY mathri_f64x4 mathri_impl_tanpi_cr_any_x4(mathri_f64x4 x) {
 #if MATHRI_FMA
 MATHRI_IMPL_TRY mathri_f64x8 mathri_impl_tanpi_cr_any_x8(mathri_f64x8 x);
 MATHRI_RM_DIRVA(MATHRI_IMPL, mathri_f64x8, mathri_i64x8, mathri_impl_tanpi_cr_x8, mathri_tanpi_in_x8, mathri_f64x8_in)
-MATHRI_RM_ALTDIR64VE(mathri_impl_tanpi_cr, mathri_impl_tanpi_cr_any_x8, UINT64_C(0x3c30000000000000), UINT64_C(0x41a0000000000000), 8)
+MATHRI_RM_ALTDIR64VE(mathri_impl_tanpi_cr, mathri_impl_tanpi_cr_any_x8, UINT64_C(0x10000000000000), UINT64_C(0x7ff0000000000000), 8)
 MATHRI_IMPL mathri_f64x8 mathri_impl_tanpi_cr_x8(mathri_f64x8 x) {
   MATHRI_RM_ENTRY_TRY(mathri_impl_tanpi_cr_x8, x);
   const mv_f64x8 xv = mv_in_f64x8(x);
@@ -1213,50 +1579,127 @@ MATHRI_IMPL mathri_f64x8 mathri_impl_tanpi_cr_x8(mathri_f64x8 x) {
     v16 = v14;
   }
   if (mv_any_mdx8(v2)) {
-    const mv_f64x8 v15 = mathri_tanpi_cr_stage2_lanes_x8(xv, mv_narrow_mdx8(v2));
+    const mv_f64x8 v15 = mathri_tanpi_cr_ends_x8(xv, mv_narrow_mdx8(v2));
     v16 = mv_seld_f64x8(v0, v16, v15);
   }
   return mv_out_f64x8(v16);
 }
 MATHRI_IMPL_TRY mathri_f64x8 mathri_impl_tanpi_cr_any_x8(mathri_f64x8 x) {
   const mv_f64x8 xv = mv_in_f64x8(x);
-  static const mk_u32x8 mv_u32x8_k[3] MATHRI_POOL_ALIGN(3 * sizeof(mk_u32x8)) = {MK_K_u32x8(63), MK_K_u32x8(0), MK_K_u32x8(64)};
-  const mk_u32x8 *k_u32x8 = mv_u32x8_k;
-  MATHRI_OPAQUE(k_u32x8);
-  static const mk_u64x8 mv_u64x8_k[2] MATHRI_POOL_ALIGN(2 * sizeof(mk_u64x8)) = {MK_K_u64x8(0), MK_K_u64x8(UINT64_C(0x7ff8000000000000))};
+  static const mk_u64x8 mv_u64x8_k[14] MATHRI_POOL_ALIGN(14 * sizeof(mk_u64x8)) = {MK_K_u64x8(UINT64_C(0x7fffffffffffffff)), MK_K_u64x8(UINT64_C(0x3c30000000000000)), MK_K_u64x8(UINT64_C(0x710000000000000)), MK_K_u64x8(0), MK_K_u64x8(UINT64_C(0x8000000000000000)), MK_K_u64x8(UINT64_C(0x7ff0000000000000)), MK_K_u64x8(UINT64_C(0x7ff8000000000000)), MK_K_u64x8(UINT64_C(0x3ff0000000000000)), MK_K_u64x8(UINT64_C(0x41a0000000000000)), MK_K_u64x8(UINT64_C(0xffffffffffffffff)), MK_K_u64x8(UINT64_C(0x4340000000000000)), MK_K_u64x8(1076), MK_K_u64x8(63), MK_K_u64x8(UINT64_C(0x7a0000000000000))};
   const mk_u64x8 *k_u64x8 = mv_u64x8_k;
   MATHRI_OPAQUE(k_u64x8);
-  static const mk_f64x8 mv_f64x8_k[1] MATHRI_POOL_ALIGN(1 * sizeof(mk_f64x8)) = {MK_K_f64x8(0x1.8p-60)};
+  static const mk_u32x8 mv_u32x8_k[4] MATHRI_POOL_ALIGN(4 * sizeof(mk_u32x8)) = {MK_K_u32x8(31), MK_K_u32x8(0), MK_K_u32x8(32), MK_K_u32x8(64)};
+  const mk_u32x8 *k_u32x8 = mv_u32x8_k;
+  MATHRI_OPAQUE(k_u32x8);
+  static const mk_f64x8 mv_f64x8_k[8] MATHRI_POOL_ALIGN(8 * sizeof(mk_f64x8)) = {MK_K_f64x8(0x1p-200), MK_K_f64x8(0x1.2p-62), MK_K_f64x8(0x1p-560), MK_K_f64x8(0x1.1a62633145c07p-53), MK_K_f64x8(0x1.921fb54442d18p1), MK_K_f64x8(0x1p560), MK_K_f64x8(0x1.1a62633145d07p-53), MK_K_f64x8(0x1.1a62633145b07p-53)};
   const mk_f64x8 *k_f64x8 = mv_f64x8_k;
   MATHRI_OPAQUE(k_f64x8);
-  const struct mathri_pi64_any_red_x8_r res = mathri_pi64_any_red_x8(xv, mv_true_mx8());
-  const mv_u32x8 k = res.r0;
-  const mv_f64x8 r0 = res.r1;
-  const mv_f64x8 rh = res.r2;
-  const mv_f64x8 v = res.r3;
-  const mv_f64x8 c = res.r4;
-  const mv_mdx8 v0 = mv_eq_u64x8(mv_or_u64x8(mv_shl_u64x8(mv_bits_f64x8(r0), 1), mv_zext_u32x8(mv_xor_u32x8(mv_and_u32x8(k, mv_k_u32x8(k_u32x8[0])), mv_k_u32x8(k_u32x8[1])))), mv_k_u64x8(k_u64x8[0]));
+  // Tiny inputs and even integers from 2^53 on need no reduction.
+  const mv_mdx8 v0 = mv_ult_u64x8(mv_sub_u64x8(mv_and_u64x8(mv_bits_f64x8(xv), mv_k_u64x8(k_u64x8[0])), mv_k_u64x8(k_u64x8[1])), mv_k_u64x8(k_u64x8[2]));
+  const mv_mdx8 v1 = v0;
   const mv_mdx8 v2 = mv_not_mdx8(v0);
-  mv_f64x8 v6 = mv_zero_f64x8();
-  v6 = mv_ofbits_u64x8(mv_k_u64x8(k_u64x8[1]));
-  if (mv_any_mdx8(v2)) {
-    const struct mathri_trig64_any_row_x8_r res_1 = mathri_trig64_any_row_x8(k, rh, v, c, mv_narrow_mdx8(v2));
-    const mv_f64x8 h = res_1.r0;
-    const mv_f64x8 l = res_1.r1;
-    const struct mathri_trig64_any_row_x8_r res_2 = mathri_trig64_any_row_x8(mv_add_u32x8(k, mv_k_u32x8(k_u32x8[2])), rh, v, c, mv_narrow_mdx8(v2));
-    const mv_f64x8 h_1 = res_2.r0;
-    const mv_f64x8 l_1 = res_2.r1;
-    const struct mathri_dd64_any_quot_x8_r res_3 = mathri_dd64_any_quot_x8(h, l, h_1, l_1, mv_narrow_mdx8(v2));
-    const mv_f64x8 q = res_3.r0;
-    const mv_f64x8 t = res_3.r1;
-    // Rounding test: lb and ub are h + l moved down and up by more than its error. If they
-    // differ, return NaN (undecided).
-    const mv_f64x8 lb = mv_add_f64x8(q, mv_fma_f64x8(q, mv_neg_f64x8(mv_k_f64x8(k_f64x8[0])), t));
-    const mv_f64x8 ub = mv_add_f64x8(q, mv_fma_f64x8(q, mv_k_f64x8(k_f64x8[0]), t));
-    const mv_mdx8 v3 = mv_eq_u64x8(mv_bits_f64x8(lb), mv_bits_f64x8(ub));
-    v6 = mv_seld_f64x8(v0, v6, mv_seld_f64x8(v3, lb, mv_ofbits_u64x8(mv_k_u64x8(k_u64x8[1]))));
+  mv_f64x8 v46 = mv_zero_f64x8();
+  if (mv_any_mdx8(v1)) {
+    const mv_mdx8 v26 = mv_ult_u64x8(mv_and_u64x8(mv_bits_f64x8(xv), mv_k_u64x8(k_u64x8[0])), mv_k_u64x8(k_u64x8[8]));
+    const mv_mdx8 v28 = mv_andn_mdx8(v1, v26);
+    mv_f64x8 y = mv_zero_f64x8();
+    y = xv;
+    if (mv_any_mdx8(v28)) {
+      // From 2^27, take off the bits of x worth 2 or more: x mod 2, exactly.
+      const mv_mdx8 v29 = mv_ult_u64x8(mv_and_u64x8(mv_bits_f64x8(xv), mv_k_u64x8(k_u64x8[0])), mv_k_u64x8(k_u64x8[10]));
+      y = mv_seld_f64x8(v26, y, mv_sub_f64x8(xv, mv_ofbits_u64x8(mv_and_u64x8(mv_bits_f64x8(xv), mv_shlv_u64x8(mv_k_u64x8(k_u64x8[9]), mv_and_u64x8(mv_seld_u64x8(v29, mv_sub_u64x8(mv_k_u64x8(k_u64x8[11]), mv_shr_u64x8(mv_and_u64x8(mv_bits_f64x8(xv), mv_k_u64x8(k_u64x8[0])), 52)), mv_k_u64x8(k_u64x8[3])), mv_k_u64x8(k_u64x8[12])))))));
+    }
+    const struct mathri_pi64_any_arg_x8_r res = mathri_pi64_any_arg_x8(y, mv_narrow_mdx8(v1));
+    const mv_u32x8 k = res.r0;
+    const mv_f64x8 r0 = res.r1;
+    const mv_f64x8 rh = res.r2;
+    const mv_f64x8 rl = res.r3;
+    const mv_mdx8 v3 = mv_eq_u64x8(mv_or_u64x8(mv_shl_u64x8(mv_bits_f64x8(r0), 1), mv_zext_u32x8(mv_xor_u32x8(mv_and_u32x8(k, mv_k_u32x8(k_u32x8[0])), mv_k_u32x8(k_u32x8[1])))), mv_k_u64x8(k_u64x8[3]));
+    const mv_mdx8 v4 = mv_and_mdx8(v1, v3);
+    const mv_mdx8 v5 = mv_andn_mdx8(v1, v3);
+    mv_f64x8 v25 = mv_zero_f64x8();
+    if (mv_any_mdx8(v4)) {
+      // Multiples of 1/4: +-1, or a zero; NaN (the slow path) at the poles, for their flag.
+      const mv_mx8 v6 = mv_eq_u32x8(mv_and_u32x8(k, mv_k_u32x8(k_u32x8[2])), mv_k_u32x8(k_u32x8[1]));
+      const mv_mx8 v7 = mv_and_mx8(mv_narrow_mdx8(v4), v6);
+      mv_u64x8 v19 = mv_zero_u64x8();
+      if (mv_any_mx8(v7)) {
+        const mv_mx8 v9 = mv_eq_u32x8(mv_and_u32x8(k, mv_k_u32x8(k_u32x8[3])), mv_k_u32x8(k_u32x8[1]));
+        const mv_mdx8 v12 = mv_eq_u64x8(mv_and_u64x8(mv_bits_f64x8(mv_ofbits_u64x8(mv_xor_u64x8(mv_sel_u64x8(v9, mv_and_u64x8(mv_bits_f64x8(xv), mv_k_u64x8(k_u64x8[4])), mv_k_u64x8(k_u64x8[5])), mv_and_u64x8(mv_shl_u64x8(mv_zext_u32x8(k), 56), mv_k_u64x8(k_u64x8[4]))))), mv_k_u64x8(k_u64x8[0])), mv_k_u64x8(k_u64x8[3]));
+        const mv_mdx8 v13 = mv_and_mdx8(mv_widen_mx8(v7), v12);
+        mv_u64x8 v18 = mv_zero_u64x8();
+        if (mv_any_mdx8(v13)) {
+          const mv_mx8 v15 = mv_eq_u32x8(mv_and_u32x8(k, mv_k_u32x8(k_u32x8[3])), mv_k_u32x8(k_u32x8[1]));
+          v18 = mv_bits_f64x8(mv_ofbits_u64x8(mv_xor_u64x8(mv_sel_u64x8(v15, mv_and_u64x8(mv_bits_f64x8(xv), mv_k_u64x8(k_u64x8[4])), mv_k_u64x8(k_u64x8[5])), mv_and_u64x8(mv_shl_u64x8(mv_zext_u32x8(k), 56), mv_k_u64x8(k_u64x8[4])))));
+        }
+        v18 = mv_seld_u64x8(v12, v18, mv_k_u64x8(k_u64x8[6]));
+        v19 = v18;
+      }
+      v19 = mv_sel_u64x8(v6, v19, mv_or_u64x8(mv_k_u64x8(k_u64x8[7]), mv_and_u64x8(mv_shl_u64x8(mv_zext_u32x8(k), 57), mv_k_u64x8(k_u64x8[4]))));
+      v25 = mv_ofbits_u64x8(v19);
+    }
+    if (mv_any_mdx8(v5)) {
+      const struct mathri_pi64_any_tan_x8_r res_1 = mathri_pi64_any_tan_x8(k, r0, rh, rl, mv_narrow_mdx8(v5));
+      const mv_f64x8 q = res_1.r0;
+      const mv_f64x8 p = res_1.r1;
+      // Rounding test: lb and ub are q + p moved down and up by more than its error. If they
+      // agree, that is the result.
+      const mv_f64x8 w = mv_mul_f64x8(q, mv_k_f64x8(k_f64x8[1]));
+      const mv_f64x8 lb = mv_add_f64x8(q, mv_sub_f64x8(p, w));
+      const mv_f64x8 ub = mv_add_f64x8(q, mv_add_f64x8(p, w));
+      const mv_mdx8 v20 = mv_eq_u64x8(mv_bits_f64x8(lb), mv_bits_f64x8(ub));
+      const mv_mdx8 v22 = mv_andn_mdx8(v5, v20);
+      mv_f64x8 v24 = mv_zero_f64x8();
+      v24 = lb;
+      if (mv_any_mdx8(v22)) {
+        // Otherwise truncate in integers, from a double near the value: z. The value is strictly
+        // between z and the next double away from zero, and so is z + z*2^-200, which rounds like
+        // it in a directed mode.
+        const mv_u64x8 ux = mv_bits_f64x8(xv);
+        const mv_u64x8 hb = mv_bits_f64x8(ub);
+        const mv_f64x8 z = mathri_c64_tanpi_any_accurate_lanes_x8(hb, ux, mv_narrow_mdx8(v22));
+        v24 = mv_seld_f64x8(v20, v24, mv_fma_f64x8(z, mv_k_f64x8(k_f64x8[0]), z));
+      }
+      v25 = mv_seld_f64x8(v3, v25, v24);
+    }
+    v46 = v25;
   }
-  return mv_out_f64x8(v6);
+  if (mv_any_mdx8(v2)) {
+    const mv_u64x8 ux_1 = mv_bits_f64x8(xv);
+    const mv_u64x8 ax = mv_and_u64x8(ux_1, mv_k_u64x8(k_u64x8[0]));
+    const mv_mdx8 v33 = mv_ult_u64x8(ax, mv_k_u64x8(k_u64x8[13]));
+    const mv_mdx8 v34 = mv_and_mdx8(v2, v33);
+    const mv_mdx8 v35 = mv_andn_mdx8(v2, v33);
+    mv_f64x8 v45 = mv_zero_f64x8();
+    if (mv_any_mdx8(v34)) {
+      // Below 2^-901 take pi*X for X = x*2^560, and scale the rounded value back.
+      const mv_f64x8 X = mv_mul_f64x8(xv, mv_k_f64x8(k_f64x8[5]));
+      const mv_f64x8 th = mv_mul_f64x8(X, mv_k_f64x8(k_f64x8[4]));
+      const mv_f64x8 tl = mv_fma_f64x8(X, mv_k_f64x8(k_f64x8[3]), mv_fma_f64x8(X, mv_k_f64x8(k_f64x8[4]), mv_neg_f64x8(th)));
+      // Rounding test: lb and ub are h + l moved down and up by more than its error. If they
+      // differ, return NaN (undecided).
+      const mv_f64x8 w_1 = mv_mul_f64x8(th, mv_k_f64x8(k_f64x8[1]));
+      const mv_f64x8 lb_1 = mv_add_f64x8(th, mv_sub_f64x8(tl, w_1));
+      const mv_f64x8 ub_1 = mv_add_f64x8(th, mv_add_f64x8(tl, w_1));
+      const mv_mdx8 v36 = mv_eq_u64x8(mv_bits_f64x8(lb_1), mv_bits_f64x8(ub_1));
+      const mv_f64x8 z_1 = mv_seld_f64x8(v36, lb_1, mv_ofbits_u64x8(mv_k_u64x8(k_u64x8[6])));
+      v45 = mv_mul_f64x8(z_1, mv_k_f64x8(k_f64x8[2]));
+    }
+    if (mv_any_mdx8(v35)) {
+      // Below 2^-60, tan(pi*x) rounds as pi*x: lb and ub are the products by a little less and
+      // a little more than pi, each rounded once. From 2^53 on x is an even integer: a zero
+      // with its sign.
+      const mv_mdx8 v42 = mv_ult_u64x8(ax, mv_k_u64x8(k_u64x8[1]));
+      const mv_f64x8 a = mv_ofbits_u64x8(mv_seld_u64x8(v42, ux_1, mv_and_u64x8(ux_1, mv_k_u64x8(k_u64x8[4]))));
+      const mv_f64x8 lb_2 = mv_fma_f64x8(a, mv_k_f64x8(k_f64x8[4]), mv_mul_f64x8(a, mv_k_f64x8(k_f64x8[7])));
+      const mv_f64x8 ub_2 = mv_fma_f64x8(a, mv_k_f64x8(k_f64x8[4]), mv_mul_f64x8(a, mv_k_f64x8(k_f64x8[6])));
+      const mv_mdx8 v39 = mv_eq_u64x8(mv_bits_f64x8(lb_2), mv_bits_f64x8(ub_2));
+      v45 = mv_seld_f64x8(v33, v45, mv_seld_f64x8(v39, lb_2, mv_ofbits_u64x8(mv_k_u64x8(k_u64x8[6]))));
+    }
+    v46 = mv_seld_f64x8(v0, v46, v45);
+  }
+  return mv_out_f64x8(v46);
 }
 #else
 MATHRI_IMPL_TRY mathri_f64x8 mathri_impl_tanpi_cr_any_x8(mathri_f64x8 x);

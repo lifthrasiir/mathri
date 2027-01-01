@@ -3,10 +3,10 @@
 #if (MATHRI_FMA ? 0 : 1) || MATHRI_IMPLS
 #include "../internal.h"
 #include "../inline/mul_64x192.h"
+#include "../inline/asin_hl_any.h"
 #include "../inline/asin_hl_any_x2.h"
 #include "../inline/asin_hl_any_x4.h"
 #include "../inline/asin_hl_any_x8.h"
-#include "../inline/asin_hl_any.h"
 #include "../inline/mul_64x192_x2.h"
 #include "../inline/mul_64x192_x4.h"
 #include "../inline/mul_64x192_x8.h"

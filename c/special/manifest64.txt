@@ -31,7 +31,9 @@ mathri_ci_p0a 0 any
 mathri_comp_ellint_1_p5 5 any
 mathri_comp_ellint_2_p16 16 any
 mathri_cosm1_p0 0 any
+mathri_cosm1_p0_spmd 0 fma
 mathri_cot_p0 0 any
+mathri_cot_p0_spmd 0 fma
 mathri_cotpi_p0 0 any
 mathri_csc_p0 0 any
 mathri_dawson_p4 4 any
@@ -51,6 +53,7 @@ mathri_expint_e1_p0 0 any
 mathri_expmx2_p0 0 any
 mathri_exprel_p3 3 any
 mathri_log1mexp_p3 3 any
+mathri_sqrt1pm1_p2_scalar 2 any
 mathri_sqrt1pm1_p2 2 any
 mathri_expx2_p0 0 any
 mathri_fresnel_s_p0 0 any

@@ -2,9 +2,29 @@
 #ifndef MATHRI_INLINE_TRIG64_PH_NOFMA_X4_H
 #define MATHRI_INLINE_TRIG64_PH_NOFMA_X4_H
 #include "../internal.h"
+#include "../inline/trig64_ph_nofma.h"
 
 struct mathri_trig64_ph_nofma_x4_r { mv_u32x4 r0; mv_f64x4 r1; mv_f64x4 r2; };
 static inline MATHRI_ALWAYS_INLINE MATHRI_UNUSED struct mathri_trig64_ph_nofma_x4_r mathri_trig64_ph_nofma_x4(mv_u64x4 ax, mv_mx4 act) {
+  #if defined(MATHRI_LAYER_NEON)
+  (void)act;
+  uint64_t v3[4];
+  mv_store_u64x4(v3, ax);
+  uint32_t v5[4] = {0};
+  double v6[4] = {0};
+  double v7[4] = {0};
+  MV_UNROLL
+  for (int v4 = 0; v4 < 4; v4++) {
+    const struct mathri_trig64_ph_nofma_r v8 = mathri_trig64_ph_nofma(v3[v4]);
+    v5[v4] = v8.r0;
+    v6[v4] = v8.r1;
+    v7[v4] = v8.r2;
+  }
+  const mv_u32x4 v9 = mv_load_u32x4(v5);
+  const mv_f64x4 v10 = mv_load_f64x4(v6);
+  const mv_f64x4 v11 = mv_load_f64x4(v7);
+  return (struct mathri_trig64_ph_nofma_x4_r){ v9, v10, v11 };
+  #else
   static const mk_f64x4 mv_f64x4_k[6] MATHRI_POOL_ALIGN(6 * sizeof(mk_f64x4)) = {MK_K_f64x4(0x1.921fb4p-6), MK_K_f64x4(0x1.4442d18469899p-30), MK_K_f64x4(0x1p-157), MK_K_f64x4(0x1p-105), MK_K_f64x4(0x1p-53), MK_K_f64x4(-0x1p-1)};
   const mk_f64x4 *k_f64x4 = mv_f64x4_k;
   MATHRI_OPAQUE(k_f64x4);
@@ -75,6 +95,7 @@ static inline MATHRI_ALWAYS_INLINE MATHRI_UNUSED struct mathri_trig64_ph_nofma_x
   const mv_f64x4 rh = mv_add_f64x4(a, b);
   const mv_f64x4 rl = mv_add_f64x4(mv_add_f64x4(mv_sub_f64x4(a, rh), b), mv_mul_f64x4(lo, mv_k_f64x4(k_f64x4[0])));
   return (struct mathri_trig64_ph_nofma_x4_r){ i, rh, rl };
+  #endif
 }
 
 #endif

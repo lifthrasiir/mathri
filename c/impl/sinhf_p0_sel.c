@@ -7,7 +7,7 @@
    Lean: Mathri.Sinh.F32.P0.GenSinhSel.certified
    Only with hardware FMA (MATHRI_FMA).
    Its public names run it only on processors other than the Apple M4 (!MATHRI_M4).
-   In every rounding mode, without the rounding-mode guard: mathri_sinhf_p0_any outside round-to-nearest, Lean: Mathri.Sinh.F32.P0.GenSinhSel.any */
+   In every rounding mode, without the rounding-mode guard: mathri_sinhf_p0_any outside round-to-nearest, Lean: Mathri.Sinh.F32.P0.DirTab.sinhf_p0_sel_any */
 #if MATHRI_FMA
 MATHRI_IMPL_ALT float mathri_impl_sinhf_p0_any(float x);
 MATHRI_IMPL float mathri_impl_sinhf_p0_sel(float x) {

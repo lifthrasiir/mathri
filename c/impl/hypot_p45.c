@@ -356,7 +356,15 @@ MATHRI_IMPL_TRY mathri_f64x8 mathri_impl_hypot_p45_any_x8(mathri_f64x8 x, mathri
 #endif
 
 /* The public names that run it. */
+#if MATHRI_FMA
+MATHRI_THUNKV64_2(hypot, p45, hypot_p45)
+MATHRI_THUNKV64_2(hypot, p46, hypot_p45)
+MATHRI_THUNKV64_2(hypot, p47, hypot_p45)
+MATHRI_THUNKV64_2(hypot, p48, hypot_p45)
+#endif
+#if !MATHRI_FMA
 MATHRI_THUNK64_2(hypot, p45, hypot_p45)
 MATHRI_THUNK64_2(hypot, p46, hypot_p45)
 MATHRI_THUNK64_2(hypot, p47, hypot_p45)
 MATHRI_THUNK64_2(hypot, p48, hypot_p45)
+#endif

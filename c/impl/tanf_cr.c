@@ -252,7 +252,51 @@ MATHRI_IMPL float mathri_impl_tanf_cr(float x) {
       return mathri_tanf_cr_slow(x);
     }
   } else {
-    return mathri_tanf_cr_slow(x);
+    static const double k_f64_tab[3] MATHRI_POOL_ALIGN(3 * sizeof(double)) = {0x1.45f306dc9c883p5, 0x1p-7, -0x1.6b01ec5417056p-56};
+    const double *k_f64 = k_f64_tab;
+    MATHRI_OPAQUE(k_f64);
+    const double kd0 = k_f64[0];
+    const double kd1 = k_f64[1];
+    const double kd2 = k_f64[2];
+    // The directed modes, 2^-12 <= |x| < 2^20; other x, and one |x| that the kernel gets
+    // wrong, go to the general program.
+    const uint32_t ux = mathri_bits(x);
+    if (mathri_expect((ux & 0x7fffffff) - 0x39800000 < 0x10000000, 1)) {
+      const uint32_t ax = ux & 0x7fffffff;
+      if (mathri_expect(ax == 0x3f8a1f62, 0)) {
+        return mathri_tanf_cr_slow(x);
+      } else {
+        // Exceptions, by a perfect hash on ax: round the listed binary64 value z, with the sign
+        // of x.
+        if (mathri_tab_tanf_cr_exc_key[(ax * 0xcdb7) >> 21] == ax) {
+          const double z = mathri_double(mathri_tab_tanf_cr_exc_val[mathri_tab_tanf_cr_exc_idx[(ax * 0xcdb7) >> 21]]);
+          return mathri_d2f(mathri_negd_eq32(ux >> 31, 1, z));
+        } else {
+          const double xd_1 = mathri_f2d(x);
+          // n is x/pi in steps of the table, rounded to nearest in any rounding mode; k its low
+          // bits.
+          const double z_1 = xd_1 * kd0;
+          const double n = mathri_rintd(z_1);
+          const uint32_t k = mathri_rintw(z_1);
+          // r = x/pi - n*step, with 1/pi in two doubles.
+          const double r_1 = mathri_fma(mathri_fma(xd_1, kd0, -n), kd1, xd_1 * kd2);
+          // i4 = 4*(k mod 128): first table entry of the row (4 coefficients per row).
+          const uint32_t i4_1 = (k & 127) << 2;
+          // tan(pi*(j/128 + r)) = num/den: the sine of rows j and j + 64 (the cosine) as cubics c0
+          // + c1*r + c2*r^2 + c3*r^3. One division, no octant or sign handling.
+          const double r2_1 = r_1 * r_1;
+          const double n01_1 = mathri_fma(mathri_double((mathri_tab_tan_rows + i4_1)[1]), r_1, mathri_double(mathri_tab_tan_rows[i4_1]));
+          const double n23_1 = mathri_fma(mathri_double((mathri_tab_tan_rows + i4_1)[3]), r_1, mathri_double((mathri_tab_tan_rows + i4_1)[2]));
+          const double d01_1 = mathri_fma(mathri_double((mathri_tab_tan_rows + i4_1)[257]), r_1, mathri_double((mathri_tab_tan_rows + i4_1)[256]));
+          const double d23_1 = mathri_fma(mathri_double((mathri_tab_tan_rows + i4_1)[259]), r_1, mathri_double((mathri_tab_tan_rows + i4_1)[258]));
+          const double num_1 = mathri_fma(n23_1, r2_1, n01_1);
+          const double den_1 = mathri_fma(d23_1, r2_1, d01_1);
+          return mathri_d2f(num_1 / den_1);
+        }
+      }
+    } else {
+      return mathri_tanf_cr_slow(x);
+    }
   }
 }
 #else

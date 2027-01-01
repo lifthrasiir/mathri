@@ -13,9 +13,9 @@
 #include "../../inline/exp2_tab4096_x8.h"
 #include "../../inline/exp2_tab4096_nofma_x8.h"
 #include "../../inline/log2_hl.h"
+#include "../../inline/log2_hl_x2.h"
 #include "../../inline/log2_hl_x4.h"
 #include "../../inline/log2_hl_x8.h"
-#include "../../inline/log2_hl_x2.h"
 
 /* mathri_impl_logcosh_p0: mathri_logcosh_p0, within 2^0 ulp.
    Lean: Mathri.Special.Logcosh.F64.P0.Gen.p0

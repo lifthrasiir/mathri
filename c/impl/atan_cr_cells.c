@@ -5,7 +5,7 @@
 #if MATHRI_FMA
 static MATHRI_NOINLINE MATHRI_COLD MATHRI_UNUSED double mathri_atan_z(double x) {
   MATHRI_FP_EXCEPT
-  static const double k_f64_tab[6] MATHRI_POOL_ALIGN(6 * sizeof(double)) = {0x1.c71c71c71c71cp-4, -0x1.2492492492492p-3, 0x1.999999999999ap-3, -0x1.5555555555555p-2, 0x1.008p0, 0x1.0008p0};
+  static const double k_f64_tab[7] MATHRI_POOL_ALIGN(7 * sizeof(double)) = {0x1.c71c71c71c71cp-4, -0x1.2492492492492p-3, 0x1.999999999999ap-3, -0x1.5555555555555p-2, 0x1.008p0, 0x1.0008p0, 0x1.921fb54442d18p0};
   const double *k_f64 = k_f64_tab;
   MATHRI_OPAQUE(k_f64);
   const double kd0 = k_f64[0];
@@ -14,7 +14,9 @@ static MATHRI_NOINLINE MATHRI_COLD MATHRI_UNUSED double mathri_atan_z(double x) 
   const double kd3 = k_f64[3];
   const double kd4 = k_f64[4];
   const double kd5 = k_f64[5];
-  // 2^-27 <= |x| < 255 takes the fast first stage, every other x atan_rest.
+  const double kd6 = k_f64[6];
+  // 2^-27 <= |x| < 255 takes the fast first stage, then the two ends, every other x
+  // atan_rest.
   const uint64_t ux = mathri_bits64(x);
   const uint64_t ax = mathri_low64(ux, 63);
   if (mathri_expect(ax - UINT64_C(0x3e40000000000000) < UINT64_C(0x22fe00000000000), 1)) {
@@ -65,7 +67,19 @@ static MATHRI_NOINLINE MATHRI_COLD MATHRI_UNUSED double mathri_atan_z(double x) 
       }
     }
   } else {
-    return mathri_atan_rest(x);
+    if (mathri_expect(ax - UINT64_C(0x3e40000000000000) < UINT64_C(0x510000000000000), 0)) {
+      return mathri_atan_rest(x);
+    } else {
+      if (mathri_expect(ax < UINT64_C(0x7ff0000000000001), 1)) {
+        // |x| < 2^-27 gives x, |x| >= 2^54 gives +-pi/2.
+        const double p = mathri_flipsignd(kd6, ux);
+        const double e_1 = mathri_seld_lt64(ax, UINT64_C(0x3e40000000000000), x, p);
+        mathri_flag_underflow_d(e_1);
+        return e_1;
+      } else {
+        return mathri_double(UINT64_C(0x7ff8000000000000));
+      }
+    }
   }
 }
 #endif

@@ -8,13 +8,12 @@
 /* mathri_impl_log10f_p20: mathri_log10f_p20, within 2^20 ulp.
    Lean: Mathri.Log10.F32.P20.Gen.p20
    Without hardware FMA: an FMA-free program, Lean: Mathri.Log10.F32.P20.Gen.p20NoFma
-   In every rounding mode, without the rounding-mode guard (with hardware FMA): mathri_log10f_cr outside round-to-nearest, Lean: Mathri.Log10.F32.CrAlt.log10f_p20_any
+   In every rounding mode, without the rounding-mode guard (with hardware FMA; the FMA-free program keeps it), Lean: Mathri.Log10.F32.P20.Gen.any
+   The SPMD versions (with hardware FMA): mathri_log10f_cr outside round-to-nearest, Lean: Mathri.Log10.F32.CrAlt.log10f_p20V_any
    Without hardware FMA, in every rounding mode, without the rounding-mode guard: mathri_log10f_cr outside round-to-nearest, Lean: Mathri.Log10.F32.CrAlt.log10f_p20_nf_any */
 #if MATHRI_FMA
-MATHRI_IMPL_ALT float mathri_impl_log10f_cr(float x);
 MATHRI_IMPL float mathri_impl_log10f_p20(float x) {
   MATHRI_FP_EXCEPT
-  MATHRI_RM_ALT(mathri_impl_log10f_cr, x);
   static const float k_f32_tab[4] MATHRI_POOL_ALIGN(4 * sizeof(float)) = {-0x1.66e44p-1f, 0x1.78772ep0f, 0x1.0001p23f, 0x1.344136p-2f};
   const float *k_f32 = k_f32_tab;
   MATHRI_OPAQUE(k_f32);
@@ -30,30 +29,37 @@ MATHRI_IMPL float mathri_impl_log10f_p20(float x) {
   const double kd2 = k_f64[2];
   const double kd3 = k_f64[3];
   // Fast path for positive normal x; the other inputs go to the slow function.
-  float v5;
+  float v6;
   if (mathri_bits(x) - 0x800000 < 0x7f000000) {
-    // log(x) in binary32: x = 2^k * z with z in [0.70, 1.41).
-    const uint32_t ix = mathri_bits(x);
-    const uint32_t kk = (ix + 0xcc8000) >> 23;
-    const float z = mathri_float(ix - (kk << 23) + 0x40000000);
+    // +0 at x = 1, where round-down would give -0
+    float v0;
+    if (mathri_expect(mathri_bits(x) == 0x3f800000, 0)) {
+      v0 = 0.0f;
+    } else {
+      // log(x) in binary32: x = 2^k * z with z in [0.70, 1.41).
+      const uint32_t ix = mathri_bits(x);
+      const uint32_t kk = (ix + 0xcc8000) >> 23;
+      const float z = mathri_float(ix - (kk << 23) + 0x40000000);
 
-    // k = kk - 128 as binary32 by the magic number: (2^23 + kk) - (2^23 + 128), exact, with
-    // no 64-bit integer conversion (it runs in 32-bit SIMD lanes).
-    const float kf_ = mathri_float(kk + 0x4b000000) - kf2;
+      // k = kk - 128 as binary32 by the magic number: (2^23 + kk) - (2^23 + 128), exact, with
+      // no 64-bit integer conversion (it runs in 32-bit SIMD lanes).
+      const float kf_ = mathri_float(kk + 0x4b000000) - kf2;
 
-    // Result: f * P(f) + k * log(2) (by FMA), f = z - 1 exact, P by Horner's scheme.
-    const float kc = kf_ * 0x1p0f;
-    const float f = z - 0x1p0f;
-    v5 = mathri_fmaf(f, mathri_fmaf(f, kf0, kf1), kc);
+      // Result: f * P(f) + k * log(2) (by FMA), f = z - 1 exact, P by Horner's scheme.
+      const float kc = kf_ * 0x1p0f;
+      const float f = z - 0x1p0f;
+      v0 = mathri_fmaf(f, mathri_fmaf(f, kf0, kf1), kc);
+    }
+    v6 = v0;
   } else {
     // Positive finite x: round the binary64 kernel on the words; +0 at x = 1 (round-down
     // would give -0). Else -inf at x = +-0, +inf at +inf, NaN for x < 0 and NaN.
     const uint32_t ux = mathri_bits(x);
-    float v4;
+    float v5;
     if (ux - 1 < 0x7f7fffff) {
-      float v1;
+      float v2;
       if (ux == 0x3f800000) {
-        v1 = 0.0f;
+        v2 = 0.0f;
       } else {
         // log(x) in binary64, in the base of the tables:
         // x = 2^k * z with z in [0.70, 1.40), and j the
@@ -67,30 +73,30 @@ MATHRI_IMPL float mathri_impl_log10f_p20(float x) {
         // + (poly(w) + Ll[j]), where k + Lh[j] is exact
         // and Lh[j] + Ll[j] ~ -log(R[j]).
         const double w = mathri_double(ix_1 - (kk_1 << 52) + UINT64_C(0x4000000000000000)) * mathri_double(mathri_tab_log2_inv[iw & 127]) - 0x1p0;
-        const float v0 = mathri_round_f32_any(mathri_i2d(kk_1) - kd0 + mathri_double(mathri_tab_log2f_log_hi[iw & 127]) + mathri_fma(w, mathri_fma(w, mathri_fma(w, kd1, kd2), kd3), mathri_double(mathri_tab_log2f_log_lo[iw & 127])));
-        v1 = v0;
+        const float v1 = mathri_round_f32_any(mathri_i2d(kk_1) - kd0 + mathri_double(mathri_tab_log2f_log_hi[iw & 127]) + mathri_fma(w, mathri_fma(w, mathri_fma(w, kd1, kd2), kd3), mathri_double(mathri_tab_log2f_log_lo[iw & 127])));
+        v2 = v1;
       }
-      v4 = v1;
+      v5 = v2;
     } else {
-      float v3;
+      float v4;
       if ((ux & 0x7fffffff) == 0) {
         mathri_flag_divbyzero_f(x);
-        v3 = mathri_float(0xff800000);
+        v4 = mathri_float(0xff800000);
       } else {
-        float v2;
+        float v3;
         if (ux == 0x7f800000) {
-          v2 = mathri_float(0x7f800000);
+          v3 = mathri_float(0x7f800000);
         } else {
           mathri_flag_invalid_f(x);
-          v2 = mathri_float(0x7fc00000);
+          v3 = mathri_float(0x7fc00000);
         }
-        v3 = v2;
+        v4 = v3;
       }
-      v4 = v3;
+      v5 = v4;
     }
-    v5 = v4;
+    v6 = v5;
   }
-  return v5 * kf3;
+  return v6 * kf3;
 }
 #else
 MATHRI_IMPL_ALT float mathri_impl_log10f_cr(float x);
@@ -190,7 +196,8 @@ MATHRI_IMPL float mathri_impl_log10f_p20(float x) {
 }
 #endif
 
-/* mathri_impl_log10f_p20, lane by lane on 4 lanes. */
+/* mathri_impl_log10f_p20, lane by lane on 4 lanes.
+   Lean: Mathri.Log10.F32.P20.Gen.p20V */
 #if MATHRI_FMA
 MATHRI_IMPL_ALT mathri_f32x4 mathri_impl_log10f_cr_x4(mathri_f32x4 x);
 MATHRI_IMPL mathri_f32x4 mathri_impl_log10f_p20_x4(mathri_f32x4 x) {
@@ -373,7 +380,8 @@ MATHRI_IMPL mathri_f32x4 mathri_impl_log10f_p20_x4(mathri_f32x4 x) {
 }
 #endif
 
-/* mathri_impl_log10f_p20, lane by lane on 8 lanes. */
+/* mathri_impl_log10f_p20, lane by lane on 8 lanes.
+   Lean: Mathri.Log10.F32.P20.Gen.p20V */
 #ifdef MATHRI_VEC256
 #if MATHRI_FMA
 MATHRI_IMPL_ALT mathri_f32x8 mathri_impl_log10f_cr_x8(mathri_f32x8 x);
@@ -558,7 +566,8 @@ MATHRI_IMPL mathri_f32x8 mathri_impl_log10f_p20_x8(mathri_f32x8 x) {
 #endif
 #endif
 
-/* mathri_impl_log10f_p20, lane by lane on 16 lanes. */
+/* mathri_impl_log10f_p20, lane by lane on 16 lanes.
+   Lean: Mathri.Log10.F32.P20.Gen.p20V */
 #ifdef MATHRI_VEC512
 #if MATHRI_FMA
 MATHRI_IMPL_ALT mathri_f32x16 mathri_impl_log10f_cr_x16(mathri_f32x16 x);

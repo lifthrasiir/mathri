@@ -5,9 +5,9 @@
 #include "../../inline/log2_dd_nofma_x4.h"
 #include "../../inline/log2_dd_nofma_x8.h"
 #include "../../inline/log2_hl.h"
+#include "../../inline/log2_hl_x2.h"
 #include "../../inline/log2_hl_x4.h"
 #include "../../inline/log2_hl_x8.h"
-#include "../../inline/log2_hl_x2.h"
 
 #if MATHRI_FMA
 static inline MATHRI_ALWAYS_INLINE MATHRI_UNUSED double mathri_xlog1py_log1p_p0(double x) {

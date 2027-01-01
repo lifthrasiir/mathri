@@ -757,7 +757,6 @@ MATHRI_IMPL mathri_f32x16 mathri_impl_atanhf_p2_x16(mathri_f32x16 x) {
 
 /* The public names that run it. */
 #if MATHRI_FMA
-#if MATHRI_M4
 MATHRI_THUNKV32(atanhf, p2, atanhf_p2)
 MATHRI_THUNKV32(atanhf, p3, atanhf_p2)
 MATHRI_THUNKV32(atanhf, p4, atanhf_p2)
@@ -772,23 +771,6 @@ MATHRI_THUNKV32(atanhf, p12, atanhf_p2)
 MATHRI_THUNKV32(atanhf, p13, atanhf_p2)
 MATHRI_THUNKV32(atanhf, p14, atanhf_p2)
 MATHRI_THUNKV32(atanhf, p15, atanhf_p2)
-#endif
-#if !MATHRI_M4
-MATHRI_THUNK32(atanhf, p2, atanhf_p2)
-MATHRI_THUNK32(atanhf, p3, atanhf_p2)
-MATHRI_THUNK32(atanhf, p4, atanhf_p2)
-MATHRI_THUNK32(atanhf, p5, atanhf_p2)
-MATHRI_THUNK32(atanhf, p6, atanhf_p2)
-MATHRI_THUNK32(atanhf, p7, atanhf_p2)
-MATHRI_THUNK32(atanhf, p8, atanhf_p2)
-MATHRI_THUNK32(atanhf, p9, atanhf_p2)
-MATHRI_THUNK32(atanhf, p10, atanhf_p2)
-MATHRI_THUNK32(atanhf, p11, atanhf_p2)
-MATHRI_THUNK32(atanhf, p12, atanhf_p2)
-MATHRI_THUNK32(atanhf, p13, atanhf_p2)
-MATHRI_THUNK32(atanhf, p14, atanhf_p2)
-MATHRI_THUNK32(atanhf, p15, atanhf_p2)
-#endif
 #endif
 #if !MATHRI_FMA
 #if MATHRI_M4

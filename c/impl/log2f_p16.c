@@ -8,13 +8,12 @@
 /* mathri_impl_log2f_p16: mathri_log2f_p16, within 2^16 ulp.
    Lean: Mathri.Log2.F32.P16.Gen.p16
    Without hardware FMA: an FMA-free program, Lean: Mathri.Log2.F32.P16.Gen.p16NoFma
-   In every rounding mode, without the rounding-mode guard (with hardware FMA): mathri_log2f_cr outside round-to-nearest, Lean: Mathri.Log2.F32.CrAlt.log2f_p16_any
+   In every rounding mode, without the rounding-mode guard (with hardware FMA; the FMA-free program keeps it), Lean: Mathri.Log2.F32.P16.Gen.any
+   The SPMD versions (with hardware FMA): mathri_log2f_cr outside round-to-nearest, Lean: Mathri.Log2.F32.CrAlt.log2f_p16V_any
    Without hardware FMA, in every rounding mode, without the rounding-mode guard: mathri_log2f_cr outside round-to-nearest, Lean: Mathri.Log2.F32.CrAlt.log2f_p16_nf_any */
 #if MATHRI_FMA
-MATHRI_IMPL_ALT float mathri_impl_log2f_cr(float x);
 MATHRI_IMPL float mathri_impl_log2f_p16(float x) {
   MATHRI_FP_EXCEPT
-  MATHRI_RM_ALT(mathri_impl_log2f_cr, x);
   static const float k_f32_tab[4] MATHRI_POOL_ALIGN(4 * sizeof(float)) = {0x1.d53ab6p-2f, -0x1.80f886p-1f, 0x1.71a508p0f, 0x1.0001p23f};
   const float *k_f32 = k_f32_tab;
   MATHRI_OPAQUE(k_f32);
@@ -31,19 +30,24 @@ MATHRI_IMPL float mathri_impl_log2f_p16(float x) {
   const double kd3 = k_f64[3];
   // Fast path for positive normal x; the other inputs go to the slow function.
   if (mathri_bits(x) - 0x800000 < 0x7f000000) {
-    // log(x) in binary32: x = 2^k * z with z in [0.70, 1.41).
-    const uint32_t ix = mathri_bits(x);
-    const uint32_t kk = (ix + 0xcc8000) >> 23;
-    const float z = mathri_float(ix - (kk << 23) + 0x40000000);
+    // +0 at x = 1, where round-down would give -0
+    if (mathri_expect(mathri_bits(x) == 0x3f800000, 0)) {
+      return 0.0f;
+    } else {
+      // log(x) in binary32: x = 2^k * z with z in [0.70, 1.41).
+      const uint32_t ix = mathri_bits(x);
+      const uint32_t kk = (ix + 0xcc8000) >> 23;
+      const float z = mathri_float(ix - (kk << 23) + 0x40000000);
 
-    // k = kk - 128 as binary32 by the magic number: (2^23 + kk) - (2^23 + 128), exact, with
-    // no 64-bit integer conversion (it runs in 32-bit SIMD lanes).
-    const float kf_ = mathri_float(kk + 0x4b000000) - kf3;
+      // k = kk - 128 as binary32 by the magic number: (2^23 + kk) - (2^23 + 128), exact, with
+      // no 64-bit integer conversion (it runs in 32-bit SIMD lanes).
+      const float kf_ = mathri_float(kk + 0x4b000000) - kf3;
 
-    // Result: f * P(f) + k * log(2) (by FMA), f = z - 1 exact, P by Horner's scheme.
-    const float kc = kf_ * 0x1p0f;
-    const float f = z - 0x1p0f;
-    return mathri_fmaf(f, mathri_fmaf(f, mathri_fmaf(f, kf0, kf1), kf2), kc);
+      // Result: f * P(f) + k * log(2) (by FMA), f = z - 1 exact, P by Horner's scheme.
+      const float kc = kf_ * 0x1p0f;
+      const float f = z - 0x1p0f;
+      return mathri_fmaf(f, mathri_fmaf(f, mathri_fmaf(f, kf0, kf1), kf2), kc);
+    }
   } else {
     // Positive finite x: round the binary64 kernel on the words; +0 at x = 1 (round-down
     // would give -0). Else -inf at x = +-0, +inf at +inf, NaN for x < 0 and NaN.
@@ -166,7 +170,8 @@ MATHRI_IMPL float mathri_impl_log2f_p16(float x) {
 }
 #endif
 
-/* mathri_impl_log2f_p16, lane by lane on 4 lanes. */
+/* mathri_impl_log2f_p16, lane by lane on 4 lanes.
+   Lean: Mathri.Log2.F32.P16.Gen.p16V */
 #if MATHRI_FMA
 MATHRI_IMPL_ALT mathri_f32x4 mathri_impl_log2f_cr_x4(mathri_f32x4 x);
 MATHRI_IMPL mathri_f32x4 mathri_impl_log2f_p16_x4(mathri_f32x4 x) {
@@ -349,7 +354,8 @@ MATHRI_IMPL mathri_f32x4 mathri_impl_log2f_p16_x4(mathri_f32x4 x) {
 }
 #endif
 
-/* mathri_impl_log2f_p16, lane by lane on 8 lanes. */
+/* mathri_impl_log2f_p16, lane by lane on 8 lanes.
+   Lean: Mathri.Log2.F32.P16.Gen.p16V */
 #ifdef MATHRI_VEC256
 #if MATHRI_FMA
 MATHRI_IMPL_ALT mathri_f32x8 mathri_impl_log2f_cr_x8(mathri_f32x8 x);
@@ -534,7 +540,8 @@ MATHRI_IMPL mathri_f32x8 mathri_impl_log2f_p16_x8(mathri_f32x8 x) {
 #endif
 #endif
 
-/* mathri_impl_log2f_p16, lane by lane on 16 lanes. */
+/* mathri_impl_log2f_p16, lane by lane on 16 lanes.
+   Lean: Mathri.Log2.F32.P16.Gen.p16V */
 #ifdef MATHRI_VEC512
 #if MATHRI_FMA
 MATHRI_IMPL_ALT mathri_f32x16 mathri_impl_log2f_cr_x16(mathri_f32x16 x);

@@ -12,7 +12,7 @@
 /* mathri_impl_coshf_p2: mathri_coshf_p2, within 2^2 ulp.
    Lean: Mathri.Sinh.F32.P2.GenCosh.coshf_p2
    Without hardware FMA: an FMA-free program, Lean: Mathri.Sinh.F32.P2.NoFma.GenCosh.coshf_p2
-   In every rounding mode, without the rounding-mode guard (with hardware FMA): mathri_coshf_p0 outside round-to-nearest, Lean: Mathri.Sinh.F32.P2.GenCosh.coshf_p2_any
+   In every rounding mode, without the rounding-mode guard (with hardware FMA): mathri_coshf_p0 outside round-to-nearest, Lean: Mathri.Sinh.F32.P0.DirTab.coshf_p2_any
    Without hardware FMA, in every rounding mode, without the rounding-mode guard: mathri_coshf_p0_dir outside round-to-nearest, Lean: Mathri.Registry.coshf_p2_nf_any */
 #if MATHRI_FMA
 MATHRI_IMPL_ALT float mathri_impl_coshf_p0(float x);

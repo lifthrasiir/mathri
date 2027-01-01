@@ -5,12 +5,12 @@
 #include "../inline/sinf_cr_kernel_x8.h"
 #include "../inline/sinf_cr_kernel_x16.h"
 #include "../inline/ends32.h"
-#include "../inline/ends32_x4.h"
-#include "../inline/ends32_x8.h"
-#include "../inline/ends32_x16.h"
 #include "../inline/ends32_off.h"
+#include "../inline/ends32_x4.h"
 #include "../inline/ends32_off_x4.h"
+#include "../inline/ends32_x8.h"
 #include "../inline/ends32_off_x8.h"
+#include "../inline/ends32_x16.h"
 #include "../inline/ends32_off_x16.h"
 
 struct mathri_tanf_in_slow_r { float r0; float r1; };

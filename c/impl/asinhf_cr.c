@@ -69,7 +69,7 @@ static MATHRI_NOINLINE MATHRI_COLD MATHRI_UNUSED float mathri_asinhf_cr_slow(flo
 #if MATHRI_FMA
 MATHRI_IMPL float mathri_impl_asinhf_cr(float x) {
   MATHRI_FP_EXCEPT
-  static const double k_f64_tab[7] MATHRI_POOL_ALIGN(7 * sizeof(double)) = {0x1p-37, 0x1p-39, -0x1p-39, 0x1.f1c71c71c71c7p-6, -0x1.6db6db6db6db7p-5, 0x1.3333333333333p-4, -0x1.5555555555555p-3};
+  static const double k_f64_tab[16] MATHRI_POOL_ALIGN(16 * sizeof(double)) = {0x1p-37, 0x1p-39, -0x1p-39, 0x1.f1c71c71c71c7p-6, -0x1.6db6db6db6db7p-5, 0x1.3333333333333p-4, -0x1.5555555555555p-3, 0x1p-38, 0x1.62e42fefa39efp-1, 0x1.5555824bd87efp-2, -0x1.00001acf5b94dp-1, -0x1.34p-6, 0x1.9333333333333p-6, -0x1.18p-5, 0x1.aaaaaaaaaaaabp-5, -0x1.8p-4};
   const double *k_f64 = k_f64_tab;
   MATHRI_OPAQUE(k_f64);
   const double kd0 = k_f64[0];
@@ -79,8 +79,17 @@ MATHRI_IMPL float mathri_impl_asinhf_cr(float x) {
   const double kd4 = k_f64[4];
   const double kd5 = k_f64[5];
   const double kd6 = k_f64[6];
+  const double kd7 = k_f64[7];
+  const double kd8 = k_f64[8];
+  const double kd9 = k_f64[9];
+  const double kd10 = k_f64[10];
+  const double kd11 = k_f64[11];
+  const double kd12 = k_f64[12];
+  const double kd13 = k_f64[13];
+  const double kd14 = k_f64[14];
+  const double kd15 = k_f64[15];
   // asinhf, correctly rounded: cell polynomials for 2^-4 <= |x| < 8, Taylor's polynomial
-  // for 2^-12 <= |x| < 2^-4, the slow program elsewhere. A result is taken only where both
+  // for 2^-12 <= |x| < 2^-4, the logarithm of 2|x| above. A result is taken only where both
   // ends of the error bracket round to the same float.
   const uint32_t ux = mathri_bits(x);
   const uint32_t ax = ux & 0x7fffffff;
@@ -120,7 +129,51 @@ MATHRI_IMPL float mathri_impl_asinhf_cr(float x) {
         return mathri_asinhf_cr_slow(x);
       }
     } else {
-      return mathri_asinhf_cr_slow(x);
+      if (ax - 0x41000000 < 0x9800000) {
+        // 8 <= |x| < 2^22: the logarithm of 2|x| and a correction; the bracket is r, r + 2^-38,
+        // both with the sign of x
+        // log X + log 2 + C(t), t = +-1/X^2, C(t) = log((1 + sqrt(1 + t))/2) by its Taylor
+        // polynomial, and log X by the kernel of the logarithms: X = 2^e * z, z in [1, 2), 2j
+        // picks the table row of z's top 8 fraction bits
+        const double X = mathri_f2d(mathri_float(ax));
+        const double t = 0x1p0 / (X * X);
+        const double t2 = t * t;
+        const double k = mathri_fma(t, mathri_fma(t2, mathri_fma(t2, mathri_fma(t, kd11, kd12), mathri_fma(t, kd13, kd14)), mathri_fma(t, kd15, 0x1p-2)), kd8);
+        const uint64_t iv = mathri_bits64(X);
+        const uint32_t ix = (uint32_t)(iv >> 43) & 510;
+        // w = z * P[j] - 1, a small argument near 0
+        const double w = mathri_fma(mathri_double(mathri_low64(iv, 52) | UINT64_C(0x3ff0000000000000)), mathri_double(mathri_tab_logf_pl[ix]), -0x1p0);
+        const double r_2 = mathri_fma(mathri_i2d(iv >> 52), kd8, mathri_double(mathri_tab_logf_pl[ix | 1])) + k + mathri_fma(w * w, mathri_fma(w, kd9, kd10), w);
+        const double xd_2 = mathri_f2d(x);
+        const float y_2 = mathri_d2f(mathri_flipsignd(r_2, mathri_bits64(xd_2)));
+        if (mathri_expect(mathri_bits(y_2) == mathri_bits(mathri_d2f(mathri_flipsignd(r_2 + kd7, mathri_bits64(xd_2)))), 1)) {
+          return y_2;
+        } else {
+          return mathri_asinhf_cr_slow(x);
+        }
+      } else {
+        if (mathri_expect(ax - 1 < 0x7f7fffff, 1)) {
+          // Below 2^-12 and from 2^22 up, with no branch between them: x - x*2^-27, and the
+          // logarithm of 2|x|, which does not count for a tiny input
+          const double xd_3 = mathri_f2d(x);
+          // log X + log 2, by the kernel of the logarithms: X = 2^e * z, z in [1, 2), 2j picks the
+          // table row of z's top 8 fraction bits; w = z * P[j] - 1, a small argument near 0
+          const uint64_t iv_1 = mathri_abits64(xd_3);
+          const uint32_t ix_1 = (uint32_t)(iv_1 >> 43) & 510;
+          const double w_1 = mathri_fma(mathri_double(mathri_low64(iv_1, 52) | UINT64_C(0x3ff0000000000000)), mathri_double(mathri_tab_logf_pl[ix_1]), -0x1p0);
+          const double r_3 = mathri_fma(mathri_i2d(iv_1 >> 52), kd8, mathri_double(mathri_tab_logf_pl[ix_1 | 1])) + kd8 + mathri_fma(w_1 * w_1, mathri_fma(w_1, kd9, kd10), w_1);
+          const float y_3 = mathri_d2f(mathri_flipsignd(r_3, mathri_bits64(xd_3)));
+          if (mathri_expect(mathri_bits(y_3) == mathri_bits(mathri_d2f(mathri_flipsignd(r_3 + kd7, mathri_bits64(xd_3)))), 1)) {
+            const float s = mathri_fmaf(x, -0x1p-27f, x);
+            return mathri_self_lt32(ax, 0x39800000, s, y_3);
+          } else {
+            return mathri_asinhf_cr_slow(x);
+          }
+        } else {
+          // 0, infinity and NaN
+          return mathri_asinhf_cr_slow(x);
+        }
+      }
     }
   }
 }
@@ -608,7 +661,6 @@ MATHRI_IMPL mathri_f32x16 mathri_impl_asinhf_cr_x16(mathri_f32x16 x) {
 /* The public names that run it. */
 MATHRI_THUNK32(asinhf, cr, asinhf_cr)
 #if MATHRI_FMA
-#if !MATHRI_M4
 MATHRI_THUNKS32(asinhf, p0, asinhf_cr)
 MATHRI_THUNKS32(asinhf, p1, asinhf_cr)
 MATHRI_THUNKS32(asinhf, p2, asinhf_cr)
@@ -632,5 +684,4 @@ MATHRI_THUNKS32(asinhf, p19, asinhf_cr)
 MATHRI_THUNKS32(asinhf, p20, asinhf_cr)
 MATHRI_THUNKS32(asinhf, p21, asinhf_cr)
 MATHRI_THUNKS32(asinhf, p22, asinhf_cr)
-#endif
 #endif

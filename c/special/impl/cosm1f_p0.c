@@ -4,8 +4,8 @@
 /* mathri_impl_cosm1f_p0: mathri_cosm1f_p0, within 2^0 ulp.
    Lean: Mathri.Special.Cosm1.F32.P0.Gen.certified
    Without hardware FMA: an FMA-free program, Lean: Mathri.Special.Cosm1.F32.P0.NoFma.certified
-   In every rounding mode, without the rounding-mode guard (with hardware FMA): mathri_cosm1f_p0_any outside round-to-nearest, Lean: Mathri.Special.Cosm1.F32.P0.Any.cosm1f_alt_any
-   Without hardware FMA, in every rounding mode, without the rounding-mode guard: mathri_cosm1f_p0_any outside round-to-nearest, Lean: Mathri.Special.Cosm1.F32.P0.Any.cosm1f_alt_any */
+   In every rounding mode, without the rounding-mode guard (with hardware FMA): mathri_cosm1f_p0_any outside round-to-nearest, Lean: Mathri.Special.Cosm1.F32.P0.Any.altFma
+   Without hardware FMA, in every rounding mode, without the rounding-mode guard: mathri_cosm1f_p0_any outside round-to-nearest, Lean: Mathri.Special.Cosm1.F32.P0.Any.altNoFma */
 #if MATHRI_FMA
 MATHRI_IMPL_ALT float mathri_impl_cosm1f_p0_any(float x);
 MATHRI_IMPL float mathri_impl_cosm1f_p0(float x) {

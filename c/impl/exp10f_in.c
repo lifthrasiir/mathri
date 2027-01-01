@@ -5,12 +5,12 @@
 #include "../inline/exp2_pow64_x8.h"
 #include "../inline/exp2_pow64_x16.h"
 #include "../inline/ends32.h"
-#include "../inline/ends32_x4.h"
-#include "../inline/ends32_x8.h"
-#include "../inline/ends32_x16.h"
 #include "../inline/ends32_off.h"
+#include "../inline/ends32_x4.h"
 #include "../inline/ends32_off_x4.h"
+#include "../inline/ends32_x8.h"
 #include "../inline/ends32_off_x8.h"
+#include "../inline/ends32_x16.h"
 #include "../inline/ends32_off_x16.h"
 
 #if MATHRI_FMA

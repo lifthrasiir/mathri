@@ -3,90 +3,6 @@
 #include "../inline/round_f32_any.h"
 #include "../inline/exp2_pow64.h"
 
-#if MATHRI_FMA
-static MATHRI_NOINLINE MATHRI_COLD MATHRI_UNUSED float mathri_expm1f_p0_slow(float x) {
-  MATHRI_FP_EXCEPT
-  static const double k_f64_tab[12] MATHRI_POOL_ALIGN(12 * sizeof(double)) = {0x1p-60, 0x1p-53, 0x1.5555555555555p-3, 0x1.00000004p0, 0x1.5d87fe78a6731p-10, 0x1.3b2ab6fba4e77p-7, 0x1.c6b08d704a0cp-5, 0x1.ebfbdff82c58fp-3, 0x1.62e42fefa39efp-1, 0x1.8p46, 0x1.5c17f0bbbe88p-31, 0x1.7154765p0};
-  const double *k_f64 = k_f64_tab;
-  MATHRI_OPAQUE(k_f64);
-  const double kd0 = k_f64[0];
-  const double kd1 = k_f64[1];
-  const double kd2 = k_f64[2];
-  const double kd3 = k_f64[3];
-  const double kd4 = k_f64[4];
-  const double kd5 = k_f64[5];
-  const double kd6 = k_f64[6];
-  const double kd7 = k_f64[7];
-  const double kd8 = k_f64[8];
-  const double kd9 = k_f64[9];
-  const double kd10 = k_f64[10];
-  const double kd11 = k_f64[11];
-  // e^x - 1: binary64 value y, rounded to binary32 in the current mode
-  const uint32_t ux = mathri_bits(x);
-  if ((ux & 0x7fffffff) < 0x3a800000) {
-    // Last rounding to float: the plain conversion in round-to-nearest, else the rounding on
-    // the bits.
-    // |x| < 2^-10: y = x*(1p + x*(1/2 + x/6)); 1p = 1 + 2^-30 keeps y inexact
-    const double xd = mathri_f2d(x);
-    const double y = xd * mathri_fma(xd, mathri_fma(xd, kd2, 0x1p-1), kd3);
-    // True unless rounding to nearest even: 1 - 2^-60 < 1 + 2^-53 is false only there. The
-    // barrier keeps the compiler from folding it.
-    const double one = mathri_opq64(0x1p0);
-    if (one - kd0 < one + kd1) {
-      return mathri_round_f32_any(y);
-    } else {
-      return mathri_d2f(y);
-    }
-  } else {
-    // -18 < x < 0x1.62e43p6: y = K(x) - 1 with the kernel of expf
-    if ((ux & 0x7fffffff) < mathri_sel32_lt32(0x7fffffff, ux, 0x41900000, 0x42b17218)) {
-      // Last rounding to float: the plain conversion in round-to-nearest, else the rounding on
-      // the bits.
-
-      // Kernel in binary64: split x/log 2 = k/64 + r.
-      const double xd_1 = mathri_f2d(x);
-      const double t = xd_1 * kd11;
-      // Adding 1.5*2^46 rounds t to a multiple k/64; k is in the low bits of s.
-      const double s = t + kd9;
-      // r = (t - k/64) + x*IL, where IH + IL is about 1/log 2.
-      const double r = t - (s - kd9) + xd_1 * kd10;
-      // e^x = 2^(k/64) * 2^r: table for the first, polynomial for 2^r.
-      const uint64_t sb = mathri_bits64(s);
-      // te = 2^(k/64) = T[k mod 64] * 2^floor(k/64), k being the low bits of sb.
-      const double te = mathri_exp2_pow64(sb);
-      // q = r*(c1 + ... + c5*r^4) by Horner with
-      // FMA, approximately 2^r - 1; y = te + te*q.
-      const double q = r * mathri_fma(r, mathri_fma(r, mathri_fma(r, mathri_fma(r, kd4, kd5), kd6), kd7), kd8);
-      const double y_1 = mathri_fma(te, q, te) - 0x1p0;
-      // True unless rounding to nearest even: 1 - 2^-60 < 1 + 2^-53 is false only there. The
-      // barrier keeps the compiler from folding it.
-      const double one_1 = mathri_opq64(0x1p0);
-      if (one_1 - kd0 < one_1 + kd1) {
-        return mathri_round_f32_any(y_1);
-      } else {
-        return mathri_d2f(y_1);
-      }
-    } else {
-      // Outside: x <= -18 gives -1, x large gives +inf (overflow), NaN gives NaN
-      if ((ux & 0x7fffffff) < 0x7f800001) {
-        if (0x7fffffff < ux) {
-          return mathri_float(0xbf800000);
-        } else {
-          if ((ux & 0x7fffffff) < 0x7f800000) {
-            mathri_flag_overflow_f(0x1p127f);
-            return mathri_float(0x7f800000);
-          } else {
-            return mathri_float(0x7f800000);
-          }
-        }
-      } else {
-        return mathri_float(0x7fc00000);
-      }
-    }
-  }
-}
-#endif
-
 static MATHRI_NOINLINE MATHRI_COLD MATHRI_UNUSED float mathri_expm1f_p0_nf_slow(float x) {
   MATHRI_FP_EXCEPT
   static const double k_f64_tab[12] MATHRI_POOL_ALIGN(12 * sizeof(double)) = {0x1p-60, 0x1p-53, 0x1.00000004p0, 0x1.5555555555555p-3, 0x1.62e42fefa39efp-1, 0x1.ebfbdff82c58fp-3, 0x1.c6b08d704a0cp-5, 0x1.3b2ab6fba4e77p-7, 0x1.5d87fe78a6731p-10, 0x1.8p46, 0x1.5c17f0bbbe88p-31, 0x1.7154765p0};
@@ -168,25 +84,6 @@ static MATHRI_NOINLINE MATHRI_COLD MATHRI_UNUSED float mathri_expm1f_p0_nf_slow(
   }
 }
 
-#if MATHRI_FMA
-static MATHRI_NOINLINE MATHRI_COLD MATHRI_UNUSED mv_f32x4 mathri_expm1f_p0_slow_lanes_x4(mv_f32x4 x, mv_mx4 act) {
-  float v0[4];
-  mv_store_f32x4(v0, x);
-  float v2[4] = {0};
-  int32_t v4[4];
-  mv_store_mx4(v4, act);
-  MV_UNROLL
-  for (int v1 = 0; v1 < 4; v1++) {
-    if (v4[v1]) {
-      const float v3 = mathri_expm1f_p0_slow(v0[v1]);
-      v2[v1] = v3;
-    }
-  }
-  const mv_f32x4 v5 = mv_load_f32x4(v2);
-  return v5;
-}
-#endif
-
 static MATHRI_NOINLINE MATHRI_COLD MATHRI_UNUSED mv_f32x4 mathri_expm1f_p0_nf_slow_lanes_x4(mv_f32x4 x, mv_mx4 act) {
   float v0[4];
   mv_store_f32x4(v0, x);
@@ -204,25 +101,6 @@ static MATHRI_NOINLINE MATHRI_COLD MATHRI_UNUSED mv_f32x4 mathri_expm1f_p0_nf_sl
   return v5;
 }
 
-#if MATHRI_FMA
-static MATHRI_NOINLINE MATHRI_COLD MATHRI_UNUSED mv_f32x8 mathri_expm1f_p0_slow_lanes_x8(mv_f32x8 x, mv_mx8 act) {
-  float v0[8];
-  mv_store_f32x8(v0, x);
-  float v2[8] = {0};
-  int32_t v4[8];
-  mv_store_mx8(v4, act);
-  MV_UNROLL
-  for (int v1 = 0; v1 < 8; v1++) {
-    if (v4[v1]) {
-      const float v3 = mathri_expm1f_p0_slow(v0[v1]);
-      v2[v1] = v3;
-    }
-  }
-  const mv_f32x8 v5 = mv_load_f32x8(v2);
-  return v5;
-}
-#endif
-
 static MATHRI_NOINLINE MATHRI_COLD MATHRI_UNUSED mv_f32x8 mathri_expm1f_p0_nf_slow_lanes_x8(mv_f32x8 x, mv_mx8 act) {
   float v0[8];
   mv_store_f32x8(v0, x);
@@ -239,25 +117,6 @@ static MATHRI_NOINLINE MATHRI_COLD MATHRI_UNUSED mv_f32x8 mathri_expm1f_p0_nf_sl
   const mv_f32x8 v5 = mv_load_f32x8(v2);
   return v5;
 }
-
-#if MATHRI_FMA
-static MATHRI_NOINLINE MATHRI_COLD MATHRI_UNUSED mv_f32x16 mathri_expm1f_p0_slow_lanes_x16(mv_f32x16 x, mv_mx16 act) {
-  float v0[16];
-  mv_store_f32x16(v0, x);
-  float v2[16] = {0};
-  int32_t v4[16];
-  mv_store_mx16(v4, act);
-  MV_UNROLL
-  for (int v1 = 0; v1 < 16; v1++) {
-    if (v4[v1]) {
-      const float v3 = mathri_expm1f_p0_slow(v0[v1]);
-      v2[v1] = v3;
-    }
-  }
-  const mv_f32x16 v5 = mv_load_f32x16(v2);
-  return v5;
-}
-#endif
 
 static MATHRI_NOINLINE MATHRI_COLD MATHRI_UNUSED mv_f32x16 mathri_expm1f_p0_nf_slow_lanes_x16(mv_f32x16 x, mv_mx16 act) {
   float v0[16];
@@ -767,6 +626,12 @@ MATHRI_IMPL mathri_f32x16 mathri_impl_expm1f_p0_tab_x16(mathri_f32x16 x) {
 #endif
 
 /* The public names that run it. */
+#if MATHRI_FMA
+MATHRI_THUNKV32(expm1f, p0, expm1f_p0_tab)
+MATHRI_THUNKV32(expm1f, p1, expm1f_p0_tab)
+MATHRI_THUNKV32(expm1f, p2, expm1f_p0_tab)
+#endif
+#if !MATHRI_FMA
 MATHRI_THUNK32(expm1f, p0, expm1f_p0_tab)
 MATHRI_THUNK32(expm1f, p1, expm1f_p0_tab)
 MATHRI_THUNK32(expm1f, p2, expm1f_p0_tab)
@@ -781,3 +646,4 @@ MATHRI_THUNKS32(expm1f, p10, expm1f_p0_tab)
 MATHRI_THUNKS32(expm1f, p11, expm1f_p0_tab)
 MATHRI_THUNKS32(expm1f, p12, expm1f_p0_tab)
 MATHRI_THUNKS32(expm1f, p13, expm1f_p0_tab)
+#endif

@@ -339,23 +339,39 @@ static MATHRI_NOINLINE MATHRI_COLD MATHRI_UNUSED float mathri_tgammaf_cr_slow(fl
 }
 #endif
 
-/* mathri_impl_tgammaf_cr: mathri_tgammaf_cr, correctly rounded.
-   Lean: Mathri.Tgamma.F32.CR.Estrin.Gen.cr (axiom: Mathri.TMD.tgammaf_cell)
-   Without hardware FMA: an FMA-free program, Lean: Mathri.Tgamma.F32.CR.Gen.cr (axiom: Mathri.TMD.tgammaf_cell)
-   In the directed rounding modes: correctly rounded in that mode, by the same program without the rounding-mode guard (with hardware FMA), Lean: Mathri.Tgamma.F32.CR.Estrin.Gen.spec
-   Without hardware FMA, in the directed rounding modes: correctly rounded in that mode, by the same program without the rounding-mode guard, Lean: Mathri.Tgamma.F32.CR.Gen.spec */
 #if MATHRI_FMA
-MATHRI_IMPL float mathri_impl_tgammaf_cr(float x) {
+static inline MATHRI_ALWAYS_INLINE MATHRI_UNUSED float mathri_tgammaf_cr_cells(float x, uint32_t i, float t) {
   MATHRI_FP_EXCEPT
+  // The divisor d is t = x - n in the cells next to a pole, and 1 elsewhere.
+  const float d = mathri_self_lt32(i, 24, t, mathri_float(0x3f800000));
+  // h = x - (i - 19)/8 is the offset in the cell.
+  const double h = mathri_f2d(x - (mathri_float(0x493fffda + (i + i)) - mathri_float(0x49400000)));
+  // Result g/d in binary32: the reciprocal of d runs beside the polynomial.
+  const uint32_t i_1 = i;
+  const double h_1 = h;
+
+  // Estrin's scheme with FMA for g = sum T[16*i + n] * h^n, n = 0 .. 13, over row i of the
+  // table: g is Gamma(x), or Gamma(x)*(x - n) in the cells next to a pole at x = n.
+  const uint32_t r = i_1 << 4;
+  const double h2 = h_1 * h_1;
+  const double h4 = h2 * h2;
+  const double h8 = h4 * h4;
+  return mathri_d2f(mathri_fma(h8, mathri_fma(h4, mathri_fma(h_1, mathri_double((mathri_tab_tgammaf_cell_coef + (r & 1008))[13]), mathri_double((mathri_tab_tgammaf_cell_coef + (r & 1008))[12])), mathri_fma(h2, mathri_fma(h_1, mathri_double((mathri_tab_tgammaf_cell_coef + (r & 1008))[11]), mathri_double((mathri_tab_tgammaf_cell_coef + (r & 1008))[10])), mathri_fma(h_1, mathri_double((mathri_tab_tgammaf_cell_coef + (r & 1008))[9]), mathri_double((mathri_tab_tgammaf_cell_coef + (r & 1008))[8])))), mathri_fma(h4, mathri_fma(h2, mathri_fma(h_1, mathri_double((mathri_tab_tgammaf_cell_coef + (r & 1008))[7]), mathri_double((mathri_tab_tgammaf_cell_coef + (r & 1008))[6])), mathri_fma(h_1, mathri_double((mathri_tab_tgammaf_cell_coef + (r & 1008))[5]), mathri_double((mathri_tab_tgammaf_cell_coef + (r & 1008))[4]))), mathri_fma(h2, mathri_fma(h_1, mathri_double((mathri_tab_tgammaf_cell_coef + (r & 1008))[3]), mathri_double((mathri_tab_tgammaf_cell_coef + (r & 1008))[2])), mathri_fma(h_1, mathri_double((mathri_tab_tgammaf_cell_coef + (r & 1008))[1]), mathri_double(mathri_tab_tgammaf_cell_coef[r & 1008]))))) * (0x1p0 / mathri_f2d(d)));
+}
+#endif
+
+#if MATHRI_FMA
+static inline MATHRI_ALWAYS_INLINE MATHRI_UNUSED float mathri_tgammaf_cr_main(float x) {
+  MATHRI_FP_EXCEPT
+  static const float k_f32_tab[5] MATHRI_POOL_ALIGN(5 * sizeof(float)) = {0x1p-18f, 0x1.8p20f, 0x1.80000ap20f, 0x1.8p23f, 0x1.bp23f};
+  const float *k_f32 = k_f32_tab;
+  MATHRI_OPAQUE(k_f32);
+  const float kf0 = k_f32[0];
+  const float kf1 = k_f32[1];
+  const float kf2 = k_f32[2];
+  const float kf3 = k_f32[3];
+  const float kf4 = k_f32[4];
   if (mathri_expect(mathri_is_rn(), 1)) {
-    static const float k_f32_tab[5] MATHRI_POOL_ALIGN(5 * sizeof(float)) = {0x1p-18f, 0x1.8p20f, 0x1.80000ap20f, 0x1.8p23f, 0x1.bp23f};
-    const float *k_f32 = k_f32_tab;
-    MATHRI_OPAQUE(k_f32);
-    const float kf0 = k_f32[0];
-    const float kf1 = k_f32[1];
-    const float kf2 = k_f32[2];
-    const float kf3 = k_f32[3];
-    const float kf4 = k_f32[4];
     // Cell reduction: 44 cells of width 1/8 on -2.4375 < x < 3.0625. Adding the constant M
     // rounds x to a multiple of 1/8 (s), and the low bits of s give the cell index i.
     const float s = x + kf1;
@@ -387,7 +403,75 @@ MATHRI_IMPL float mathri_impl_tgammaf_cr(float x) {
       return mathri_tgammaf_cr_slow(x);
     }
   } else {
-    return mathri_tgammaf_cr_slow(x);
+    // The other modes, in the caller's. |x| >= 4 or NaN: no cell.
+    if (mathri_expect((mathri_bits(x) & 0x7fffffff) < 0x40800000, 1)) {
+      // s = x + 1.5*2^19 is a multiple of 1/16 within 1/16 of x, in any rounding mode.
+      const float s_1 = x + mathri_float(0x49400000);
+      // i: the cell of width 1/8 centred on (i - 19)/8 that holds x.
+      const uint32_t i_2 = (mathri_bits(s_1) - 0x493fffda + mathri_bit32(s_1 - mathri_float(0x49400000) < x)) >> 1;
+      if (mathri_expect(i_2 < 44, 1)) {
+        // n = (i - 19)/8 rounded to an integer, ties to even; t = x - n.
+        const uint32_t qn = (i_2 + 13 + 3 + (((i_2 + 13) >> 3) & 1)) >> 3;
+        const float t_1 = x - (mathri_float(0x4b400000 + qn) - mathri_float(0x4b400004));
+        // A few listed inputs, and |t| <= 2^-18, need the program of every input.
+        const uint32_t w = mathri_bits(x);
+        const uint32_t hard = mathri_sel32_eq32(w, 0x3b33ba13, 1, mathri_sel32_eq32(w, 0x3c7bb570, 1, mathri_bit32(w == 0xbd99da31)));
+        if (mathri_expect(mathri_sel32_lt32(0x36800000, mathri_bits(t_1) & 0x7fffffff, hard, 1) == 0, 1)) {
+          const float x_1 = x;
+          const uint32_t i_3 = i_2;
+          const float t_2 = t_1;
+          return mathri_tgammaf_cr_cells(x_1, i_3, t_2);
+        } else {
+          return mathri_tgammaf_cr_slow(x);
+        }
+      } else {
+        return mathri_tgammaf_cr_slow(x);
+      }
+    } else {
+      return mathri_tgammaf_cr_slow(x);
+    }
+  }
+}
+#endif
+
+/* mathri_impl_tgammaf_cr: mathri_tgammaf_cr, correctly rounded.
+   Lean: Mathri.Tgamma.F32.CR.Estrin.Gen.cr (axiom: Mathri.TMD.tgammaf_cell)
+   Without hardware FMA: an FMA-free program, Lean: Mathri.Tgamma.F32.CR.Gen.cr (axiom: Mathri.TMD.tgammaf_cell)
+   In the directed rounding modes: correctly rounded in that mode, by the same program without the rounding-mode guard (with hardware FMA), Lean: Mathri.Tgamma.F32.CR.Estrin.Gen.spec
+   Without hardware FMA, in the directed rounding modes: correctly rounded in that mode, by the same program without the rounding-mode guard, Lean: Mathri.Tgamma.F32.CR.Gen.spec */
+#if MATHRI_FMA
+MATHRI_IMPL float mathri_impl_tgammaf_cr(float x) {
+  MATHRI_FP_EXCEPT
+  static const double k_f64_tab[3] MATHRI_POOL_ALIGN(3 * sizeof(double)) = {0x1p200, 0x1.fa658c23b1578p-1, 0x1.2788cfc6fb619p-1};
+  const double *k_f64 = k_f64_tab;
+  MATHRI_OPAQUE(k_f64);
+  const double kd0 = k_f64[0];
+  const double kd1 = k_f64[1];
+  const double kd2 = k_f64[2];
+  const uint32_t ux = mathri_bits(x);
+  // 2^-18 <= |x| < 4: the cells.
+  if (mathri_expect((ux & 0x7fffffff) - 0x36800000 < 0xa000000, 1)) {
+    return mathri_tgammaf_cr_main(x);
+  } else {
+    // Nearer to 0, from 36 on and up to -2^23, but at no power of 2.
+    if (mathri_expect(mathri_sel32_lt32((ux & 0x7fffffff) - 0x36800000, mathri_sel32_pos32(ux, 0xb900000, 0x14800000), 0, mathri_sel32_eq32(ux & 0x7fffffff & 0x7fffff, 0, 0, ux & 0x7fffffff)) - 0x800000 < 0x7f000000, 1)) {
+      // Exceptions (perfect hash): a listed input gives its double, rounded.
+      if (mathri_tab_tgammaf_cr_exc_key[(ux * 0x4d827) >> 22] == ux) {
+        const uint64_t z = mathri_tab_tgammaf_cr_exc_val[mathri_tab_tgammaf_cr_exc_idx[(ux * 0x4d827) >> 22]];
+        return mathri_d2f(mathri_double(z));
+      } else {
+        // Near 0: Gamma(x) = 1/x - G + A*x + O(x^2). Far from it an overflow, or at the negative
+        // integers a signalling NaN, whose rounding raises invalid.
+        const double z_1 = mathri_f2d(x);
+        const double near = 0x1p0 / z_1 + (kd1 * z_1 - kd2);
+        const double big = kd0;
+        const double pole = mathri_double(UINT64_C(0x7ff0000000000001));
+        const double far = mathri_seld_pos32(ux, big, pole);
+        return mathri_d2f(mathri_seld_lt32(ux & 0x7fffffff, 0x36800000, near, far));
+      }
+    } else {
+      return mathri_tgammaf_cr_slow(x);
+    }
   }
 }
 #else

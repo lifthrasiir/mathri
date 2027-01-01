@@ -13,9 +13,9 @@
 #include "../../inline/exp2_tab4096_x8.h"
 #include "../../inline/exp2_tab4096_nofma_x8.h"
 #include "../../inline/log2_hl.h"
+#include "../../inline/log2_hl_x2.h"
 #include "../../inline/log2_hl_x4.h"
 #include "../../inline/log2_hl_x8.h"
-#include "../../inline/log2_hl_x2.h"
 
 #if MATHRI_FMA
 static MATHRI_UNUSED double mathri_log_ndtr_exp_fma(double x) {

@@ -91,47 +91,60 @@ static MATHRI_NOINLINE MATHRI_COLD MATHRI_UNUSED float mathri_asinpif_cr_slow(fl
 #if MATHRI_FMA
 MATHRI_IMPL_ALT float mathri_impl_asinpif_cr(float x) {
   MATHRI_FP_EXCEPT
-  if (mathri_expect(mathri_is_rn(), 1)) {
-    // Rows for 2^-6 <= |x| < 1; every other x goes to the slow path.
-    const uint32_t aw = mathri_bits(x) & 0x7fffffff;
-    if (mathri_expect(aw - 0x3c800000 < 0x3000000, 1)) {
-      const uint64_t w = mathri_bits64(mathri_f2d(x));
-      // j = first word of the row of this cell (16 cells for each binade from 2^-6).
-      // a = |x|, f = sqrt(1 - a); 1 - a is exact.
-      const uint32_t j = ((aw >> 19) - 1936) << 3;
-      const double a = mathri_adouble(w);
-      const double f = mathri_sqrt(0x1p0 - a);
-      // u = x where the mask M is all ones (the first rows), else f with the sign of x
-      // (M = sign bit).
-      const uint64_t M = mathri_tab_asinpif_row[(j | 7) & 0x3ff];
-      const double u = mathri_double((w & M) | (mathri_bits64(f) & (M ^ UINT64_C(0xffffffffffffffff))));
+  static const double k_f64_tab[5] MATHRI_POOL_ALIGN(5 * sizeof(double)) = {0x1.45f306dc9c882p-2, 0x1.b2995e7b7b604p-5, 0x1.2p-55, 0x1.d1a452f204304p-7, 0x1.8723a1d588a36p-6};
+  const double *k_f64 = k_f64_tab;
+  MATHRI_OPAQUE(k_f64);
+  const double kd0 = k_f64[0];
+  const double kd1 = k_f64[1];
+  const double kd2 = k_f64[2];
+  const double kd3 = k_f64[3];
+  const double kd4 = k_f64[4];
+  // Rows for 2^-6 <= |x| < 1, in every rounding mode.
+  const uint32_t aw = mathri_bits(x) & 0x7fffffff;
+  if (mathri_expect(aw - 0x3c800000 < 0x3000000, 1)) {
+    const uint64_t w = mathri_bits64(mathri_f2d(x));
+    // j = first word of the row of this cell (16 cells for each binade from 2^-6).
+    // a = |x|, f = sqrt(1 - a); 1 - a is exact.
+    const uint32_t j = ((aw >> 19) - 1936) << 3;
+    const double a = mathri_adouble(w);
+    const double f = mathri_sqrt(0x1p0 - a);
+    // u = x where the mask M is all ones (the first rows), else f with the sign of x
+    // (M = sign bit).
+    const uint64_t M = mathri_tab_asinpif_row[(j | 7) & 0x3ff];
+    const double u = mathri_double((w & M) | (mathri_bits64(f) & (M ^ UINT64_C(0xffffffffffffffff))));
 
-      // p = sum of c_k * a^k; asin(x) is d - u*p, acos(x) is H - d + u*p, with d = D
-      // given the sign of x.
-      // The six coefficients of the row.
-      const double c0 = mathri_double(mathri_tab_asinpif_row[(j | 0) & 0x3ff]);
-      const double c1 = mathri_double(mathri_tab_asinpif_row[(j | 1) & 0x3ff]);
-      const double c2 = mathri_double(mathri_tab_asinpif_row[(j | 2) & 0x3ff]);
-      const double c3 = mathri_double(mathri_tab_asinpif_row[(j | 3) & 0x3ff]);
-      const double c4 = mathri_double(mathri_tab_asinpif_row[(j | 4) & 0x3ff]);
-      const double c5 = mathri_double(mathri_tab_asinpif_row[(j | 5) & 0x3ff]);
-      const double a_1 = a;
-      const double v0 = a_1 * a_1;
-      const double v1 = mathri_fma(a_1, c5, c4);
-      const double v2 = mathri_fma(a_1, c3, c2);
-      const double v3 = mathri_fma(v0, v1, v2);
-      const double v4 = mathri_fma(a_1, c1, c0);
-      const double p = mathri_fma(v0, v3, v4);
-      const double d = mathri_double(mathri_tab_asinpif_row[(j | 6) & 0x3ff] | (w & UINT64_C(0x8000000000000000)));
-      const double u_1 = u;
-      const double p_1 = p;
-      const double d_1 = d;
-      return mathri_d2f(mathri_fma(-u_1, p_1, d_1));
+    // p = sum of c_k * a^k; asin(x) is d - u*p, acos(x) is H - d + u*p, with d = D
+    // given the sign of x.
+    // The six coefficients of the row.
+    const double c0 = mathri_double(mathri_tab_asinpif_row[(j | 0) & 0x3ff]);
+    const double c1 = mathri_double(mathri_tab_asinpif_row[(j | 1) & 0x3ff]);
+    const double c2 = mathri_double(mathri_tab_asinpif_row[(j | 2) & 0x3ff]);
+    const double c3 = mathri_double(mathri_tab_asinpif_row[(j | 3) & 0x3ff]);
+    const double c4 = mathri_double(mathri_tab_asinpif_row[(j | 4) & 0x3ff]);
+    const double c5 = mathri_double(mathri_tab_asinpif_row[(j | 5) & 0x3ff]);
+    const double a_1 = a;
+    const double v0 = a_1 * a_1;
+    const double v1 = mathri_fma(a_1, c4, c3);
+    const double v2 = mathri_fma(a_1, c2, c1);
+    const double v3 = mathri_fma(v0, c5, v1);
+    const double v4 = mathri_fma(v0, v3, v2);
+    const double p = mathri_fma(a_1, v4, c0);
+    const double d = mathri_double(mathri_tab_asinpif_row[(j | 6) & 0x3ff] | (w & UINT64_C(0x8000000000000000)));
+    const double u_1 = u;
+    const double p_1 = p;
+    const double d_1 = d;
+    return mathri_d2f(mathri_fma(-u_1, p_1, d_1));
+  } else {
+    if (mathri_expect(aw < 0x3c800000, 1)) {
+      // |x| < 2^-6: x*(1/pi + s*(...)), s = x^2, 1/pi in two parts.
+      const double z = mathri_f2d(x);
+      const double s = z * z;
+      const double h = mathri_fma(s, kd3, kd4);
+      const double l = mathri_fma(s, kd1, kd2);
+      return mathri_d2f(mathri_fma(z, kd0, z * mathri_fma(s * s, h, l)));
     } else {
       return mathri_asinpif_cr_slow(x);
     }
-  } else {
-    return mathri_asinpif_cr_slow(x);
   }
 }
 #else

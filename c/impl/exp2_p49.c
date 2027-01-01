@@ -343,33 +343,12 @@ MATHRI_IMPL double mathri_impl_exp2_p49(double x) {
 }
 MATHRI_IMPL double mathri_impl_exp2_p49_any(double x) {
   MATHRI_FP_EXCEPT
-  static const double k_f64_tab[5] MATHRI_POOL_ALIGN(5 * sizeof(double)) = {0x1.3b2ab6fba4e77p-7, 0x1.c6b08d704a0cp-5, 0x1.ebfbdff82c58fp-3, 0x1.62e42fefa39efp-1, 0x1.8p43};
+  static const double k_f64_tab[2] MATHRI_POOL_ALIGN(2 * sizeof(double)) = {0x1p16, 0x1.8p52};
   const double *k_f64 = k_f64_tab;
   MATHRI_OPAQUE(k_f64);
   const double kd0 = k_f64[0];
   const double kd1 = k_f64[1];
-  const double kd2 = k_f64[2];
-  const double kd3 = k_f64[3];
-  const double kd4 = k_f64[4];
-  // Reduction in the current rounding mode: s = x + 1.5*2^43
-  // has k = round(512*x) in its low bits; r = x - k/512.
-  const double s = x + kd4;
-  const double r = x - (s - kd4);
-  const uint64_t sb = mathri_bits64(s);
-  // t = 2^floor(k/512) times the high word of 2^(j/512), j = k
-  // mod 512, and tr its relative tail; the table holds pairs.
-  const uint64_t v0 = sb;
-  const struct mathri_exp2_tab512_r res = mathri_exp2_tab512(v0);
-  const double t = res.r0;
-  const double tr = res.r1;
-  // P = (2^r - 1)/r by Estrin, q = tr + r*P, so that t + t*q approximates 2^x.
-  const double r2 = r * r;
-  const double P = mathri_fma(r2, mathri_fma(r, kd0, kd1), mathri_fma(r, kd2, kd3));
-  const double q = mathri_fma(r, P, tr);
-  // Correction: y = t + t*q by FMA, e its error; y + 2e
-  // makes the rounding in the directed modes come out right.
-  const double y = mathri_fma(t, q, t);
-  return mathri_fma(0x1p1, mathri_fma(t, q, t - y), y);
+  return mathri_double((mathri_bits64(x * kd0 + kd1) << 36) + UINT64_C(0x3fef500000000000));
 }
 MATHRI_IMPL_TRY double mathri_impl_exp2_p49_end(double x) {
   MATHRI_FP_EXCEPT
@@ -566,28 +545,13 @@ MATHRI_IMPL mathri_f64x2 mathri_impl_exp2_p49_x2(mathri_f64x2 x) {
 }
 MATHRI_IMPL_TRY mathri_f64x2 mathri_impl_exp2_p49_any_x2(mathri_f64x2 x) {
   const mv_f64x2 xv = mv_in_f64x2(x);
-  static const mk_f64x2 mv_f64x2_k[6] MATHRI_POOL_ALIGN(6 * sizeof(mk_f64x2)) = {MK_K_f64x2(0x1p1), MK_K_f64x2(0x1.3b2ab6fba4e77p-7), MK_K_f64x2(0x1.c6b08d704a0cp-5), MK_K_f64x2(0x1.ebfbdff82c58fp-3), MK_K_f64x2(0x1.62e42fefa39efp-1), MK_K_f64x2(0x1.8p43)};
+  static const mk_f64x2 mv_f64x2_k[2] MATHRI_POOL_ALIGN(2 * sizeof(mk_f64x2)) = {MK_K_f64x2(0x1p16), MK_K_f64x2(0x1.8p52)};
   const mk_f64x2 *k_f64x2 = mv_f64x2_k;
   MATHRI_OPAQUE(k_f64x2);
-  // Reduction in the current rounding mode: s = x + 1.5*2^43
-  // has k = round(512*x) in its low bits; r = x - k/512.
-  const mv_f64x2 s = mv_add_f64x2(xv, mv_k_f64x2(k_f64x2[5]));
-  const mv_f64x2 r = mv_sub_f64x2(xv, mv_sub_f64x2(s, mv_k_f64x2(k_f64x2[5])));
-  const mv_u64x2 sb = mv_bits_f64x2(s);
-  // t = 2^floor(k/512) times the high word of 2^(j/512), j = k
-  // mod 512, and tr its relative tail; the table holds pairs.
-  const mv_u64x2 v0 = sb;
-  const struct mathri_exp2_tab512_x2_r res = mathri_exp2_tab512_x2(v0, mv_true_mx2());
-  const mv_f64x2 t = res.r0;
-  const mv_f64x2 tr = res.r1;
-  // P = (2^r - 1)/r by Estrin, q = tr + r*P, so that t + t*q approximates 2^x.
-  const mv_f64x2 r2 = mv_mul_f64x2(r, r);
-  const mv_f64x2 P = mv_fma_f64x2(r2, mv_fma_f64x2(r, mv_k_f64x2(k_f64x2[1]), mv_k_f64x2(k_f64x2[2])), mv_fma_f64x2(r, mv_k_f64x2(k_f64x2[3]), mv_k_f64x2(k_f64x2[4])));
-  const mv_f64x2 q = mv_fma_f64x2(r, P, tr);
-  // Correction: y = t + t*q by FMA, e its error; y + 2e
-  // makes the rounding in the directed modes come out right.
-  const mv_f64x2 y = mv_fma_f64x2(t, q, t);
-  return mv_out_f64x2(mv_fma_f64x2(mv_k_f64x2(k_f64x2[0]), mv_fma_f64x2(t, q, mv_sub_f64x2(t, y)), y));
+  static const mk_u64x2 mv_u64x2_k[1] MATHRI_POOL_ALIGN(1 * sizeof(mk_u64x2)) = {MK_K_u64x2(UINT64_C(0x3fef500000000000))};
+  const mk_u64x2 *k_u64x2 = mv_u64x2_k;
+  MATHRI_OPAQUE(k_u64x2);
+  return mv_out_f64x2(mv_ofbits_u64x2(mv_add_u64x2(mv_shl_u64x2(mv_bits_f64x2(mv_add_f64x2(mv_mul_f64x2(xv, mv_k_f64x2(k_f64x2[0])), mv_k_f64x2(k_f64x2[1]))), 36), mv_k_u64x2(k_u64x2[0]))));
 }
 #else
 MATHRI_IMPL mathri_f64x2 mathri_impl_exp2_p49_any_x2(mathri_f64x2 x);
@@ -818,28 +782,13 @@ MATHRI_IMPL mathri_f64x4 mathri_impl_exp2_p49_x4(mathri_f64x4 x) {
 }
 MATHRI_IMPL_TRY mathri_f64x4 mathri_impl_exp2_p49_any_x4(mathri_f64x4 x) {
   const mv_f64x4 xv = mv_in_f64x4(x);
-  static const mk_f64x4 mv_f64x4_k[6] MATHRI_POOL_ALIGN(6 * sizeof(mk_f64x4)) = {MK_K_f64x4(0x1p1), MK_K_f64x4(0x1.3b2ab6fba4e77p-7), MK_K_f64x4(0x1.c6b08d704a0cp-5), MK_K_f64x4(0x1.ebfbdff82c58fp-3), MK_K_f64x4(0x1.62e42fefa39efp-1), MK_K_f64x4(0x1.8p43)};
+  static const mk_f64x4 mv_f64x4_k[2] MATHRI_POOL_ALIGN(2 * sizeof(mk_f64x4)) = {MK_K_f64x4(0x1p16), MK_K_f64x4(0x1.8p52)};
   const mk_f64x4 *k_f64x4 = mv_f64x4_k;
   MATHRI_OPAQUE(k_f64x4);
-  // Reduction in the current rounding mode: s = x + 1.5*2^43
-  // has k = round(512*x) in its low bits; r = x - k/512.
-  const mv_f64x4 s = mv_add_f64x4(xv, mv_k_f64x4(k_f64x4[5]));
-  const mv_f64x4 r = mv_sub_f64x4(xv, mv_sub_f64x4(s, mv_k_f64x4(k_f64x4[5])));
-  const mv_u64x4 sb = mv_bits_f64x4(s);
-  // t = 2^floor(k/512) times the high word of 2^(j/512), j = k
-  // mod 512, and tr its relative tail; the table holds pairs.
-  const mv_u64x4 v0 = sb;
-  const struct mathri_exp2_tab512_x4_r res = mathri_exp2_tab512_x4(v0, mv_true_mx4());
-  const mv_f64x4 t = res.r0;
-  const mv_f64x4 tr = res.r1;
-  // P = (2^r - 1)/r by Estrin, q = tr + r*P, so that t + t*q approximates 2^x.
-  const mv_f64x4 r2 = mv_mul_f64x4(r, r);
-  const mv_f64x4 P = mv_fma_f64x4(r2, mv_fma_f64x4(r, mv_k_f64x4(k_f64x4[1]), mv_k_f64x4(k_f64x4[2])), mv_fma_f64x4(r, mv_k_f64x4(k_f64x4[3]), mv_k_f64x4(k_f64x4[4])));
-  const mv_f64x4 q = mv_fma_f64x4(r, P, tr);
-  // Correction: y = t + t*q by FMA, e its error; y + 2e
-  // makes the rounding in the directed modes come out right.
-  const mv_f64x4 y = mv_fma_f64x4(t, q, t);
-  return mv_out_f64x4(mv_fma_f64x4(mv_k_f64x4(k_f64x4[0]), mv_fma_f64x4(t, q, mv_sub_f64x4(t, y)), y));
+  static const mk_u64x4 mv_u64x4_k[1] MATHRI_POOL_ALIGN(1 * sizeof(mk_u64x4)) = {MK_K_u64x4(UINT64_C(0x3fef500000000000))};
+  const mk_u64x4 *k_u64x4 = mv_u64x4_k;
+  MATHRI_OPAQUE(k_u64x4);
+  return mv_out_f64x4(mv_ofbits_u64x4(mv_add_u64x4(mv_shl_u64x4(mv_bits_f64x4(mv_add_f64x4(mv_mul_f64x4(xv, mv_k_f64x4(k_f64x4[0])), mv_k_f64x4(k_f64x4[1]))), 36), mv_k_u64x4(k_u64x4[0]))));
 }
 #else
 MATHRI_IMPL mathri_f64x4 mathri_impl_exp2_p49_any_x4(mathri_f64x4 x);
@@ -1059,28 +1008,13 @@ MATHRI_IMPL mathri_f64x8 mathri_impl_exp2_p49_x8(mathri_f64x8 x) {
 }
 MATHRI_IMPL_TRY mathri_f64x8 mathri_impl_exp2_p49_any_x8(mathri_f64x8 x) {
   const mv_f64x8 xv = mv_in_f64x8(x);
-  static const mk_f64x8 mv_f64x8_k[6] MATHRI_POOL_ALIGN(6 * sizeof(mk_f64x8)) = {MK_K_f64x8(0x1p1), MK_K_f64x8(0x1.3b2ab6fba4e77p-7), MK_K_f64x8(0x1.c6b08d704a0cp-5), MK_K_f64x8(0x1.ebfbdff82c58fp-3), MK_K_f64x8(0x1.62e42fefa39efp-1), MK_K_f64x8(0x1.8p43)};
+  static const mk_f64x8 mv_f64x8_k[2] MATHRI_POOL_ALIGN(2 * sizeof(mk_f64x8)) = {MK_K_f64x8(0x1p16), MK_K_f64x8(0x1.8p52)};
   const mk_f64x8 *k_f64x8 = mv_f64x8_k;
   MATHRI_OPAQUE(k_f64x8);
-  // Reduction in the current rounding mode: s = x + 1.5*2^43
-  // has k = round(512*x) in its low bits; r = x - k/512.
-  const mv_f64x8 s = mv_add_f64x8(xv, mv_k_f64x8(k_f64x8[5]));
-  const mv_f64x8 r = mv_sub_f64x8(xv, mv_sub_f64x8(s, mv_k_f64x8(k_f64x8[5])));
-  const mv_u64x8 sb = mv_bits_f64x8(s);
-  // t = 2^floor(k/512) times the high word of 2^(j/512), j = k
-  // mod 512, and tr its relative tail; the table holds pairs.
-  const mv_u64x8 v0 = sb;
-  const struct mathri_exp2_tab512_x8_r res = mathri_exp2_tab512_x8(v0, mv_true_mx8());
-  const mv_f64x8 t = res.r0;
-  const mv_f64x8 tr = res.r1;
-  // P = (2^r - 1)/r by Estrin, q = tr + r*P, so that t + t*q approximates 2^x.
-  const mv_f64x8 r2 = mv_mul_f64x8(r, r);
-  const mv_f64x8 P = mv_fma_f64x8(r2, mv_fma_f64x8(r, mv_k_f64x8(k_f64x8[1]), mv_k_f64x8(k_f64x8[2])), mv_fma_f64x8(r, mv_k_f64x8(k_f64x8[3]), mv_k_f64x8(k_f64x8[4])));
-  const mv_f64x8 q = mv_fma_f64x8(r, P, tr);
-  // Correction: y = t + t*q by FMA, e its error; y + 2e
-  // makes the rounding in the directed modes come out right.
-  const mv_f64x8 y = mv_fma_f64x8(t, q, t);
-  return mv_out_f64x8(mv_fma_f64x8(mv_k_f64x8(k_f64x8[0]), mv_fma_f64x8(t, q, mv_sub_f64x8(t, y)), y));
+  static const mk_u64x8 mv_u64x8_k[1] MATHRI_POOL_ALIGN(1 * sizeof(mk_u64x8)) = {MK_K_u64x8(UINT64_C(0x3fef500000000000))};
+  const mk_u64x8 *k_u64x8 = mv_u64x8_k;
+  MATHRI_OPAQUE(k_u64x8);
+  return mv_out_f64x8(mv_ofbits_u64x8(mv_add_u64x8(mv_shl_u64x8(mv_bits_f64x8(mv_add_f64x8(mv_mul_f64x8(xv, mv_k_f64x8(k_f64x8[0])), mv_k_f64x8(k_f64x8[1]))), 36), mv_k_u64x8(k_u64x8[0]))));
 }
 #else
 MATHRI_IMPL mathri_f64x8 mathri_impl_exp2_p49_any_x8(mathri_f64x8 x);
