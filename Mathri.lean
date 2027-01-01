@@ -5722,6 +5722,7 @@ public import Mathri.Tan.F32.IN.RowInst
 public import Mathri.Tan.F64.AnyMode.Apx
 public import Mathri.Tan.F64.AnyMode.Fn
 public import Mathri.Tan.F64.AnyMode.Inst
+public import Mathri.Tan.F64.AnyMode.Low
 public import Mathri.Tan.F64.AnyMode.NoFma.Acc
 public import Mathri.Tan.F64.AnyMode.NoFma.Cand
 public import Mathri.Tan.F64.AnyMode.NoFma.Exc
