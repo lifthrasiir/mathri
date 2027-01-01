@@ -65,3 +65,12 @@ tanpif_p10:1 | thr | log | RN | 19.7 | 11.0 | 27.54 | 13.54 | green / 24.5 metal
 tanpif_p10:1 | thr | log | dir | 22.2 | 12.5 | 32.70 | 16.05 | 17.5 apple / 26.1 core-math
 tanpif_p10:1 | thr | typical | dir | 15.4 | 5.8 | 25.01 | 7.13 | 7.0 pxfm / 7.2 pxfm
 
+## Gaps left
+
+- `sincospif_p0`, `cotpif_p0`, `sincpif_p0`: not changed yet (the next steps of this branch).
+- SPMD lanes of `sinpif`, `cospif`, `tanpif` at `p0` to `p4` in the directed modes: they still run the table program `Mathri.Pi.F32.P0.Inst`. A table-free program in any mode, with vector versions of `mathri_nearf` and `mathri_near24`, would be needed.
+- `_cr` SPMD lanes in the directed modes on the M4, and the scalar `_in`: not worked on.
+- `cospif_cr` throughput, typical domain: one more compare (the axiom's listed inputs) and the offset of the row.
+- `tanpif` `p0_row` and `p10` latency in the directed modes on the M4: the nearest rounding of the reduction and that of the result are both in the dependency chain.
+
+Tested: the emitted C of the twelve scalar programs against the `_cr` of the library, on strided inputs and on the inputs listed by the axioms, in the four modes, built for x86-64-v3 and -v4. Not tested: the AArch64 build, exception flags, the whole printed library.

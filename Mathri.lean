@@ -1588,6 +1588,8 @@ public import Mathri.Exp2.F64.Dd.Parts
 public import Mathri.Exp2.F64.Dd.Round
 public import Mathri.Exp2.F64.Dd.Series
 public import Mathri.Exp2.F64.Dd.Spec
+public import Mathri.F32.Near24
+public import Mathri.F32.Nearest
 public import Mathri.F64.Dd.F2s
 public import Mathri.F64.Dd.Mul
 public import Mathri.F64.Dd.NoFma.Step
@@ -1610,6 +1612,15 @@ public import Mathri.Log2.F64.Dd.Series
 public import Mathri.Log2.F64.Dd.Spec
 public import Mathri.Log2.F64.Dd.Sum
 public import Mathri.Log2.F64.Dd.W
+public import Mathri.Pi.F32.AnyRow.CrSpec
+public import Mathri.Pi.F32.AnyRow.Fn
+public import Mathri.Pi.F32.AnyRow.Kernel
+public import Mathri.Pi.F32.AnyRow.LowKer
+public import Mathri.Pi.F32.AnyRow.P0Spec
+public import Mathri.Pi.F32.AnyRow.Real
+public import Mathri.Pi.F32.AnyRow.Red
+public import Mathri.Pi.F32.AnyRow.Shell
+public import Mathri.Pi.F32.P0.AnyInst
 public import Mathri.Pow.F64.AnyMode.NoFma.TryEnds
 public import Mathri.Pow.F64.AnyMode.NoFma.TryIn
 public import Mathri.Pow.F64.AnyMode.NoFma.TryInSpec
