@@ -22,16 +22,29 @@ def farT (lo hi : BitVec 64) : BitVec 64 :=
   ((lo - 1#64) ||| (hi - 0x0380000000000000#64)) |||
     ((0x7fefffffffffffff#64 - hi) ||| (hi - lo - 0x0370000000000000#64))
 
-/-- The constants `c2` (`|y| > |x|`) and `c1` (`x < 0`), or `tn`, with the sign of `y`. -/
+/-- The constants `c2` (`|y| > |x|`) and `c1` (`x < 0`), or `tn`, with the sign of `y`. One branch, on whether `tn` is
+needed: the signs and the order of random arguments are not predictable. -/
 def farValIR (c2 c1 : Nat) (tn : ∀ {Γ' : List Ty}, Exp (Tiny64Ctx Γ') .f64) : Exp Flat .f64 :=
-  .ofBits64 (.or (.and (.bits64
-      (.ite (.ult (v# 5) (.word 0x8000000000000000#64))
-        (.ite (v# 2) (.f64 c2)
-          -- [a, hi, lo, …], [b, a, hi, lo, …], [aw, b, a, hi, lo, …], [bw, aw, b, a, …]
-          (.let_ "a" (.note (.rem "x > 0, |y/x| below about 2^-55: the tiny branch.") (.ofBits64 (v# 1)))
-              (.let_ "b" (.ofBits64 (v# 1)) (.let_ "aw" (v# 3) (.let_ "bw" (v# 3) tn)))))
-        (.ite (v# 2) (.f64 c2) (.f64 c1)))) (.word 0x7fffffffffffffff#64))
-    (.and (v# 6) (.word 0x8000000000000000#64)))
+  .let_ "v" (.ite (.ult (.or (v# 5) (.isub (v# 3) (v# 4))) (.word 0x8000000000000000#64))
+      -- [a, hi, lo, …], [b, a, hi, lo, …], [aw, b, a, hi, lo, …], [bw, aw, b, a, …]
+      (.let_ "a" (.note (.rem "x > 0, |y/x| below about 2^-55: the tiny branch.") (.ofBits64 (v# 1)))
+        (.let_ "b" (.ofBits64 (v# 1)) (.let_ "aw" (v# 3) (.let_ "bw" (v# 3) tn))))
+      (.let_ "k2" (.note (.rem "The constant of |y| > |x|, or of x < 0.") (.f64 c2))
+        (.let_ "k1" (.f64 c1) (.ite (v# 4) (v# 1) (v# 0)))))
+    (.ofBits64 (.or (.and (.bits64 (v# 0)) (.word 0x7fffffffffffffff#64))
+      (.and (v# 7) (.word 0x8000000000000000#64))))
+
+/-- The test of `farValIR`: `0 < x` and `|y| ≤ |x|`, on the words. -/
+theorem far_need (ux ax ay : BitVec 64) (hx : ax.toNat < 2 ^ 63) (hy : ay.toNat < 2 ^ 63) :
+    (ux ||| (ax - ay)).toNat < (0x8000000000000000#64).toNat ↔
+      ux.toNat < (0x8000000000000000#64).toNat ∧ ¬ ax.toNat < ay.toNat := by
+  have e : (0x8000000000000000#64).toNat = 2 ^ 63 := rfl
+  rw [e, BitVec.toNat_or]
+  have hs : (ax - ay).toNat < 2 ^ 63 ↔ ¬ ax.toNat < ay.toNat := by
+    rw [BitVec.toNat_sub]; omega
+  rw [← hs]
+  exact ⟨fun h => ⟨lt_of_le_of_lt Nat.left_le_or h, lt_of_le_of_lt Nat.right_le_or h⟩,
+    fun h => Nat.or_lt_two_pow h.1 h.2⟩
 
 /-- The far quotients, and the program `S` for the rest. -/
 def farIR (c2 c1 : Nat) (tn : ∀ {Γ' : List Ty}, Exp (Tiny64Ctx Γ') .f64) (S : Exp [.f64, .f64] .f64)
@@ -65,9 +78,15 @@ theorem farIR_eval {c2 c1 : Nat} {tn : ∀ {Γ' : List Ty}, Exp (Tiny64Ctx Γ') 
         tnF (d64 a.toNat) (d64 b.toNat) := fun a b ρ => by
       have := htn (d64 a.toNat) (d64 b.toNat) ρ
       rwa [bits_d64, bits_d64] at this
+    have hn := far_need (bits64 x) (absW x) (absW y) (absW_lt _) (absW_lt _)
     unfold farVal farMag flatEnv flatLo flatHi Exp.eval
     simp only [farValIR, Exp.evalP, Env.get, ht, decide_eq_true_eq]
-    split_ifs <;> rfl
+    have hn' : (BitVec.ofNat 64 (ExecFloat.Binary.toNatBits x) ||| (absW x - absW y)).toNat <
+        (0x8000000000000000#64).toNat ↔ _ := hn
+    simp only [hn']
+    by_cases h1 : (bits64 x).toNat < (0x8000000000000000#64).toNat <;>
+      by_cases h2 : (absW x).toNat < (absW y).toNat <;>
+      simp only [h1, h2, not_true_eq_false, not_false_eq_true, and_true, and_false, and_self, false_and, ↓reduceIte] <;> rfl
   rw [← h, ← restIR_eval S name]
   unfold flatEnv farT Exp.eval
   simp only [farIR, Exp.evalP, Env.get, decide_eq_true_eq]
