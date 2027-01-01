@@ -192,3 +192,13 @@ The fourth step: on the typical inputs the estimates are as before on the M4 and
 The fifth step, in round-to-nearest: on the typical inputs the estimates are as before or better (`log10p1f_p17` 12.6 → 7.0 cycles in throughput on the 9700X, the other scalar programs 1 cycle less there). Cells that were no gap gain as much on log-uniform inputs: `log1pf_p16` on 8 lanes 7.6 → 2.8 (M4) and 6.5 → 1.9 (9700X). Tested as the second step: all programs of the three functions but `_in`, scalar and on lanes, in the four modes against MPFR on 120 000 inputs each or more, no result outside its bound. Not tested: AArch64, all 2^32 inputs. The FMA-free programs are the same C.
 
 The sixth step: on lanes outside round-to-nearest the three functions now take what they take in it, also where there was no gap (9700X, 16 lanes: 4.04 → 0.57 cycles; M4, 8 lanes: 6.5 → 2.3). Round-to-nearest is as before, 0–10 % less on lanes (no test of the mode). Tested as the second step, on 300 000 inputs for each of the three in each of the four modes, scalar and on lanes: no result outside its bound. Not tested: AArch64, all 2^32 inputs. The FMA-free programs are the same C.
+
+## Gaps left
+
+* `log1pf_p6_h2`, `log2p1f_p6_h2`, scalar, log-uniform, outside round-to-nearest (9700X): they run `_cr` there. Without the guard they stayed within 22.2 of their 64 ulp in every mode on 300 000 inputs, so the kernel of `_p16` in any mode should serve them too, with a tighter bound than `fast1pM_spec`'s. The proof was begun and not finished; nothing of it is here.
+* `log1pf_cr`, scalar, log-uniform: about half of these inputs are on each side of `|x| = 2^-7`, a branch that cannot be predicted. Running both arms always would slow down the typical inputs.
+* `log10p1f_cr`, scalar, log-uniform, against metallic: the same branch.
+* `logf_p1`, `log2f_p1`, scalar (9700X): the estimates show no gain from removing the guard; not pursued.
+* `log2p1f_p6_h2`, scalar, latency on typical inputs (9700X, 1.10): unchanged.
+
+The estimates, not measurements, say that the other gaps are closed. Cells close to the limit of 1.1 are to be measured.
