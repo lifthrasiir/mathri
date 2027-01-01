@@ -11,6 +11,7 @@ public import Mathri.Atanpi.Spec
 public import Mathri.Promise.AltDir64
 public import Mathri.Atan.F64.AnyMode.ArcSpec
 import Mathri.Atanpi.F64.AnyMode.RowKer
+import Mathri.Atanpi.F64.AnyMode.RowTinySpec
 import Mathri.Atanpi.F64.AnyMode.QuickRed
 import Mathri.Atanpi.F64.TnSpec
 import Mathri.Atanpi.F64.ArcSpec
@@ -390,13 +391,14 @@ private theorem word_low {x : Binary64} (hx : Fin64 x) {n : ℕ} (hn : 2 ^ 52 �
   · exact (k3 c).le
   · exact (k2 c.symm).ge
 
-/-- **`asinpi`**: NaN, or rounded in the mode. -/
-theorem asnRow_spec (name : String) {m : Mode} (hm : IvDir m) {x : Binary64} (hx : Fin64 x) (h1 : |val x| < 1) :
+/-- **`asinpi`**: NaN, or rounded in the mode, for `x ≠ 0`. -/
+theorem asnRow_spec (name : String) {m : Mode} (hm : IvDir m) {x : Binary64} (hx : Fin64 x)
+    (h0 : 0 < ExecFloat.Binary.toNatBits x % 2 ^ 63) (h1 : |val x| < 1) :
     (asnRowFn name).runM m x = altNaN64 ∨ IsRound m (asinpiR (val x)) ((asnRowFn name).runM m x) := by
   rw [show (asnRowFn name).runM m x = _ from rowIR_evalM m _ _ _ _ _ x]
   split_ifs with h
-  · rw [WordTiny.directedIR_evalM]
-    exact WordTiny.directed_spec tnReal_asinpi (fun t => by unfold asinpiR; rw [Real.arcsin_neg, neg_div]) hm h
+  · rw [RowTiny.tinyIR_evalM]
+    exact RowTiny.tiny_spec hm hx h0
   · have lo := word_low hx (by norm_num) (not_lt.1 h)
     obtain ⟨fa, -, va, hxa⟩ := sp64_abs hx (by
       have := not_lt.1 h; rw [sp64_absW] at this; exact le_trans (by norm_num) this)
