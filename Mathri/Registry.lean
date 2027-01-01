@@ -5808,6 +5808,7 @@ def mainEntries : Entries where
   tryDirSplit := [Atan2.F64.AnyMode.Inst.altDir]
   switchLanesNoFma := Registry.AnyNoFma.switchLanes
   altInsFma := Registry.AnyNoFma.insFma
+  altInsOn := [(Tan.F64.AnyMode.Inst.inAny, ⟨[1, 2, 4, 8], []⟩)]
   altDirsFma := Registry.AnyNoFma.dirsFma
   altModes64On := Registry.AnyNoFma.modesOn
   tryModesOn := Registry.AnyNoFma.tryModesOn

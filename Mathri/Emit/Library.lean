@@ -111,8 +111,8 @@ structure Prog where
   /-- The program that the FMA-free interval version runs outside round-to-nearest, with no change of mode,
   and the theorem (`Mathri.Registry.altInsNoFma`). -/
   nfAltIn : Option (String × String) := none
-  /-- The program (FMA-free, or its counterpart with FMA) that the one with hardware FMA runs outside round-to-nearest, the theorem, and
-  where (`Mathri.Registry.altInsFma`, `altDirsFma`, `altModes64On`, `tryModesOn`). -/
+  /-- The FMA-free program that the one with hardware FMA runs outside round-to-nearest, the theorem, and
+  where (`Mathri.Registry.altInsFma`, `altInsOn`, `altDirsFma`, `altModes64On`, `tryModesOn`). -/
   onAlt : Option (String × String × Registry.Reach) := none
   /-- The theorem that the correctly rounded program rounds in every mode itself
   (`Mathri.Registry.crModes32`): it is printed without the guard and without a cold path. -/
@@ -2296,7 +2296,7 @@ def check : IO (Option Checked) := do
   for n in reg.altInsFma.map (s!"mathri_{·.1}") ++ reg.altDirsFma.map (s!"mathri_{·.1}_cr") ++
       reg.altInsOn.map (fun (a, _) => a.F.progs.name a.fn) ++ alt64OnRefs.map (·.1.name) do
     if !progs.any (fun q => q.onAlt.isSome && q.name == n) then
-      fail s!"Registry.altInsFma, altDirsFma, altModes64On, tryModesOn: {n} reaches no program"
+      fail s!"Registry.altInsFma, altInsOn, altDirsFma, altModes64On, tryModesOn: {n} reaches no program"
   for (n, _) in reg.switchLanesNoFma do
     if !nfAlts.contains s!"mathri_{n}" then fail s!"Registry.switchLanesNoFma: {n} is no program of another mode's"
   for a in reg.tryInsNoFma do
