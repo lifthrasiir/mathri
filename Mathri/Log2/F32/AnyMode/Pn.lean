@@ -49,19 +49,19 @@ def lm32FM (m : IR.Mode) (P : LP32Words) (slow : Binary32 → Binary32) (x : Bin
     if BitVec.ofNat 32 (ExecFloat.Binary.toNatBits x) = 0x3f800000#32 then d32 0 else lm32FastM m P x
   else slow x
 
-private theorem hornIR_evalM (m : IR.Mode) {Γ : List Ty} (f : Binary32) (ρ : Env Γ) :
+theorem lp32HornIR_evalM (m : IR.Mode) {Γ : List Ty} (f : Binary32) (ρ : Env Γ) :
     ∀ cs : List Nat, (lp32HornIR cs).evalM m (fun w => ExecFloat.Binary.ofNatBits w) (.cons f ρ) =
       lp32HornM m f cs
   | [] => rfl
   | [_] => rfl
   | c :: c' :: cs => by
-    have ih := hornIR_evalM m f ρ (c' :: cs)
+    have ih := lp32HornIR_evalM m f ρ (c' :: cs)
     simp only [lp32HornIR, lp32HornM, Exp.evalM, Env.get, ih]
 
 private theorem fastIR_evalM (m : IR.Mode) (P : LP32Words) {Γ : List Ty} (x : Binary32) (ρ : Env Γ) :
     (lm32FastIR P).evalM m (fun w => ExecFloat.Binary.ofNatBits w) (.cons x ρ) = lm32FastM m P x := by
   unfold lm32FastIR
-  simp only [Exp.evalM, Env.get, hornIR_evalM]
+  simp only [Exp.evalM, Env.get, lp32HornIR_evalM]
   unfold lm32FastM lm32KfM
   rfl
 
@@ -82,7 +82,7 @@ theorem lm32AnyFn_runM (m : IR.Mode) (P : LP32Words) (g : Fn1) (name : String) (
 /-! ## The steps -/
 
 /-- Horner's scheme within `2^-20` of `P(f)`. -/
-private theorem hornM_spec (m : IR.Mode) {f : Binary32} (ff : Fin32 f) (hf : |val f| ≤ 1 / 2) :
+theorem hornM_spec (m : IR.Mode) {f : Binary32} (ff : Fin32 f) (hf : |val f| ≤ 1 / 2) :
     ∀ (ws : List Nat) (qs : List ℚ), ws ≠ [] → lp32Dec ws qs = true →
       Fin32 (lp32HornM m f ws) ∧
         |val (lp32HornM m f ws) - hornR (qs.map (fun q : ℚ => (q : ℝ))) (val f)| ≤ 1 / 2 ^ 20 ∧
@@ -150,7 +150,7 @@ private theorem hornM_spec (m : IR.Mode) {f : Binary32} (ff : Fin32 f) (hf : |va
       linarith only [this, hq', hfQ']
 
 /-- `kc`, the product `k·C` rounded: `0` at `k = 0`, within `2.6u·|k|·λ + 2η` of `k·λ` in general. -/
-private theorem kcM (m : IR.Mode) {kf c : Binary32} {k : ℤ} {ch lam : ℝ} (fk : Fin32 kf) (fc : Fin32 c)
+theorem kcM (m : IR.Mode) {kf c : Binary32} {k : ℤ} {ch lam : ℝ} (fk : Fin32 kf) (fc : Fin32 c)
     (vk : val kf = k) (vc : val c = ch) (hk : |(k : ℝ)| ≤ 128) (hlam0 : 0 < lam)
     (hlam1 : lam ≤ 3 / 2) (hch : |ch - lam| ≤ lam / 2 ^ 25) :
     Fin32 (ExecFloat.Binary.mul kf c m) ∧ (k = 0 → val (ExecFloat.Binary.mul kf c m) = 0) ∧
@@ -196,7 +196,7 @@ private theorem zero_realM {f P Ph g y ρ : ℝ} (hf : 1 / 2 ^ 24 ≤ |f|) (hg :
   linarith only [a1, a2, a3, hy, e1, happ, hg, hρg, h5, hg0, hf]
 
 /-- **`k ≠ 0`**: `y` is `f·Ph + kc` rounded. -/
-private theorem k_realM {f P Ph g y ρ K Y kc kl lam : ℝ} (hK : lam ≤ K) (hlam : 69 / 100 ≤ lam)
+theorem k_realM {f P Ph g y ρ K Y kc kl lam : ℝ} (hK : lam ≤ K) (hlam : 69 / 100 ≤ lam)
     (hg : |g| ≤ 5131 / 10000 * lam) (hY : Y = kl + g) (hkl : |kl| = K) (hf : |f| ≤ 41 / 100)
     (hP : |Ph - P| ≤ 1 / 2 ^ 20) (happ : |f * P - g| ≤ ρ * |g|) (hρ0 : 0 ≤ ρ) (hρ : ρ ≤ 1 / 10)
     (hkc : |kc - kl| ≤ 26 / 10 / 2 ^ 24 * K + 2 * (1 / 2 ^ 150))

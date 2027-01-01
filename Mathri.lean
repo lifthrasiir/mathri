@@ -3963,6 +3963,9 @@ public import Mathri.Log10.F64.P3.GenNoFma
 public import Mathri.Log10.Promise
 public import Mathri.Log10.Real
 public import Mathri.Log10.Spec
+public import Mathri.Log1p.F32.AnyMode.Cvt
+public import Mathri.Log1p.F32.AnyMode.Pn
+public import Mathri.Log1p.F32.AnyMode.Red
 public import Mathri.Log1p.F32.Arg
 public import Mathri.Log1p.F32.CR.Cell
 public import Mathri.Log1p.F32.CR.Fn
@@ -4202,6 +4205,7 @@ public import Mathri.Log2p1.F64.Shell
 public import Mathri.Log2p1.Promise
 public import Mathri.Log2p1.Real
 public import Mathri.Log2p1.Spec
+public import Mathri.Log10p1.F32.AnyMode.Pn
 public import Mathri.Log10p1.F32.CR.Gen
 public import Mathri.Log10p1.F32.CR.LK.Gen
 public import Mathri.Log10p1.F32.CR.GenV
