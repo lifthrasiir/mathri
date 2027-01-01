@@ -22,7 +22,7 @@ def sinmxf : Fam where
   ladder := [prog Sinmx.ofSinmxf Sinmx.F32.P0.Gen.p0]
   ladderNoFma := [prog Sinmx.ofSinmxf Sinmx.F32.P0.Gen.p0NoFma]
   work := [prog Sinmx.ofSinmxf Sinmx.F32.P0.Any.certified]
-  workNoFma := [prog Sinmx.ofSinmxf Sinmx.F32.P0.Any.certified]
+  workNoFma := [prog Sinmx.ofSinmxf Sinmx.F32.P0.Any.noFma]
 
 /-- `mathri_sinmx_*`. -/
 def sinmx : Fam where
@@ -34,6 +34,7 @@ def sinmxEntries : Entries where
   fams := [sinmxf, sinmx]
   -- what `mathri_sinmxf_p0` runs outside round-to-nearest
   anyModes32 := [Sinmx.F32.P0.Any.alt]
+  anyModes32NoFma := [Sinmx.F32.P0.Any.altNf]
   altModes32 := [Sinmx.F32.P0.Any.altP0]
   altModes32NoFma := [Sinmx.F32.P0.Any.altP0NoFma]
   -- what `mathri_sinmx_p0` with FMA tries outside round-to-nearest

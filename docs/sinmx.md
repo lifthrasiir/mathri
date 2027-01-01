@@ -32,7 +32,7 @@ the errors of the reduction and of the polynomial are small against it. Both are
 [`Mathri/Special/Sinmx/F32/Ker.lean`](../Mathri/Special/Sinmx/F32/Ker.lean). The two rows are computed side by side and
 one is selected: there is no branch.
 
-Outside round-to-nearest, `mathri_sinmxf_p0` runs `mathri_sinmxf_p0_any`: in binary64 in the caller's mode, the program's polynomial `x³·U(x²)` below `2`, the sine of every mode minus `x` from `2` to `2^24`, and `-x` from there, rounded to nearest on its words, within an ulp in every mode with no axiom ([`Any.lean`](../Mathri/Special/Sinmx/F32/P0/Any.lean)).
+Outside round-to-nearest, `mathri_sinmxf_p0` runs `mathri_sinmxf_p0_any`: in binary64 in the caller's mode, the program's polynomial `x³·U(x²)` below `2`, the sine of every mode minus `x` from `2` to `2^24`, and `-x` from there, rounded to nearest on its words, within an ulp in every mode with no axiom ([`Any.lean`](../Mathri/Special/Sinmx/F32/P0/Any.lean)). With FMA its sine is the row kernel of `sinf` in the caller's mode below `2^20` ([`SinAny.lean`](../Mathri/Special/F32/SinAny.lean)).
 
 ## The binary64 program
 
