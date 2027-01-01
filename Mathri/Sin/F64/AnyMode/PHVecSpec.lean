@@ -484,14 +484,14 @@ private theorem phfEnd_spec (m : Mode) {h l g : Binary64} (fh : Fin64 h) (fl : F
 /-! ## The table -/
 
 /-- Row `i` of `ws`: four words of the exponents of `phFM`, and their sum against `2^1162/π`. -/
-def phRowOK (ws : List (BitVec 64)) (i : ℕ) : Bool :=
+def phfRowOK (ws : List (BitVec 64)) (i : ℕ) : Bool :=
   let W := fun k => (ws.getD (4 * i + k) 0).toNat
   let M := fun k => 2 ^ 52 + W k % 2 ^ 52
   W 0 / 2 ^ 52 == 1098 && W 1 / 2 ^ 52 == 1046 && W 2 / 2 ^ 52 == 994 && W 3 / 2 ^ 52 == 942 &&
     d1Bn * 2 ^ (16 * (i + 64)) / 2 ^ 2030 % 2 ^ 208 == (M 0 * 2 ^ 156 + M 1 * 2 ^ 104 + M 2 * 2 ^ 52 + M 3) % 2 ^ 208
 
 set_option maxRecDepth 100000 in
-private theorem phfT_ok : phfT.length = 256 ∧ (List.range 63).all (fun i => phRowOK phfT (i + 1)) = true := by
+private theorem phfT_ok : phfT.length = 256 ∧ (List.range 63).all (fun i => phfRowOK phfT (i + 1)) = true := by
   decide +kernel
 
 /-- A normal positive word. -/
@@ -614,7 +614,7 @@ private theorem phFM_core (m : Mode) {ax : BitVec 64} {e f : ℕ} (he : ax.toNat
     rw [BitVec.toNat_add, BitVec.toNat_shiftLeft, BitVec.toNat_setWidth, BitVec.toNat_ushiftRight, BitVec.toNat_ofNat,
       Nat.shiftRight_eq_div_pow, Nat.shiftLeft_eq, he]
     omega
-  simp only [phRowOK, Bool.and_eq_true, beq_iff_eq] at hrow
+  simp only [phfRowOK, Bool.and_eq_true, beq_iff_eq] at hrow
   obtain ⟨⟨⟨⟨r0, r1⟩, r2⟩, r3⟩, rZ⟩ := hrow
   rw [show 16 * (e / 16 - 64 + 64) = 16 * (e / 16) by omega] at rZ
   unfold phFM
