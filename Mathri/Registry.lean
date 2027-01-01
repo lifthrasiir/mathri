@@ -5473,8 +5473,7 @@ def altModes64 : List AltMode64 :=
     Pi.F64.AnyMode.Inst.sinpi_p7, Pi.F64.AnyMode.Inst.sinpi_p25, Pi.F64.AnyMode.Inst.cospi_p0,
     Pi.F64.AnyMode.Inst.cospi_p2, Pi.F64.AnyMode.Inst.cospi_p7, Pi.F64.AnyMode.Inst.cospi_p25,
     Pi.F64.AnyMode.Inst.tanpi_p0, Pi.F64.AnyMode.Inst.tanpi_p2, Pi.F64.AnyMode.Inst.tanpi_p19,
-    Log1p.F64.AnyMode.Inst.p0, Log1p.F64.AnyMode.Inst.p4, Log1p.F64.AnyMode.Inst.p12,
-    Log1p.F64.AnyMode.Inst.p28, Log2p1.F64.AnyMode.Inst.p0, Log2p1.F64.AnyMode.Inst.p4,
+    Log2p1.F64.AnyMode.Inst.p0, Log2p1.F64.AnyMode.Inst.p4,
     Log2p1.F64.AnyMode.Inst.p5, Log2p1.F64.AnyMode.Inst.p12, Log2p1.F64.AnyMode.Inst.p28,
     Log10p1.F64.AnyMode.Inst.p0, Log10p1.F64.AnyMode.Inst.p4, Log10p1.F64.AnyMode.Inst.p5,
     Log10p1.F64.AnyMode.Inst.p12, Log10p1.F64.AnyMode.Inst.p28,
@@ -5627,6 +5626,7 @@ def library : Entries where
   crModes64 := crModes64
   crModes64NoFma := crModes64NoFma
   altModes64 := altModes64
+  altSplit := Log1p.F64.AnyMode.Inst.splits
   windows64 := Exp2.Window.entries
   altModes64NoFma := altModes64NoFma ++ Registry.AnyNoFma.modes
   altDirs64NoFma := Registry.AnyNoFma.dirs

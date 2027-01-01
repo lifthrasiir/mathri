@@ -116,6 +116,7 @@ On AArch64 the guard reads FPCR; on x86, where reading MXCSR is slow, it is one 
 A changed write of FPCR drains the pipeline of the Apple M4, about 50 cycles, and a call that sets round-to-nearest needs two: its throughput equals its latency, 110 to 190 cycles. (Writes of the same value are cheap and reads free; the vector versions share one pair of writes among their lanes. x86 pays less for `ldmxcsr`, in the same way.) So a function that is slow in this way has another program for the directed modes, run in the caller's mode with no write, while its round-to-nearest program stays as it is:
 
 * `altModes64`, `altModes64NoFma` (`Mathri.AltMode64`): a `pN` of one binary64 argument runs a program within its bound in every mode, for `|x|` below a bound;
+* `altSplit` (`Mathri.AltSplit`): the same, with a form of that program for the SPMD versions that computes the same function (e.g. a select where lanes disagree on a branch);
 * `altDirs64` (`Mathri.AltDir64`): `_cr` first runs a program that returns the rounded value or NaN, "undecided", for `|x|` in a range; only on NaN does it go on to the interval version of `dirs64`;
 * `tryModes`, `tryModesNoFma`, `tryDirs` (`Mathri.TryMode`, `Mathri.TryDir`, [`Mathri/Promise/Try.lean`](Mathri/Promise/Try.lean)): both for the functions of two arguments, of an integer one, and of binary32. The program decides by itself which arguments it covers, and returns NaN on the others.
 

@@ -7,7 +7,7 @@ module
 public import Mathri.Log1p.F64.AnyMode.CrAll
 public import Mathri.Log1p.F64.AnyMode.Inst
 public import Mathri.Log1p.F64.AnyMode.NoFma.Inst
-public import Mathri.Log1p.F64.AnyMode.CrSpmd
+public import Mathri.Log1p.F64.AnyMode.Spmd
 import Mathri.Log1p.F64.AnyMode.NoFma.Run
 
 @[expose] public section

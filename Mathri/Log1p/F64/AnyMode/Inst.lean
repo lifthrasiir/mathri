@@ -5,7 +5,9 @@ keeps the program of the name. `mathri_log1p_cr` is in `Mathri.Log1p.F64.AnyMode
 -/
 module
 
+public import Mathri.Promise.AltSplit
 public import Mathri.Log1p.F64.AnyMode.Main
+public import Mathri.Log1p.F64.AnyMode.Spmd
 public import Mathri.Log.F64.CR.FastData
 public import Mathri.Log1p.Promise
 public import Mathri.Log1p.F64.P0.Gen
@@ -104,5 +106,14 @@ def p12 : AltMode64 :=
 def p28 : AltMode64 :=
   altP F64.P28.Gen.log1p_p28 (by decide) "mathri_log1p_p28_any"
     "Mathri.Log1p.F64.AnyMode.Inst.p28"
+
+/-- `a`, whose program of the caller's mode is `any name`, with the form of `any name` for SPMD code. -/
+def split (a : AltMode64) (name : String) (h : a.alt = any name) : AltSplit :=
+  ⟨a, lpSFn (args false) name, fun m x => by rw [h]; exact lpSFn_runM rfl m name x⟩
+
+/-- The tiers, each with its SPMD form. -/
+def splits : List AltSplit :=
+  [split p0 "mathri_log1p_p0_any" rfl, split p4 "mathri_log1p_p4_any" rfl,
+    split p12 "mathri_log1p_p12_any" rfl, split p28 "mathri_log1p_p28_any" rfl]
 
 end Mathri.Log1p.F64.AnyMode.Inst

@@ -1023,6 +1023,12 @@ def Alt64Ref.ofTry (any : String → String) (a : TryMode) : Alt64Ref :=
     sig := Sig.of k.arity k.intArg, altName := any n, fma := k.hasFma g, code := printFn k g, vcode := printVec k g,
     dom := .notNaN, theorem_ := a.theorem_ }
 
+/-- The program of the caller's mode printed from its SPMD form in the SPMD versions. -/
+def Alt64Ref.ofAltSplit (any : String → String) (a : AltSplit) : Alt64Ref :=
+  let r := Alt64Ref.of any a.scalar
+  let v := rename .f64 a.spmd r.altName
+  { r with vcode := printVec .f64 v, fma := r.fma || Kind.hasFma .f64 v }
+
 /-- Keep the same main program and promise, but emit the second fast path for SPMD. -/
 def Alt64Ref.ofSplit (any : String → String) (a : TrySplit) : Alt64Ref :=
   let r := ofTry any a.scalar
@@ -1031,7 +1037,7 @@ def Alt64Ref.ofSplit (any : String → String) (a : TrySplit) : Alt64Ref :=
   { r with vcode := printVec k v, fma := r.fma || k.hasFma v }
 
 def alt64Refs : List Alt64Ref :=
-  reg.altModes64.map (.of anyName) ++ reg.windows64.map .ofWindow ++
+  reg.altModes64.map (.of anyName) ++ reg.altSplit.map (.ofAltSplit anyName) ++ reg.windows64.map .ofWindow ++
     reg.tryModes.map (.ofTry anyName) ++ reg.trySplit.map (.ofSplit anyName)
 
 /-- The entries of `Mathri.Registry.altModes64On` and `tryModesOn`. -/
@@ -2159,7 +2165,7 @@ def check : IO (Option Checked) := do
     if !progs.any (fun q => q.name == a.name &&
         (q.nfAlt.isSome || (q.when == .nofma && q.alt.isSome))) then
       fail s!"Registry.altModes32NoFma: {a.name} reaches no program"
-  -- every entry of `altModes64`, `tryModes`, `altModes64NoFma` and `tryModesNoFma` reaches a program
+  -- every entry of `altModes64`, `altSplit`, `tryModes`, `altModes64NoFma` and `tryModesNoFma` reaches a program
   for a in alt64Refs do
     if !progs.any (fun q => q.alt64.isSome && q.when != .nofma && q.name == a.name) then
       fail s!"Registry.altModes64, tryModes: {a.name} reaches no program"

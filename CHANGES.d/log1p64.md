@@ -9,7 +9,8 @@
 * `Mathri/Log1p/F64/AnyMode/CrAll.lean` (new): the first try of `_cr` on every normal result, tiny and huge `x` included (`crAllFn`).
 * `Mathri/{Log1p,Log2p1,Log10p1}/F64/AnyMode/CrInst.lean` (new): its instances `altDir`; `Inst.lean` loses `log1pAltDir` and the like.
 * `Mathri/Log1p/F64/Spmd/{Fn,Inst}.lean` (new): the programs of the SPMD versions of `log1p_cr` and `log1p_p0`, `_p4`, `_p12`, `_p28` with FMA in round-to-nearest: a tiny `x` runs the fast path for nothing and is selected at the end.
-* `Mathri/Log1p/F64/AnyMode/CrSpmd.lean` (new): the same for `log1p_cr` in the directed modes (`crAllSFn`, the function of `crAllFn`), the `spmd` of `log1p`'s `altDir`.
+* `Mathri/Log1p/F64/AnyMode/Spmd.lean` (new): the same for the directed modes, `log1p_cr` (`crAllSFn`, the function of `crAllFn`, the `spmd` of `log1p`'s `altDir`) and `log1p_pN` (`lpSFn`, the function of `lpFn`).
+* `Mathri/Promise/AltSplit.lean` (new): an `AltMode64` with an SPMD form of its program of the caller's mode, proved to compute the same function. `altSplit` in `Mathri/Registry/Base.lean` and `Mathri/Emit/Library.lean`, as `trySplit`; nothing else prints differently. `log1p_pN` moves there from `altModes64` (`splits` in `Mathri/Log1p/F64/AnyMode/Inst.lean`).
 * `Mathri/Registry.lean`: four imports, the three entries of `altDirs64`, and the ladder of `log1p` (`progV` with these programs).
 * `Mathri/Special/F32/NegRnd.lean` (new): the last rounding of a negative binary32 result in any mode, by the conversion.
 * `Mathri/Special/Exprel/F32/P0/FmaKer.lean`, `FmaLp.lean` (new): `log1pmxf_p0` with FMA, in every mode, without branches.
@@ -17,7 +18,7 @@
 * `Mathri/Special/Log1pmx/F64/AnyMode/{Near,Far,Tiny,Inst}.lean` (new): `log1pmx_p0` in the directed modes, in the caller's mode.
 * `Mathri/Special/Log1pmx/F64/NearErr.lean`: `ideal_err` is public.
 * `Mathri/Registry/Special/Log1pmx.lean`: the entry of `altModes64`.
-* `Mathri.lean`, `docs/log1p.md`, `docs/log2p1.md`, `docs/log10p1.md`, `docs/log1pmx.md`, `docs/exprel.md`.
+* `Mathri.lean`, `DEVELOPING.md`, `docs/log1p.md`, `docs/log2p1.md`, `docs/log10p1.md`, `docs/log1pmx.md`, `docs/exprel.md`.
 
 
 ## Estimates
@@ -49,13 +50,13 @@ measured on the 9700X before the code they now run.
 | `log1p_cr:2` | thr | log | RN | 21.4 | 13.5 | 29.5 | 21.0 | 14.3 core-math / 19.0 core-math |
 | `log1p_cr:2` | thr | log | RD | 44.0 | 12.9 | 45.2 | 18.0 | 14.2 core-math / 20.7 core-math |
 | `log1p_p0:2` | thr | log | RN | 18.0 | 8.4 | 22.9 | 12.3 | 12.9 apple / — |
-| `log1p_p0:2` | thr | log | RD | 17.2 | 17.2 | 20.5 | 20.0 | 13.7 pxfm / — |
+| `log1p_p0:2` | thr | log | RD | 17.2 | 8.6 | 20.5 | 12.3 | 13.7 pxfm / — |
 | `log1p_p28:2` | thr | log | RN | 18.3 | 6.5 | 34.1 | 8.3 | 12.9 apple / 17.9 musl |
-| `log1p_p28:2` | thr | log | RD | 15.8 | 15.9 | 20.0 | 20.0 | 12.9 apple / — |
+| `log1p_p28:2` | thr | log | RD | 15.8 | 8.2 | 20.0 | 12.3 | 12.9 apple / — |
 | `log1p_p4:2` | thr | log | RN | 17.6 | 7.5 | 22.6 | 11.1 | 12.9 apple / — |
-| `log1p_p4:2` | thr | log | RD | 17.2 | 17.2 | 20.5 | 20.5 | 12.9 apple / — |
+| `log1p_p4:2` | thr | log | RD | 17.2 | 8.6 | 20.5 | 12.3 | 12.9 apple / — |
 | `log1p_p12:2` | thr | log | RN | 17.5 | 7.3 | 22.6 | 10.7 | 12.9 apple / — |
-| `log1p_p12:2` | thr | log | RD | 17.2 | 17.2 | 20.5 | 20.5 | 12.9 apple / — |
+| `log1p_p12:2` | thr | log | RD | 17.2 | 8.6 | 20.5 | 12.3 | 12.9 apple / — |
 | `log1p_cr:4` | thr | log | RD | 31.3 | 12.4 | 30.6 | 12.7 | 14.2 core-math / 20.7 core-math |
 | `log1p_cr:8` | thr | log | RD | 55.9 | 13.7 | 25.2 | 10.5 | 14.2 core-math / 20.7 core-math |
 | `log1p_in:1` | lat | log | RD | 53.0 | 53.0 | 58.7 | 58.7 | — / 70.2 core-math |
@@ -125,5 +126,4 @@ typical domain is 8 to 10% more for `_cr` (x2 9.0 to 9.7, x4 and x8 8.5 to 9.4; 
 ## Left
 
 * `log1p_cr:1` and `log1p_pN:1` in throughput on log-uniform inputs, in all modes: half of these inputs are tiny, and the branch between them and the others is mispredicted in half of the calls. A select in its place would cost the scalar code its short latency on the tiny ones, which is a gap of its own.
-* `log1p_pN:2` there in the directed modes: the same branch in the program of the caller's mode, 1.1 to 1.2 on the M4. `AltMode64` has no place for an SPMD program.
 * `log2p1_cr:1` in latency on log-uniform inputs, round-to-nearest, M4 (1.11): not touched.
