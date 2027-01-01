@@ -21,162 +21,162 @@ namespace Mathri.Erf.F64.AnyMode.NoFma.Cert
 open Mathri.Erf Mathri.Erf.F64.Row
 
 set_option maxRecDepth 100000 in
-theorem c33 : nfRowOK (rowW Data.T (BitVec.ofNat 32 33 <<< 4) (BitVec.ofNat 32 33 <<< 4)) (rwAt Data.T (BitVec.ofNat 32 33 <<< 4) 12)
+theorem c33 : nfRowOK false (rowW Data.T (BitVec.ofNat 32 33 <<< 4) (BitVec.ofNat 32 33 <<< 4)) (rwAt Data.T (BitVec.ofNat 32 33 <<< 4) 12)
     Mathri.Erf.F64.Row.Cert.C33.s0 Mathri.Erf.F64.Row.Cert.C33.eP = true := by
   decide +kernel
 
 set_option maxRecDepth 100000 in
-theorem c34 : nfRowOK (rowW Data.T (BitVec.ofNat 32 34 <<< 4) (BitVec.ofNat 32 34 <<< 4)) (rwAt Data.T (BitVec.ofNat 32 34 <<< 4) 12)
+theorem c34 : nfRowOK false (rowW Data.T (BitVec.ofNat 32 34 <<< 4) (BitVec.ofNat 32 34 <<< 4)) (rwAt Data.T (BitVec.ofNat 32 34 <<< 4) 12)
     Mathri.Erf.F64.Row.Cert.C34.s0 Mathri.Erf.F64.Row.Cert.C34.eP = true := by
   decide +kernel
 
 set_option maxRecDepth 100000 in
-theorem c35 : nfRowOK (rowW Data.T (BitVec.ofNat 32 35 <<< 4) (BitVec.ofNat 32 35 <<< 4)) (rwAt Data.T (BitVec.ofNat 32 35 <<< 4) 12)
+theorem c35 : nfRowOK false (rowW Data.T (BitVec.ofNat 32 35 <<< 4) (BitVec.ofNat 32 35 <<< 4)) (rwAt Data.T (BitVec.ofNat 32 35 <<< 4) 12)
     Mathri.Erf.F64.Row.Cert.C35.s0 Mathri.Erf.F64.Row.Cert.C35.eP = true := by
   decide +kernel
 
 set_option maxRecDepth 100000 in
-theorem c36 : nfRowOK (rowW Data.T (BitVec.ofNat 32 36 <<< 4) (BitVec.ofNat 32 36 <<< 4)) (rwAt Data.T (BitVec.ofNat 32 36 <<< 4) 12)
+theorem c36 : nfRowOK false (rowW Data.T (BitVec.ofNat 32 36 <<< 4) (BitVec.ofNat 32 36 <<< 4)) (rwAt Data.T (BitVec.ofNat 32 36 <<< 4) 12)
     Mathri.Erf.F64.Row.Cert.C36.s0 Mathri.Erf.F64.Row.Cert.C36.eP = true := by
   decide +kernel
 
 set_option maxRecDepth 100000 in
-theorem c37 : nfRowOK (rowW Data.T (BitVec.ofNat 32 37 <<< 4) (BitVec.ofNat 32 37 <<< 4)) (rwAt Data.T (BitVec.ofNat 32 37 <<< 4) 12)
+theorem c37 : nfRowOK false (rowW Data.T (BitVec.ofNat 32 37 <<< 4) (BitVec.ofNat 32 37 <<< 4)) (rwAt Data.T (BitVec.ofNat 32 37 <<< 4) 12)
     Mathri.Erf.F64.Row.Cert.C37.s0 Mathri.Erf.F64.Row.Cert.C37.eP = true := by
   decide +kernel
 
 set_option maxRecDepth 100000 in
-theorem c38 : nfRowOK (rowW Data.T (BitVec.ofNat 32 38 <<< 4) (BitVec.ofNat 32 38 <<< 4)) (rwAt Data.T (BitVec.ofNat 32 38 <<< 4) 12)
+theorem c38 : nfRowOK false (rowW Data.T (BitVec.ofNat 32 38 <<< 4) (BitVec.ofNat 32 38 <<< 4)) (rwAt Data.T (BitVec.ofNat 32 38 <<< 4) 12)
     Mathri.Erf.F64.Row.Cert.C38.s0 Mathri.Erf.F64.Row.Cert.C38.eP = true := by
   decide +kernel
 
 set_option maxRecDepth 100000 in
-theorem c39 : nfRowOK (rowW Data.T (BitVec.ofNat 32 39 <<< 4) (BitVec.ofNat 32 39 <<< 4)) (rwAt Data.T (BitVec.ofNat 32 39 <<< 4) 12)
+theorem c39 : nfRowOK false (rowW Data.T (BitVec.ofNat 32 39 <<< 4) (BitVec.ofNat 32 39 <<< 4)) (rwAt Data.T (BitVec.ofNat 32 39 <<< 4) 12)
     Mathri.Erf.F64.Row.Cert.C39.s0 Mathri.Erf.F64.Row.Cert.C39.eP = true := by
   decide +kernel
 
 set_option maxRecDepth 100000 in
-theorem c40 : nfRowOK (rowW Data.T (BitVec.ofNat 32 40 <<< 4) (BitVec.ofNat 32 40 <<< 4)) (rwAt Data.T (BitVec.ofNat 32 40 <<< 4) 12)
+theorem c40 : nfRowOK false (rowW Data.T (BitVec.ofNat 32 40 <<< 4) (BitVec.ofNat 32 40 <<< 4)) (rwAt Data.T (BitVec.ofNat 32 40 <<< 4) 12)
     Mathri.Erf.F64.Row.Cert.C40.s0 Mathri.Erf.F64.Row.Cert.C40.eP = true := by
   decide +kernel
 
 set_option maxRecDepth 100000 in
-theorem c41 : nfRowOK (rowW Data.T (BitVec.ofNat 32 41 <<< 4) (BitVec.ofNat 32 41 <<< 4)) (rwAt Data.T (BitVec.ofNat 32 41 <<< 4) 12)
+theorem c41 : nfRowOK false (rowW Data.T (BitVec.ofNat 32 41 <<< 4) (BitVec.ofNat 32 41 <<< 4)) (rwAt Data.T (BitVec.ofNat 32 41 <<< 4) 12)
     Mathri.Erf.F64.Row.Cert.C41.s0 Mathri.Erf.F64.Row.Cert.C41.eP = true := by
   decide +kernel
 
 set_option maxRecDepth 100000 in
-theorem c42 : nfRowOK (rowW Data.T (BitVec.ofNat 32 42 <<< 4) (BitVec.ofNat 32 42 <<< 4)) (rwAt Data.T (BitVec.ofNat 32 42 <<< 4) 12)
+theorem c42 : nfRowOK false (rowW Data.T (BitVec.ofNat 32 42 <<< 4) (BitVec.ofNat 32 42 <<< 4)) (rwAt Data.T (BitVec.ofNat 32 42 <<< 4) 12)
     Mathri.Erf.F64.Row.Cert.C42.s0 Mathri.Erf.F64.Row.Cert.C42.eP = true := by
   decide +kernel
 
 set_option maxRecDepth 100000 in
-theorem c43 : nfRowOK (rowW Data.T (BitVec.ofNat 32 43 <<< 4) (BitVec.ofNat 32 43 <<< 4)) (rwAt Data.T (BitVec.ofNat 32 43 <<< 4) 12)
+theorem c43 : nfRowOK false (rowW Data.T (BitVec.ofNat 32 43 <<< 4) (BitVec.ofNat 32 43 <<< 4)) (rwAt Data.T (BitVec.ofNat 32 43 <<< 4) 12)
     Mathri.Erf.F64.Row.Cert.C43.s0 Mathri.Erf.F64.Row.Cert.C43.eP = true := by
   decide +kernel
 
 set_option maxRecDepth 100000 in
-theorem c44 : nfRowOK (rowW Data.T (BitVec.ofNat 32 44 <<< 4) (BitVec.ofNat 32 44 <<< 4)) (rwAt Data.T (BitVec.ofNat 32 44 <<< 4) 12)
+theorem c44 : nfRowOK false (rowW Data.T (BitVec.ofNat 32 44 <<< 4) (BitVec.ofNat 32 44 <<< 4)) (rwAt Data.T (BitVec.ofNat 32 44 <<< 4) 12)
     Mathri.Erf.F64.Row.Cert.C44.s0 Mathri.Erf.F64.Row.Cert.C44.eP = true := by
   decide +kernel
 
 set_option maxRecDepth 100000 in
-theorem c45 : nfRowOK (rowW Data.T (BitVec.ofNat 32 45 <<< 4) (BitVec.ofNat 32 45 <<< 4)) (rwAt Data.T (BitVec.ofNat 32 45 <<< 4) 12)
+theorem c45 : nfRowOK false (rowW Data.T (BitVec.ofNat 32 45 <<< 4) (BitVec.ofNat 32 45 <<< 4)) (rwAt Data.T (BitVec.ofNat 32 45 <<< 4) 12)
     Mathri.Erf.F64.Row.Cert.C45.s0 Mathri.Erf.F64.Row.Cert.C45.eP = true := by
   decide +kernel
 
 set_option maxRecDepth 100000 in
-theorem c46 : nfRowOK (rowW Data.T (BitVec.ofNat 32 46 <<< 4) (BitVec.ofNat 32 46 <<< 4)) (rwAt Data.T (BitVec.ofNat 32 46 <<< 4) 12)
+theorem c46 : nfRowOK false (rowW Data.T (BitVec.ofNat 32 46 <<< 4) (BitVec.ofNat 32 46 <<< 4)) (rwAt Data.T (BitVec.ofNat 32 46 <<< 4) 12)
     Mathri.Erf.F64.Row.Cert.C46.s0 Mathri.Erf.F64.Row.Cert.C46.eP = true := by
   decide +kernel
 
 set_option maxRecDepth 100000 in
-theorem c47 : nfRowOK (rowW Data.T (BitVec.ofNat 32 47 <<< 4) (BitVec.ofNat 32 47 <<< 4)) (rwAt Data.T (BitVec.ofNat 32 47 <<< 4) 12)
+theorem c47 : nfRowOK false (rowW Data.T (BitVec.ofNat 32 47 <<< 4) (BitVec.ofNat 32 47 <<< 4)) (rwAt Data.T (BitVec.ofNat 32 47 <<< 4) 12)
     Mathri.Erf.F64.Row.Cert.C47.s0 Mathri.Erf.F64.Row.Cert.C47.eP = true := by
   decide +kernel
 
 set_option maxRecDepth 100000 in
-theorem c48 : nfRowOK (rowW Data.T (BitVec.ofNat 32 48 <<< 4) (BitVec.ofNat 32 48 <<< 4)) (rwAt Data.T (BitVec.ofNat 32 48 <<< 4) 12)
+theorem c48 : nfRowOK false (rowW Data.T (BitVec.ofNat 32 48 <<< 4) (BitVec.ofNat 32 48 <<< 4)) (rwAt Data.T (BitVec.ofNat 32 48 <<< 4) 12)
     Mathri.Erf.F64.Row.Cert.C48.s0 Mathri.Erf.F64.Row.Cert.C48.eP = true := by
   decide +kernel
 
 set_option maxRecDepth 100000 in
-theorem c49 : nfRowOK (rowW Data.T (BitVec.ofNat 32 49 <<< 4) (BitVec.ofNat 32 49 <<< 4)) (rwAt Data.T (BitVec.ofNat 32 49 <<< 4) 12)
+theorem c49 : nfRowOK false (rowW Data.T (BitVec.ofNat 32 49 <<< 4) (BitVec.ofNat 32 49 <<< 4)) (rwAt Data.T (BitVec.ofNat 32 49 <<< 4) 12)
     Mathri.Erf.F64.Row.Cert.C49.s0 Mathri.Erf.F64.Row.Cert.C49.eP = true := by
   decide +kernel
 
 set_option maxRecDepth 100000 in
-theorem c50 : nfRowOK (rowW Data.T (BitVec.ofNat 32 50 <<< 4) (BitVec.ofNat 32 50 <<< 4)) (rwAt Data.T (BitVec.ofNat 32 50 <<< 4) 12)
+theorem c50 : nfRowOK false (rowW Data.T (BitVec.ofNat 32 50 <<< 4) (BitVec.ofNat 32 50 <<< 4)) (rwAt Data.T (BitVec.ofNat 32 50 <<< 4) 12)
     Mathri.Erf.F64.Row.Cert.C50.s0 Mathri.Erf.F64.Row.Cert.C50.eP = true := by
   decide +kernel
 
 set_option maxRecDepth 100000 in
-theorem c51 : nfRowOK (rowW Data.T (BitVec.ofNat 32 51 <<< 4) (BitVec.ofNat 32 51 <<< 4)) (rwAt Data.T (BitVec.ofNat 32 51 <<< 4) 12)
+theorem c51 : nfRowOK false (rowW Data.T (BitVec.ofNat 32 51 <<< 4) (BitVec.ofNat 32 51 <<< 4)) (rwAt Data.T (BitVec.ofNat 32 51 <<< 4) 12)
     Mathri.Erf.F64.Row.Cert.C51.s0 Mathri.Erf.F64.Row.Cert.C51.eP = true := by
   decide +kernel
 
 set_option maxRecDepth 100000 in
-theorem c52 : nfRowOK (rowW Data.T (BitVec.ofNat 32 52 <<< 4) (BitVec.ofNat 32 52 <<< 4)) (rwAt Data.T (BitVec.ofNat 32 52 <<< 4) 12)
+theorem c52 : nfRowOK false (rowW Data.T (BitVec.ofNat 32 52 <<< 4) (BitVec.ofNat 32 52 <<< 4)) (rwAt Data.T (BitVec.ofNat 32 52 <<< 4) 12)
     Mathri.Erf.F64.Row.Cert.C52.s0 Mathri.Erf.F64.Row.Cert.C52.eP = true := by
   decide +kernel
 
 set_option maxRecDepth 100000 in
-theorem c53 : nfRowOK (rowW Data.T (BitVec.ofNat 32 53 <<< 4) (BitVec.ofNat 32 53 <<< 4)) (rwAt Data.T (BitVec.ofNat 32 53 <<< 4) 12)
+theorem c53 : nfRowOK false (rowW Data.T (BitVec.ofNat 32 53 <<< 4) (BitVec.ofNat 32 53 <<< 4)) (rwAt Data.T (BitVec.ofNat 32 53 <<< 4) 12)
     Mathri.Erf.F64.Row.Cert.C53.s0 Mathri.Erf.F64.Row.Cert.C53.eP = true := by
   decide +kernel
 
 set_option maxRecDepth 100000 in
-theorem c54 : nfRowOK (rowW Data.T (BitVec.ofNat 32 54 <<< 4) (BitVec.ofNat 32 54 <<< 4)) (rwAt Data.T (BitVec.ofNat 32 54 <<< 4) 12)
+theorem c54 : nfRowOK false (rowW Data.T (BitVec.ofNat 32 54 <<< 4) (BitVec.ofNat 32 54 <<< 4)) (rwAt Data.T (BitVec.ofNat 32 54 <<< 4) 12)
     Mathri.Erf.F64.Row.Cert.C54.s0 Mathri.Erf.F64.Row.Cert.C54.eP = true := by
   decide +kernel
 
 set_option maxRecDepth 100000 in
-theorem c55 : nfRowOK (rowW Data.T (BitVec.ofNat 32 55 <<< 4) (BitVec.ofNat 32 55 <<< 4)) (rwAt Data.T (BitVec.ofNat 32 55 <<< 4) 12)
+theorem c55 : nfRowOK false (rowW Data.T (BitVec.ofNat 32 55 <<< 4) (BitVec.ofNat 32 55 <<< 4)) (rwAt Data.T (BitVec.ofNat 32 55 <<< 4) 12)
     Mathri.Erf.F64.Row.Cert.C55.s0 Mathri.Erf.F64.Row.Cert.C55.eP = true := by
   decide +kernel
 
 set_option maxRecDepth 100000 in
-theorem c56 : nfRowOK (rowW Data.T (BitVec.ofNat 32 56 <<< 4) (BitVec.ofNat 32 56 <<< 4)) (rwAt Data.T (BitVec.ofNat 32 56 <<< 4) 12)
+theorem c56 : nfRowOK false (rowW Data.T (BitVec.ofNat 32 56 <<< 4) (BitVec.ofNat 32 56 <<< 4)) (rwAt Data.T (BitVec.ofNat 32 56 <<< 4) 12)
     Mathri.Erf.F64.Row.Cert.C56.s0 Mathri.Erf.F64.Row.Cert.C56.eP = true := by
   decide +kernel
 
 set_option maxRecDepth 100000 in
-theorem c57 : nfRowOK (rowW Data.T (BitVec.ofNat 32 57 <<< 4) (BitVec.ofNat 32 57 <<< 4)) (rwAt Data.T (BitVec.ofNat 32 57 <<< 4) 12)
+theorem c57 : nfRowOK false (rowW Data.T (BitVec.ofNat 32 57 <<< 4) (BitVec.ofNat 32 57 <<< 4)) (rwAt Data.T (BitVec.ofNat 32 57 <<< 4) 12)
     Mathri.Erf.F64.Row.Cert.C57.s0 Mathri.Erf.F64.Row.Cert.C57.eP = true := by
   decide +kernel
 
 set_option maxRecDepth 100000 in
-theorem c58 : nfRowOK (rowW Data.T (BitVec.ofNat 32 58 <<< 4) (BitVec.ofNat 32 58 <<< 4)) (rwAt Data.T (BitVec.ofNat 32 58 <<< 4) 12)
+theorem c58 : nfRowOK false (rowW Data.T (BitVec.ofNat 32 58 <<< 4) (BitVec.ofNat 32 58 <<< 4)) (rwAt Data.T (BitVec.ofNat 32 58 <<< 4) 12)
     Mathri.Erf.F64.Row.Cert.C58.s0 Mathri.Erf.F64.Row.Cert.C58.eP = true := by
   decide +kernel
 
 set_option maxRecDepth 100000 in
-theorem c59 : nfRowOK (rowW Data.T (BitVec.ofNat 32 59 <<< 4) (BitVec.ofNat 32 59 <<< 4)) (rwAt Data.T (BitVec.ofNat 32 59 <<< 4) 12)
+theorem c59 : nfRowOK false (rowW Data.T (BitVec.ofNat 32 59 <<< 4) (BitVec.ofNat 32 59 <<< 4)) (rwAt Data.T (BitVec.ofNat 32 59 <<< 4) 12)
     Mathri.Erf.F64.Row.Cert.C59.s0 Mathri.Erf.F64.Row.Cert.C59.eP = true := by
   decide +kernel
 
 set_option maxRecDepth 100000 in
-theorem c60 : nfRowOK (rowW Data.T (BitVec.ofNat 32 60 <<< 4) (BitVec.ofNat 32 60 <<< 4)) (rwAt Data.T (BitVec.ofNat 32 60 <<< 4) 12)
+theorem c60 : nfRowOK false (rowW Data.T (BitVec.ofNat 32 60 <<< 4) (BitVec.ofNat 32 60 <<< 4)) (rwAt Data.T (BitVec.ofNat 32 60 <<< 4) 12)
     Mathri.Erf.F64.Row.Cert.C60.s0 Mathri.Erf.F64.Row.Cert.C60.eP = true := by
   decide +kernel
 
 set_option maxRecDepth 100000 in
-theorem c61 : nfRowOK (rowW Data.T (BitVec.ofNat 32 61 <<< 4) (BitVec.ofNat 32 61 <<< 4)) (rwAt Data.T (BitVec.ofNat 32 61 <<< 4) 12)
+theorem c61 : nfRowOK false (rowW Data.T (BitVec.ofNat 32 61 <<< 4) (BitVec.ofNat 32 61 <<< 4)) (rwAt Data.T (BitVec.ofNat 32 61 <<< 4) 12)
     Mathri.Erf.F64.Row.Cert.C61.s0 Mathri.Erf.F64.Row.Cert.C61.eP = true := by
   decide +kernel
 
 set_option maxRecDepth 100000 in
-theorem c62 : nfRowOK (rowW Data.T (BitVec.ofNat 32 62 <<< 4) (BitVec.ofNat 32 62 <<< 4)) (rwAt Data.T (BitVec.ofNat 32 62 <<< 4) 12)
+theorem c62 : nfRowOK false (rowW Data.T (BitVec.ofNat 32 62 <<< 4) (BitVec.ofNat 32 62 <<< 4)) (rwAt Data.T (BitVec.ofNat 32 62 <<< 4) 12)
     Mathri.Erf.F64.Row.Cert.C62.s0 Mathri.Erf.F64.Row.Cert.C62.eP = true := by
   decide +kernel
 
 set_option maxRecDepth 100000 in
-theorem c63 : nfRowOK (rowW Data.T (BitVec.ofNat 32 63 <<< 4) (BitVec.ofNat 32 63 <<< 4)) (rwAt Data.T (BitVec.ofNat 32 63 <<< 4) 12)
+theorem c63 : nfRowOK false (rowW Data.T (BitVec.ofNat 32 63 <<< 4) (BitVec.ofNat 32 63 <<< 4)) (rwAt Data.T (BitVec.ofNat 32 63 <<< 4) 12)
     Mathri.Erf.F64.Row.Cert.C63.s0 Mathri.Erf.F64.Row.Cert.C63.eP = true := by
   decide +kernel
 
 set_option maxRecDepth 100000 in
-theorem c64 : nfRowOK (rowW Data.T (BitVec.ofNat 32 64 <<< 4) (BitVec.ofNat 32 64 <<< 4)) (rwAt Data.T (BitVec.ofNat 32 64 <<< 4) 12)
+theorem c64 : nfRowOK false (rowW Data.T (BitVec.ofNat 32 64 <<< 4) (BitVec.ofNat 32 64 <<< 4)) (rwAt Data.T (BitVec.ofNat 32 64 <<< 4) 12)
     Mathri.Erf.F64.Row.Cert.C64.s0 Mathri.Erf.F64.Row.Cert.C64.eP = true := by
   decide +kernel
 

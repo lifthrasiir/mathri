@@ -29,13 +29,13 @@ set_option exponentiation.threshold 2000
 
 /-! ## Rounded values -/
 
-private theorem abs_le_big {t : ℝ} (h : |t| ≤ 2 ^ (900 : ℤ)) : |t| ≤ maxR := by
+theorem abs_le_big {t : ℝ} (h : |t| ≤ 2 ^ (900 : ℤ)) : |t| ≤ maxR := by
   refine h.trans ?_
   rw [maxR, posMax_eq]
   calc (2 : ℝ) ^ (900 : ℤ) ≤ 2 ^ (1023 : ℤ) := zpow_le_zpow_right₀ (by norm_num) (by norm_num)
     _ ≤ _ := by norm_num
 
-private theorem rnd_rng (m : Mode) {v : ℝ} (h1 : (2 : ℝ) ^ (-1022 : ℤ) ≤ |v|) (h2 : |v| ≤ 2 ^ (900 : ℤ)) :
+theorem rnd_rng (m : Mode) {v : ℝ} (h1 : (2 : ℝ) ^ (-1022 : ℤ) ≤ |v|) (h2 : |v| ≤ 2 ^ (900 : ℤ)) :
     |Model.roundAt fmt v m| ≤ 2 ^ (900 : ℤ) ∧ Model.roundAt fmt v m ≠ 0 := by
   have g1 : OnGrid ((2 : ℝ) ^ (-1022 : ℤ)) := by simpa using onGrid_of_int 1 (-1022) (by norm_num) (by norm_num)
   have g2 : OnGrid ((2 : ℝ) ^ (900 : ℤ)) := by simpa using onGrid_of_int 1 900 (by norm_num) (by norm_num)
@@ -50,7 +50,7 @@ private theorem rnd_rng (m : Mode) {v : ℝ} (h1 : (2 : ℝ) ^ (-1022 : ℤ) ≤
     have hn : Model.roundAt fmt v m < 0 := by linarith only [b, p1]
     exact ⟨by rw [abs_of_neg hn]; linarith only [a], hn.ne⟩
 
-private theorem isRound_norm {m : Mode} {v : ℝ} {z : Binary64} (fz : Fin64 z) (vz : val z = Model.roundAt fmt v m)
+theorem isRound_norm {m : Mode} {v : ℝ} {z : Binary64} (fz : Fin64 z) (vz : val z = Model.roundAt fmt v m)
     (h1 : (2 : ℝ) ^ (-1022 : ℤ) ≤ |v|) (h2 : |v| ≤ 2 ^ (900 : ℤ)) : IsRound m v z := by
   have key := rnd_rng m h1 h2
   unfold IsRound
@@ -59,7 +59,7 @@ private theorem isRound_norm {m : Mode} {v : ℝ} {z : Binary64} (fz : Fin64 z) 
 
 /-! ## Signs -/
 
-private theorem nearDD_neg {E h l : Binary64} {v e B : ℝ} (H : NearDD E h l v e B) :
+theorem nearDD_neg {E h l : Binary64} {v e B : ℝ} (H : NearDD E h l v e B) :
     NearDD E (-h) (-l) (-v) e B := by
   refine ⟨neg_fin H.fh, neg_fin H.fl, H.fE, H.hE, H.he1, H.hB0, H.hBe, ?_, ?_, ?_, ?_⟩
   · rw [val_neg H.fh, val_neg H.fl, abs_neg, show -val h + -val l - -v = -(val h + val l - v) by ring, abs_neg]
@@ -68,7 +68,7 @@ private theorem nearDD_neg {E h l : Binary64} {v e B : ℝ} (H : NearDD E h l v 
   · rw [abs_neg]; exact H.h1
   · rw [abs_neg]; exact H.h2
 
-private theorem abs_word {x : Binary64} (hx : Fin64 x) (h : 2 ^ 52 ≤ ExecFloat.Binary.toNatBits x % 2 ^ 63) :
+theorem abs_word {x : Binary64} (hx : Fin64 x) (h : 2 ^ 52 ≤ ExecFloat.Binary.toNatBits x % 2 ^ 63) :
     |val x| = wordAbs (ExecFloat.Binary.toNatBits x % 2 ^ 63) := by
   rw [val_word hx h, abs_mul, abs_of_pos (wordAbs_pos _)]
   split_ifs <;> simp
@@ -80,7 +80,7 @@ private theorem sign_val {x : Binary64} (hx : Fin64 x) (_h : 2 ^ 52 ≤ ExecFloa
   · rw [abs_of_nonneg (p1 hs)]
   · rw [abs_of_nonpos (p2 (not_lt.1 hs)), neg_neg]
 
-private theorem erf_sgn {x : Binary64} (hx : Fin64 x) (h : 2 ^ 52 ≤ ExecFloat.Binary.toNatBits x % 2 ^ 63) :
+theorem erf_sgn {x : Binary64} (hx : Fin64 x) (h : 2 ^ 52 ≤ ExecFloat.Binary.toNatBits x % 2 ^ 63) :
     erf (val x) = if ExecFloat.Binary.toNatBits x < 2 ^ 63 then erf |val x| else -erf |val x| := by
   have hs := sign_val hx h
   split_ifs at hs ⊢ with hs'
@@ -98,7 +98,7 @@ private theorem nfIk_cases (a : BitVec 64) : nfIk a = f64w nfDn ∨ nfIk a = f64
   · exact .inl rfl
   · exact .inr rfl
 
-private theorem nfOne_spec (x : Binary64) :
+theorem nfOne_spec (x : Binary64) :
     Fin64 (nfOne x) ∧ val (nfOne x) = if ExecFloat.Binary.toNatBits x < 2 ^ 63 then 1 else -1 := by
   unfold nfOne
   rw [sign_mask]
@@ -112,9 +112,9 @@ private theorem nfOne_spec (x : Binary64) :
     exact h2
 
 /-- **The fast path** of `erf_cr`: NaN, or `erf x` rounded in the mode. -/
-theorem nfDir_ok {T : List (BitVec 64)} (hT : NfRowsOK T) {m : Mode} (hm : m = .down ∨ m = .up ∨ m = .towardZero)
+theorem nfDir_ok {f : Bool} {T : List (BitVec 64)} (hT : NfRowsOK f T) {m : Mode} (hm : m = .down ∨ m = .up ∨ m = .towardZero)
     {x : Binary64} (hx : Fin64 x) (h1 : nfMin ≤ ExecFloat.Binary.toNatBits x % 2 ^ 63) :
-    nfDirM m T x = altNaN64 ∨ IsRound m (erf (val x)) (nfDirM m T x) := by
+    nfDirM f m T x = altNaN64 ∨ IsRound m (erf (val x)) (nfDirM f m T x) := by
   have h52 : 2 ^ 52 ≤ ExecFloat.Binary.toNatBits x % 2 ^ 63 := by unfold nfMin at h1; omega
   have hax : (bits64 x &&& 0x7fffffffffffffff#64).toNat = ExecFloat.Binary.toNatBits x % 2 ^ 63 := sp64_absW x
   have av := abs_word hx h52
@@ -128,11 +128,11 @@ theorem nfDir_ok {T : List (BitVec 64)} (hT : NfRowsOK T) {m : Mode} (hm : m = .
       have := (bits64 x &&& 0x7fffffffffffffff#64).isLt
       unfold wTiny64 wBig64 at *
       omega
-    obtain ⟨e, B, H⟩ := nfRow_near m hT r.1 r.2
+    obtain ⟨e, B, H⟩ := nfRow_near f m hT r.1 r.2
     rw [hax, ← av] at H
-    have H' : NearDD (nfRow m T (bits64 x &&& 0x7fffffffffffffff#64)).2.2
-        (a64Sgn (nfRow m T (bits64 x &&& 0x7fffffffffffffff#64)).1 x)
-        (a64Sgn (nfRow m T (bits64 x &&& 0x7fffffffffffffff#64)).2.1 x) (erf (val x)) e B := by
+    have H' : NearDD (nfRow f m T (bits64 x &&& 0x7fffffffffffffff#64)).2.2
+        (a64Sgn (nfRow f m T (bits64 x &&& 0x7fffffffffffffff#64)).1 x)
+        (a64Sgn (nfRow f m T (bits64 x &&& 0x7fffffffffffffff#64)).2.1 x) (erf (val x)) e B := by
       rw [sp64_sgn, sp64_sgn, erf_sgn hx h52]
       split_ifs
       · exact H
@@ -514,9 +514,9 @@ private theorem tiny_in {m : Mode} {x : Binary64} (hx : Fin64 x)
     exact ⟨y, fy, by rw [vy, ev, mul_comm]⟩
 
 /-- **`erf_in`** encloses strictly, in every mode, on every `x`. -/
-theorem nfIn_ok {T : List (BitVec 64)} (hT : NfRowsOK T) (m : Mode) : ErfSpec64In (nfInM m T) := by
+theorem nfIn_ok {f : Bool} {T : List (BitVec 64)} (hT : NfRowsOK f T) (m : Mode) : ErfSpec64In (nfInM f m T) := by
   have inf : ∀ (x : Binary64), (bits64 x &&& 0x7fffffffffffffff#64).toNat = 0x7ff0000000000000 →
-      nfInM m T x = if (bits64 x).toNat < 0x8000000000000000 then (f64w eOne64, f64w eOne64)
+      nfInM f m T x = if (bits64 x).toNat < 0x8000000000000000 then (f64w eOne64, f64w eOne64)
         else (f64w eMOne64, f64w eMOne64) := by
     intro x h
     unfold nfInM
@@ -549,7 +549,7 @@ theorem nfIn_ok {T : List (BitVec 64)} (hT : NfRowsOK T) (m : Mode) : ErfSpec64I
       have h52 : 2 ^ 52 ≤ ExecFloat.Binary.toNatBits x % 2 ^ 63 := by rw [← hax]; unfold wTiny64 at r; omega
       have av := abs_word hx h52
       have h0 : val x ≠ 0 := abs_pos.1 (by rw [av]; exact wordAbs_pos _)
-      obtain ⟨e, B, H⟩ := nfRow_near m hT r c0
+      obtain ⟨e, B, H⟩ := nfRow_near f m hT r c0
       rw [hax, ← av] at H
       -- the slow ends enclose `erf |x|`
       have S : EnclX (nfAcc 0#64 x).1 (nfAcc 0#64 x).2 (erf |val x|) := by
@@ -613,7 +613,7 @@ theorem nfIn_ok {T : List (BitVec 64)} (hT : NfRowsOK T) (m : Mode) : ErfSpec64I
         rcases d with d | d <;> rw [d] at hx <;> exact absurd hx (by decide +kernel)
       · exact nan_not_fin hx ((fin_iff_word64 x).2 (by omega))
     have hax : (bits64 x &&& 0x7fffffffffffffff#64).toNat = ExecFloat.Binary.toNatBits x % 2 ^ 63 := sp64_absW x
-    have e : nfInM m T x = (altNaN64, altNaN64) := by
+    have e : nfInM f m T x = (altNaN64, altNaN64) := by
       unfold nfInM
       dsimp only
       rw [ite_eq_right (by omega), ite_eq_right (fun c => by rw [c] at hax; simp at hax; omega)]

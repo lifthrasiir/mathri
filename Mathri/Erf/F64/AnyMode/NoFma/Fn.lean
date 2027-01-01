@@ -78,10 +78,11 @@ def endsVIR (slow : Exp (.f64 :: .f64 :: .f64 :: .f64 :: .f64 :: .f64 :: .f64 ::
             (.and (.bits64 (v# 0)) (.word 0x7fffffffffffffff#64)) (.word 0#64)))
         (.let_ "c" (v# 2) (.let_ "e" (.bits64 (v# 1)) endsSIR)) slow)
 
-/-- The pair `(h, r)` of the rows and the width's factor `k`, on `[am, …]`, `am` the word of an `a` in `[2^-30, 95.5/16)`. -/
-def nfRowIR (T : List (BitVec 64)) : Exp (.u64 :: Γ) (.tup [.f64, .f64, .f64]) :=
+/-- The pair `(h, r)` of the rows and the width's factor `k`, on `[am, …]`, `am` the word of an `a` in `[2^-30, 95.5/16)`,
+`j` the integer nearest to `16·a`. -/
+def nfRowOf (j : Exp (.u64 :: Γ) .u64) (f : Bool) (T : List (BitVec 64)) : Exp (.u64 :: Γ) (.tup [.f64, .f64, .f64]) :=
   .note (.rem "The rows: j is the integer nearest to 16*a, z = a - j/16, exact.") <|
-  .let_ "j" nfJIR <|
+  .let_ "j" j <|
   -- [z, j, am]
   .let_ "z" (.sub64 (.ofBits64 (v# 1)) (.sub64 (.ofBits64 (.iadd (v# 0) (.word (BitVec.ofNat 64 rwM))))
     (.f64 rwM))) <|
@@ -90,9 +91,12 @@ def nfRowIR (T : List (BitVec 64)) : Exp (.u64 :: Γ) (.tup [.f64, .f64, .f64]) 
   .let_ "zz" (v# 2) <|
   .let_ "zs" (v# 0) <|
   -- [l, h, zs, zz, rp, r, z, j, am]
-  .unpack (names := ["h", "l"]) (rowKerMIR T) <|
+  .unpack (names := ["h", "l"]) (rowKerMIR f T) <|
   .tcons (v# 1) (.tcons (v# 0) (.tcons (.add64 (.mul64 (.sub64 (rwIR T (v# 5) 12) (.f64 0x3ff0000000000000))
     (.f64 nfEk)) (.f64 nfE0)) .tnil))
+
+/-- `nfRowOf` with `nfJIR`. -/
+abbrev nfRowIR (f : Bool) (T : List (BitVec 64)) : Exp (.u64 :: Γ) (.tup [.f64, .f64, .f64]) := nfRowOf nfJIR f T
 
 /-- The tiny pair `(h, l)` of `k·erf X/k`, on `[xt, …]`, `xt` an `x` with `|x| < 2^-30`, normal or zero;
 the result's context after it is `[l, h, ik, …]`, `ik = 1/k`. -/
@@ -125,14 +129,14 @@ end
 /-! ## `erf_cr`'s fast path -/
 
 /-- The fast path, on `[ax, ux, x]`. -/
-def erfNfDirIR (T : List (BitVec 64)) : Exp [.u64, .u64, .f64] .f64 :=
+def erfNfDirIR (f : Bool) (T : List (BitVec 64)) : Exp [.u64, .u64, .f64] .f64 :=
   .ite (.expect (.ult (.isub (v# 0) (.word (BitVec.ofNat 64 wTiny64)))
       (.word (BitVec.ofNat 64 (wBig64 - wTiny64)))) true)
     -- [am, ax, ux, x]: in lanes outside the range, the word of 1
     (.let_ "am" (.ite (.ult (.isub (v# 0) (.word (BitVec.ofNat 64 wTiny64)))
         (.word (BitVec.ofNat 64 (wBig64 - wTiny64)))) (v# 0) (.word 0x3ff0000000000000#64)) <|
       -- [k, l, h, am, ax, ux, x]
-      .unpack (names := ["h", "l", "k"]) (nfRowIR T) <|
+      .unpack (names := ["h", "l", "k"]) (nfRowIR f T) <|
         -- the sign of x into both, before the rounding: [sh, k, l, h, …], [sl, sh, …], [k, sl, sh, …]
         .let_ "sh" (.ofBits64 (.xor (.bits64 (v# 2)) (.and (v# 5) (.word 0x8000000000000000#64)))) <|
         .let_ "sl" (.ofBits64 (.xor (.bits64 (v# 2)) (.and (v# 6) (.word 0x8000000000000000#64)))) <|
@@ -147,15 +151,15 @@ def erfNfDirIR (T : List (BitVec 64)) : Exp [.u64, .u64, .f64] .f64 :=
       .ite (.ult (v# 4) (.word (BitVec.ofNat 64 wTiny64))) (v# 0) (v# 1))
 
 /-- The fast path of `mathri_erf_cr` outside round-to-nearest, on a finite `x` with `|x| ≥ 2^-1022`. -/
-def erfNfDirFn (T : List (BitVec 64)) (name : String) : Fn1D :=
+def erfNfDirFn (f : Bool) (T : List (BitVec 64)) (name : String) : Fn1D :=
   ⟨name, .note (.rem "erf x rounded in the caller's mode, or NaN.") <|
     .let_ "ux" (.bits64 (v# 0)) <| .let_ "ax" (.and (v# 0) (.word 0x7fffffffffffffff#64)) <|
-    erfNfDirIR T⟩
+    erfNfDirIR f T⟩
 
 /-! ## `erf_in` -/
 
 /-- The interval version, on `[ax, ux, x]`. -/
-def erfNfInIR (T : List (BitVec 64)) : Exp [.u64, .u64, .f64] (.tup [.f64, .f64]) :=
+def erfNfInIR (f : Bool) (T : List (BitVec 64)) : Exp [.u64, .u64, .f64] (.tup [.f64, .f64]) :=
   .ite (.ult (v# 0) (.word 0x7ff0000000000000#64))
     (.ite (.ult (v# 0) (.word (BitVec.ofNat 64 wBig64)))
       (.ite (.expect (.ult (.isub (v# 0) (.word (BitVec.ofNat 64 wTiny64)))
@@ -164,7 +168,7 @@ def erfNfInIR (T : List (BitVec 64)) : Exp [.u64, .u64, .f64] (.tup [.f64, .f64]
         (.let_ "am" (.ite (.ult (.isub (v# 0) (.word (BitVec.ofNat 64 wTiny64)))
             (.word (BitVec.ofNat 64 (wBig64 - wTiny64)))) (v# 0) (.word 0x3ff0000000000000#64)) <|
           -- [k, l, h, am, ax, ux, x]
-          .unpack (names := ["h", "l", "k"]) (nfRowIR T) <|
+          .unpack (names := ["h", "l", "k"]) (nfRowIR f T) <|
           .note (.rem "The ends of erf |x|, then the sign of x.") <|
           .unpack (names := ["lo", "hi"]) (endsVIR
               -- [d, ub, lb, w, k, l, h, am, ax, ux, x]: the ends of erf |x| from those of erf x
@@ -202,9 +206,9 @@ def erfNfInIR (T : List (BitVec 64)) : Exp [.u64, .u64, .f64] (.tup [.f64, .f64]
       (.let_ "nan" (.ofBits64 (.word 0x7ff8000000000000#64)) (.tcons (v# 0) (.tcons (v# 0) .tnil)))))
 
 /-- `mathri_erf_in` outside round-to-nearest, on every `x`. -/
-def erfNfInFn (T : List (BitVec 64)) (name : String) : Fn1DI :=
+def erfNfInFn (f : Bool) (T : List (BitVec 64)) (name : String) : Fn1DI :=
   ⟨name, .note (.rem "Bounds lo, hi with erf(x) between them, in every rounding mode.") <|
     .let_ "ux" (.bits64 (v# 0)) <| .let_ "ax" (.and (v# 0) (.word 0x7fffffffffffffff#64)) <|
-    erfNfInIR T⟩
+    erfNfInIR f T⟩
 
 end Mathri.Erf
