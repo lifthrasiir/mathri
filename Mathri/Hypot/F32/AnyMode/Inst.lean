@@ -38,8 +38,9 @@ theorem try_spec {f : Fn2} {p : ℤ} (hp : 0 ≤ p) (hf : HypotSpec32 f.run p) (
     · exact .inl rfl
     obtain ⟨-, hnan⟩ := h
     rw [anFn_runM] at hnan ⊢
-    rcases anF_spec m x y with c | c
+    rcases anF_spec m x y with c | c | c
     · rw [c] at hnan; cases hnan
+    · exact .inl (c.2.2.2.2.trans (hf.2.2.2 x y c.1 c.2.1 c.2.2.1 c.2.2.2.1).symm)
     · exact .inr c
   obtain ⟨h1, h2, h3, h4⟩ := hf
   have special : ∀ x y, ¬ (Fin32 x ∧ Fin32 y) → Kind.runTry .f32x2 f anFn m (x, y) = f.run x y :=
