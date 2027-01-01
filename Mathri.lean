@@ -498,8 +498,11 @@ public import Mathri.Atan.F64.AnyMode.NoFma.Pn.Spec
 public import Mathri.Atan.F64.AnyMode.NoFma.Spec
 public import Mathri.Atan.F64.AnyMode.Spec
 public import Mathri.Atan.F64.AnyMode.SpecFar
-public import Mathri.Atan.F64.AnyMode.Wide
-public import Mathri.Atan.F64.AnyMode.WideSpec
+public import Mathri.Atan.F64.AnyMode.SqFn
+public import Mathri.Atan.F64.AnyMode.SqInst
+public import Mathri.Atan.F64.AnyMode.SqKer
+public import Mathri.Atan.F64.AnyMode.SqReal
+public import Mathri.Atan.F64.AnyMode.SqSpec
 public import Mathri.Atan.F64.Comb
 public import Mathri.Atan.F64.CoreT
 public import Mathri.Atan.F64.CoreW
@@ -5170,6 +5173,7 @@ public import Mathri.F64.ModeNear
 public import Mathri.F64.ModeStep
 public import Mathri.F64.ModeOut
 public import Mathri.F64.ModeFix
+public import Mathri.F64.ModeFixHalf
 public import Mathri.F64.ModeZiv
 public import Mathri.F64.MulAdd
 public import Mathri.F64.MulAddM

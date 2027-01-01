@@ -63,10 +63,6 @@ def asinAlt (c : CertifiedAsin) (hp : 0 ≤ c.p) (name thm : String) : AltMode64
     fun _ a => by cases a <;> exact Iff.rfl, ofAsin c, asinFn name, wArHi,
     fun m hm => asin_alt64_spec hp c.sound name m hm, thm⟩
 
-def asin_p0 : AltMode64 :=
-  asinAlt F64.P0.GeoInst.asin_p0 (by decide) "mathri_asin_p0_any"
-    "Mathri.Atan.F64.AnyMode.Inst.asin_p0"
-
 def asin_p18 : AltMode64 :=
   asinAlt F64.P18.Gen.certified (by decide) "mathri_asin_p18_any"
     "Mathri.Atan.F64.AnyMode.Inst.asin_p18"
@@ -76,10 +72,6 @@ def acosAlt (c : CertifiedAcos) (hp : 0 ≤ c.p) (name thm : String) : AltMode64
   ⟨acos, fun g => fun | .cr => AcosSpec64CR g | .p n => AcosSpec64 g n,
     fun _ a => by cases a <;> exact Iff.rfl, ofAcos c, acosFn name, wArHi,
     fun m hm => acos_alt64_spec hp c.sound name m hm, thm⟩
-
-def acos_p0 : AltMode64 :=
-  acosAlt F64.P0.GeoInst.acos_p0 (by decide) "mathri_acos_p0_any"
-    "Mathri.Atan.F64.AnyMode.Inst.acos_p0"
 
 def acos_p19 : AltMode64 :=
   acosAlt F64.P19.Gen.certified (by decide) "mathri_acos_p19_any"

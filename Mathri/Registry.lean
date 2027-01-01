@@ -715,6 +715,7 @@ public import Mathri.Sinh.F64.AnyMode.HypIn
 public import Mathri.Asinh.F64.AnyMode.CrInst
 public import Mathri.Asinh.F64.AnyMode.WideInst
 public import Mathri.Atan.F64.AnyMode.Inst
+public import Mathri.Atan.F64.AnyMode.SqInst
 public import Mathri.Pow.F32.AnyMode.Inst
 public import Mathri.Pow.F32.AnyMode.LiteInst
 public import Mathri.Pow.F32.AnyMode.Pown
@@ -5639,9 +5640,10 @@ def altModes64 : List AltMode64 :=
     Log2p1.F64.AnyMode.Inst.p5, Log2p1.F64.AnyMode.Inst.p12, Log2p1.F64.AnyMode.Inst.p28,
     Log10p1.F64.AnyMode.Inst.p0, Log10p1.F64.AnyMode.Inst.p4, Log10p1.F64.AnyMode.Inst.p5,
     Log10p1.F64.AnyMode.Inst.p12, Log10p1.F64.AnyMode.Inst.p28,
-    Atan.F64.AnyMode.Inst.atan_p0, Atan.F64.AnyMode.Inst.atan_p12, Atan.F64.AnyMode.Inst.atan_p22,
-    Atan.F64.AnyMode.Inst.atan_p27, Atan.F64.AnyMode.Inst.asin_p0,
-    Atan.F64.AnyMode.NoFma.Pn.asin_p18Fma, Atan.F64.AnyMode.Inst.acos_p0, Atan.F64.AnyMode.Inst.acos_p19,
+    Atan.F64.AnyMode.Inst.atan_p0, Atan.F64.AnyMode.Inst.atan_p22, Atan.F64.AnyMode.SqInst.asin_p0,
+    Atan.F64.AnyMode.SqInst.asin_p2, Atan.F64.AnyMode.SqInst.asin_p10, Atan.F64.AnyMode.SqInst.asin_p26,
+    Atan.F64.AnyMode.NoFma.Pn.asin_p18Fma, Atan.F64.AnyMode.SqInst.acos_p0, Atan.F64.AnyMode.SqInst.acos_p2,
+    Atan.F64.AnyMode.SqInst.acos_p10, Atan.F64.AnyMode.SqInst.acos_p26, Atan.F64.AnyMode.Inst.acos_p19,
     Expm1.F64.AnyMode.Inst.p0, Expm1.F64.AnyMode.Inst.p9, Expm1.F64.AnyMode.Inst.p17,
     Exp2m1.F64.AnyMode.Inst.p0, Exp2m1.F64.AnyMode.Inst.p9, Exp2m1.F64.AnyMode.Inst.p10,
     Exp10m1.F64.AnyMode.Inst.p0, Exp10m1.F64.AnyMode.Inst.p8, Exp10m1.F64.AnyMode.Inst.p9,
