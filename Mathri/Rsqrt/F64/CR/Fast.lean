@@ -1,14 +1,14 @@
 /-
-The fast path of `mathri_rsqrt_cr` with FMA, in round-to-nearest, on `2^-900 ≤ x < 2^1000`: the
-errors of the reciprocal and of the root, taken separately and beside the product,
+The kernel of `mathri_rsqrt_cr` and `mathri_rsqrt_in` with FMA: the errors of the reciprocal and of the root,
+taken separately and beside the product,
 
     t  = 1/x                     s  = √x                  p  = s·t
-    ta = t·x - 1                 sg = s² - x              pe = s·t - p         exact, one FMA each
-    q  = sg·(t/2) + ta           tl = pe - p·q            result p + tl
+    ta = t·x - 1                 sg = s² - x              pe = s·t - p         one FMA each
+    q  = sg·(t/2) + ta           tl = pe - p·q            1/√x ≈ p + tl
 
-unless the word of `tl` is within 1024 of a multiple of `2^49` (`mantOk`, `CR/Mant.lean`): then, in
-the directed modes and on every other input, the integer program `Mathri.Rsqrt.F64.fn`, called cold.
-Exact results (`x = 4^k`, `tl = 0`) take the cold call too. `rsFastF` is the model.
+Its IR is `fastLetsIR`; `fP` and `fTl` are its model in round-to-nearest, on `2^-900 ≤ x < 2^1000` (`fRange`), that in any
+mode is in `CR/FastMode.lean`. `fCold` is the test on the word of `tl` in round-to-nearest (`mantOk`, `CR/Mant.lean`), and
+`slowIR` the cold call of the integer program `Mathri.Rsqrt.F64.fn` where a test fails.
 -/
 module
 
@@ -54,14 +54,6 @@ def fCold (tl : Binary64) : Prop :=
 instance (x : Binary64) : Decidable (fRange x) := inferInstanceAs (Decidable (_ < _))
 instance (x : Binary64) : Decidable (fCold x) := inferInstanceAs (Decidable (_ < _))
 
-/-- The model in the mode `m`. -/
-noncomputable def rsFastF (m : Mode) (x : Binary64) : Binary64 :=
-  if fRange x then
-    if m = .nearest then
-      if fCold (fTl x) then rsF m x else fP x + fTl x
-    else rsF m x
-  else rsF m x
-
 /-- The call of the integer program on the variable `x`. -/
 def slowIR {Γ : List Ty} (x : Exp Γ .f64) : Exp Γ .f64 :=
   .call (ps := [.f64]) (params := ["x"]) "rsqrt_cr_slow" .cold rsIR (.tcons x .tnil)
@@ -87,39 +79,5 @@ def fastLetsIR {Γ : List Ty} {τ : Ty}
     (.fma64 (v# 2) (v# 4) (.f64 wNegOne)))
   -- tl: [tl, q, p, s, t, w, x]
   (.let_ "tl" (.fma64 (.neg64 (v# 1)) (v# 0) (.fma64 (v# 2) (v# 3) (.neg64 (v# 1)))) tail))))
-
-/-- The program. -/
-def rsFastIR : Exp [.f64] .f64 :=
-  -- w: [w, x]
-  .note (.rem "Fast path for 2^-900 <= x < 2^1000 in round-to-nearest; else the integer program") <|
-  .let_ "w" (.bits64 (v# 0))
-  (.ite (.expect (.ult (.isub (v# 0) (.word 0x07b0000000000000#64)) (.word 0x76c0000000000000#64)) true)
-    (.ite (.expect .isRn true)
-      (.note (.rem "rsqrt(x) = sqrt(x)*(1/x): t = 1/x, s = sqrt(x), p = s*t") <|
-       fastLetsIR
-      (.note (.rem "tl near a multiple of 2^49 (rounding boundary): cold call, else p + tl") <|
-       .ite (.expect (.ult (.and (.iadd (.bits64 (v# 0)) (.word 1024#64)) (.word 0x1ffffffffffff#64))
-          (.word 2048#64)) false)
-        (slowIR (v# 6))
-        (.add64 (v# 2) (v# 0))))
-      (dirIR (v# 1)))
-    (slowIR (v# 1)))
-
-/-- The program. -/
-def fastFn : Fn1D := ⟨"mathri_rsqrt_cr", rsFastIR⟩
-
-private theorem slow_evalM (m : Mode) (x : Binary64) :
-    rsIR.evalM m (fun w => ExecFloat.Binary.ofNatBits w) (.cons x .nil) = rsF m x := fn_runM m x
-
-/-- **The program in the mode `m` is its model.** -/
-theorem fastFn_runM (m : Mode) (x : Binary64) : fastFn.runM m x = rsFastF m x := by
-  unfold fastFn Fn1D.runM rsFastIR fastLetsIR slowIR dirIR rsFastF
-  simp only [Exp.evalM, Env.get, Env.pushT, decide_eq_true_eq]
-  by_cases hm : m = .nearest
-  · subst hm
-    exact if_congr Iff.rfl (if_congr Iff.rfl (if_congr Iff.rfl (slow_evalM _ x) rfl)
-      (slow_evalM _ x)) (slow_evalM _ x)
-  · simp only [hm, ite_false]
-    exact if_congr Iff.rfl (slow_evalM m x) (slow_evalM m x)
 
 end Mathri.Rsqrt.F64
