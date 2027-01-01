@@ -142,7 +142,11 @@ Before and after by `tools/m4est.py` and `tools/zen5est.py`, 1 to 5 samples of i
 
 ## Gaps left
 
-* `tanpi_cr:1`, M4, thr, typical, RN: 14.6 measured against 13.2 (1.11). Not tried: the round-to-nearest kernel is unchanged.
+* `tanpi_cr:1`, M4, thr, typical, RN: 14.6 measured against 13.2 (1.11). The kernel is unchanged. Returning an end of the rounding test instead of the separate last `fma` would save one operation of about 53, but add two to the latency.
 * `tanpi_cr:1`, 9700X, thr, typical, directed: 37.0 estimated against a limit of 35.6. The estimate of the old program was 20% above its measured value (59.5 against 49.8), so this may be within the limit. It needs a measurement.
 * `atanpi_cr:1`, 9700X, log, RN: lat 48.4 measured against 38.8, thr 32.2 against 27.5. The program is unchanged. The estimator gives 34.2 and 16.4, so it does not show where the time goes, and no change could be judged here.
 * `atanpi_cr:1`, 9700X, log, directed: estimated to drop by 18% in both metrics. In proportion to the measured cells that is about 44 in latency (limit 45.6) and 30.3 in throughput (limit 30.4), too close to call.
+
+## No longer used
+
+Outside round-to-nearest nothing runs the two-division `tanpi` of `Mathri/Pi/F64/AnyMode/` any more: `tanpiAnyFn`, `tanpiAnyCRFn`, `piTwoIR`, `piQT` in `Fn.lean`, their theorems in `Spec.lean` and `Prom.lean`, and `tanpi_*`, `tanpiDir` in `Inst.lean`. They are left in place because the branch `sinpi64` edits these files; they can go once both are merged.
