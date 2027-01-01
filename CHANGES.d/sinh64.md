@@ -4,7 +4,9 @@
 
 * `Mathri/Sinh/F64/AnyMode/Full.lean`: the shell of a directed program on every input (near, trivial results by selects, rest), `runAlt64_every`.
 * `Mathri/Sinh/F64/AnyMode/FullSinh.lean`, `FullCosh.lean`, `FullTanh.lean`: `sinh`, `cosh`, `tanh` in the shell, from any faithful middle program.
-* `Mathri/Sinh/F64/AnyMode/FullInst.lean`: the entries of `sinh_p0`, `sinh_p5`, `cosh_p0`, `cosh_p2`, `cosh_p5`, `tanh_p0`, `tanh_p2_tab` (replaces `QuickTabInst.lean`).
+* `Mathri/Sinh/F64/AnyMode/FullInst.lean`: the entries of `tanh_p0`, `tanh_p2_tab` (replaces `QuickTabInst.lean`).
+* `Mathri/Sinh/F64/AnyMode/HypFn.lean`: the table kernel of `sinh` and `cosh` for every mode, one reduction for both exponentials; `HypRed.lean`, `HypQ.lean`, `HypSum.lean`: its error.
+* `Mathri/Sinh/F64/AnyMode/HypInst.lean`: the entries of `sinh_p0`, `sinh_p5`, `cosh_p0`, `cosh_p2`, `cosh_p5` on that kernel.
 * `Mathri/Sinh/F64/AnyMode/FullCr.lean`: `sinh_cr` and `cosh_cr` from `2^-1020` up to the overflow in the caller's mode (replaces `CrInst.lean`).
 * `Mathri/Sinh/F64/AnyMode/P2Inst.lean`: only the work version `sinh_p2` is left.
 * `Mathri/Registry.lean`, `Mathri.lean`: the entries and the imports.
@@ -27,18 +29,18 @@ with the new programs spliced into the C of that commit. RU and RZ were not esti
 | `cosh_in:1` | lat | log | RD | 22.3 | — | 33.2 | — | — / 53.2 core-math |
 | `cosh_in:1` | thr | log | RD | 18.9 | — | 27.3 | — | — / 55.7 core-math |
 | `cosh_in:1` | thr | typical | RD | 33.1 | — | 51.3 | — | — / 49.0 core-math |
-| `cosh_p0:1` | lat | log | RD | 86.3 | 18.8 | 44.0 | 16.2 | 26.4 core-math / 29.2 core-math |
-| `cosh_p0:1` | thr | log | RD | 82.3 | 5.5 | 30.9 | 8.0 | 18.4 pxfm / 27.8 core-math |
-| `cosh_p0:2` | thr | log | RD | 83.4 | 4.9 | 40.1 | 7.2 | 18.4 pxfm / 27.8 core-math |
-| `cosh_p0:4` | thr | log | RD | 57.6 | 3.8 | 42.9 | 4.5 | 18.4 pxfm / — |
-| `cosh_p0:8` | thr | log | RD | 35.3 | 3.7 | 12.2 | 3.9 | 18.4 pxfm / — |
-| `cosh_p0:1` | lat | typical | RD | 72.1 | 72.1 | 82.1 | 82.1 | 54.3 pxfm / 61.6 core-math |
-| `cosh_p2:2` | thr | log | RD | 83.2 | 4.9 | 40.3 | 7.2 | 18.4 pxfm / 27.8 core-math |
-| `cosh_p2:4` | thr | log | RD | 57.4 | 3.8 | 44.1 | 4.5 | 18.4 pxfm / — |
-| `cosh_p2:8` | thr | log | RD | 35.3 | 3.7 | 14.0 | 3.9 | 18.4 pxfm / — |
-| `cosh_p5:1` | lat | log | RD | 86.3 | 18.8 | 44.0 | 16.2 | 24.7 glibc / 29.2 core-math |
-| `cosh_p5:1` | thr | log | RD | 82.3 | 5.5 | 30.9 | 8.0 | 18.4 pxfm / 27.8 core-math |
-| `cosh_p5:1` | lat | typical | RD | 72.1 | 72.1 | 82.1 | 82.1 | 54.3 pxfm / 61.6 core-math |
+| `cosh_p0:1` | lat | log | RD | 86.3 | 19.0 | 44.0 | 16.8 | 26.4 core-math / 29.2 core-math |
+| `cosh_p0:1` | thr | log | RD | 82.3 | 5.4 | 30.9 | 7.9 | 18.4 pxfm / 27.8 core-math |
+| `cosh_p0:2` | thr | log | RD | 83.4 | 4.6 | 40.1 | 6.5 | 18.4 pxfm / 27.8 core-math |
+| `cosh_p0:4` | thr | log | RD | 57.6 | 3.3 | 42.9 | 4.2 | 18.4 pxfm / — |
+| `cosh_p0:8` | thr | log | RD | 35.3 | 3.4 | 12.2 | 3.9 | 18.4 pxfm / — |
+| `cosh_p0:1` | lat | typical | RD | 72.1 | 54.0 | 82.1 | 60.1 | 54.3 pxfm / 61.6 core-math |
+| `cosh_p2:2` | thr | log | RD | 83.2 | 4.6 | 40.3 | 6.5 | 18.4 pxfm / 27.8 core-math |
+| `cosh_p2:4` | thr | log | RD | 57.4 | 3.3 | 44.1 | 4.2 | 18.4 pxfm / — |
+| `cosh_p2:8` | thr | log | RD | 35.3 | 3.4 | 14.0 | 3.9 | 18.4 pxfm / — |
+| `cosh_p5:1` | lat | log | RD | 86.3 | 19.0 | 44.0 | 16.8 | 24.7 glibc / 29.2 core-math |
+| `cosh_p5:1` | thr | log | RD | 82.3 | 5.4 | 30.9 | 7.9 | 18.4 pxfm / 27.8 core-math |
+| `cosh_p5:1` | lat | typical | RD | 72.1 | 54.0 | 82.1 | 60.1 | 54.3 pxfm / 61.6 core-math |
 | `logistic_p2:1` | lat | typical | RD | — | — | — | — | 68.8 pxfm / 84.9 pxfm |
 | `logistic_p2:1` | thr | typical | RD | — | — | — | — | 12.3 pxfm / 26.3 pxfm |
 | `logistic_p2:2` | thr | typical | RD | — | — | — | — | 12.3 pxfm / — |
@@ -57,21 +59,21 @@ with the new programs spliced into the C of that commit. RU and RZ were not esti
 | `sinh_in:1` | lat | log | RD | 153.7 | — | 55.0 | — | — / 52.5 core-math |
 | `sinh_in:1` | thr | log | RD | 148.7 | — | 51.0 | — | — / 53.9 core-math |
 | `sinh_in:1` | thr | typical | RD | 185.7 | — | 55.1 | — | — / 55.8 core-math |
-| `sinh_p0:1` | lat | log | RD | 87.8 | 18.0 | 43.1 | 16.5 | 21.6 metallic / 25.7 metallic |
-| `sinh_p0:1` | thr | log | RD | 84.6 | 5.6 | 32.0 | 9.0 | 18.3 pxfm / 25.0 metallic |
-| `sinh_p0:2` | thr | log | RD | 84.7 | 6.0 | 41.5 | 8.1 | 18.3 pxfm / 25.0 metallic |
-| `sinh_p0:4` | thr | log | RD | 59.0 | 4.1 | 46.5 | 5.2 | 18.3 pxfm / 25.0 metallic |
-| `sinh_p0:8` | thr | log | RD | 35.1 | 4.0 | 12.6 | 4.1 | 18.3 pxfm / — |
-| `sinh_p0:1` | lat | typical | RD | 77.7 | 77.7 | 84.3 | 84.3 | 57.9 pxfm / 66.5 pxfm |
-| `sinh_p5:1` | lat | log | RD | 87.8 | 18.0 | 43.1 | 16.5 | 21.6 metallic / 25.7 metallic |
-| `sinh_p5:1` | thr | log | RD | 84.6 | 5.6 | 32.0 | 9.0 | 18.3 pxfm / 25.0 metallic |
-| `sinh_p5:2` | thr | log | RD | 84.7 | 6.0 | 41.5 | 8.1 | 18.3 pxfm / 25.0 metallic |
-| `sinh_p5:4` | thr | log | RD | 59.0 | 4.1 | 46.5 | 5.2 | 18.3 pxfm / 25.0 metallic |
-| `sinh_p5:8` | thr | log | RD | 35.1 | 4.0 | 12.5 | 4.1 | 18.3 pxfm / — |
-| `sinh_p5:1` | lat | typical | RD | 77.7 | 77.7 | 84.3 | 84.3 | 57.9 apple / 66.5 pxfm |
-| `sinh_p5:2` | thr | typical | RD | 15.9 | 16.9 | 22.1 | 22.9 | 14.7 apple / — |
-| `sinh_p5:4` | thr | typical | RD | 15.8 | 15.5 | 15.8 | 16.0 | 14.7 apple / — |
-| `sinh_p5:8` | thr | typical | RD | 15.0 | 15.0 | 11.1 | 11.1 | 14.7 apple / — |
+| `sinh_p0:1` | lat | log | RD | 87.8 | 18.9 | 43.1 | 16.6 | 21.6 metallic / 25.7 metallic |
+| `sinh_p0:1` | thr | log | RD | 84.6 | 6.5 | 32.0 | 8.9 | 18.3 pxfm / 25.0 metallic |
+| `sinh_p0:2` | thr | log | RD | 84.7 | 5.8 | 41.5 | 7.9 | 18.3 pxfm / 25.0 metallic |
+| `sinh_p0:4` | thr | log | RD | 59.0 | 3.9 | 46.5 | 4.9 | 18.3 pxfm / 25.0 metallic |
+| `sinh_p0:8` | thr | log | RD | 35.1 | 3.6 | 12.6 | 4.2 | 18.3 pxfm / — |
+| `sinh_p0:1` | lat | typical | RD | 77.7 | 56.6 | 84.3 | 63.4 | 57.9 pxfm / 66.5 pxfm |
+| `sinh_p5:1` | lat | log | RD | 87.8 | 18.9 | 43.1 | 16.6 | 21.6 metallic / 25.7 metallic |
+| `sinh_p5:1` | thr | log | RD | 84.6 | 6.5 | 32.0 | 8.9 | 18.3 pxfm / 25.0 metallic |
+| `sinh_p5:2` | thr | log | RD | 84.7 | 5.8 | 41.5 | 7.9 | 18.3 pxfm / 25.0 metallic |
+| `sinh_p5:4` | thr | log | RD | 59.0 | 3.9 | 46.5 | 4.9 | 18.3 pxfm / 25.0 metallic |
+| `sinh_p5:8` | thr | log | RD | 35.1 | 3.6 | 12.5 | 4.2 | 18.3 pxfm / — |
+| `sinh_p5:1` | lat | typical | RD | 77.7 | 56.6 | 84.3 | 63.4 | 57.9 apple / 66.5 pxfm |
+| `sinh_p5:2` | thr | typical | RD | 15.9 | 9.9 | 22.1 | 14.9 | 14.7 apple / — |
+| `sinh_p5:4` | thr | typical | RD | 15.8 | 9.5 | 15.8 | 9.8 | 14.7 apple / — |
+| `sinh_p5:8` | thr | typical | RD | 15.0 | 9.4 | 11.1 | 6.6 | 14.7 apple / — |
 | `tanh_cr:1` | lat | log | RD | 27.2 | — | 47.0 | — | — / 29.4 core-math |
 | `tanh_cr:1` | thr | log | RD | 17.1 | — | 40.5 | — | — / 26.5 core-math |
 | `tanh_cr:2` | thr | log | RD | 9.5 | — | 30.5 | — | — / 26.5 core-math |
@@ -103,7 +105,7 @@ with the new programs spliced into the C of that commit. RU and RZ were not esti
 
 ## Gaps left
 
-* On the typical domain the directed programs of `sinh`, `cosh` and `tanh` still evaluate `exp` twice, or divide twice: in progress.
+* `tanh_p0`, `tanh_p2_tab`, and `cr` of the three, on the typical domain: in progress.
 * `logistic_p2` and `logit_p2`: not begun.
 
 ## Tested

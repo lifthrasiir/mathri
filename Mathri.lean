@@ -5485,6 +5485,11 @@ public import Mathri.Sinh.F64.AnyMode.FullCr
 public import Mathri.Sinh.F64.AnyMode.FullInst
 public import Mathri.Sinh.F64.AnyMode.FullSinh
 public import Mathri.Sinh.F64.AnyMode.FullTanh
+public import Mathri.Sinh.F64.AnyMode.HypFn
+public import Mathri.Sinh.F64.AnyMode.HypInst
+public import Mathri.Sinh.F64.AnyMode.HypQ
+public import Mathri.Sinh.F64.AnyMode.HypRed
+public import Mathri.Sinh.F64.AnyMode.HypSum
 public import Mathri.Sinh.F64.CR.Acc
 public import Mathri.Sinh.F64.CR.AccKer
 public import Mathri.Sinh.F64.CR.AccPath
