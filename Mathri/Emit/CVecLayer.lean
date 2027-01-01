@@ -163,6 +163,11 @@ def x86Regs (isa : Isa) (R : Nat) : String := Id.run do
       let z := if e == .f32 then "-0.0f" else "-0.0"
       o := o ++ s!"{fn} {t} mr_neg_{e.n}_{R}({t} a) \{ return ({t}){p}xor_{s}({A "a"}, {p}set1_{s}({z})); }\n"
       o := o ++ s!"{fn} {t} mr_abs_{e.n}_{R}({t} a) \{ return ({t}){p}andnot_{s}({p}set1_{s}({z}), {A "a"}); }\n"
+      -- to the nearest integer in any rounding mode (`Mathri.IR.PrimNear`), and that integer
+      if e == .f64 then
+        let r := if R = 64 then "_mm512_roundscale_pd" else s!"{p}round_pd"
+        o := o ++ s!"{fn} {t} mr_rintd_{R}({t} a) \{ return ({t}){r}({A "a"}, 8); }\n"
+        o := o ++ s!"{fn} mr_u64_{R} mr_rinti_{R}({t} a) \{ return (mr_u64_{R})mr_add_f64_{R}(mr_rintd_{R}(a), ({t}){p}set1_pd(0x1.8p52)); }\n"
     | .u32 =>
       o := o ++ s!"{fn} {t} mr_mul_u32_{R}({t} a, {t} b) \{ return ({t}){p}mullo_epi32(({I})a, ({I})b); }\n"
     | .u64 =>
@@ -333,6 +338,10 @@ def neonRegs (isa : Isa) (R : Nat) : String := Id.run do
       o := o ++ s!"{fn} {t} mr_fma_{e.n}_{R}({t} a, {t} b, {t} c) \{ return ({t})vfma{q}_{e.n}({A "c"}, {A "a"}, {A "b"}); }\n"
       o := o ++ s!"{fn} {t} mr_neg_{e.n}_{R}({t} a) \{ return ({t})vneg{q}_{e.n}({A "a"}); }\n"
       o := o ++ s!"{fn} {t} mr_abs_{e.n}_{R}({t} a) \{ return ({t})vabs{q}_{e.n}({A "a"}); }\n"
+      -- to the nearest integer in any rounding mode (`Mathri.IR.PrimNear`), and that integer
+      if e == .f64 then
+        o := o ++ s!"{fn} {t} mr_rintd_{R}({t} a) \{ return ({t})vrndn{q}_f64({A "a"}); }\n"
+        o := o ++ s!"{fn} mr_u64_{R} mr_rinti_{R}({t} a) \{ return (mr_u64_{R})vcvtn{q}_s64_f64({A "a"}); }\n"
     | .u32 =>
       o := o ++ s!"{fn} {t} mr_mul_u32_{R}({t} a, {t} b) \{ return ({t})vmul{q}_u32({A "a"}, {A "b"}); }\n"
     | .u64 =>
@@ -501,6 +510,13 @@ def typeLevel (isa : Isa) (L : Nat) : String := Id.run do
   o := o ++ s!"{fn} {vt .u64 L} mv_zext_u32x{L}({vt .u32 L} a) \{ {perReg (vt .u64 L) P64 fun j => s!"mr_zext_{R64}({lanes32 j "a"})"} }\n"
   o := o ++ s!"{fn} {vt .f64 L} mv_ext_f32x{L}({vt .f32 L} a) \{ {perReg (vt .f64 L) P64 fun j => s!"mr_ext_{R64}(({rt .f32 H}){lanes32 j s!"mv_bits_f32x{L}(a)"})"} }\n"
   o := o ++ s!"{fn} {vt .u32 L} mv_trunc_u64x{L}({vt .u64 L} a) \{ {gather32 (vt .u32 L) "" fun j => s!"mr_trunc_{R64}({reg P64 j "a"})"} }\n"
+  -- the primitives of `Mathri.IR.PrimNear`
+  o := o ++ s!"{fn} {vt .f64 L} mv_rintd_x{L}({vt .f64 L} a) \{ {perReg (vt .f64 L) P64 fun i => s!"mr_rintd_{R64}({reg P64 i "a"})"} }\n"
+  o := o ++ s!"{fn} {vt .u32 L} mv_rintw_x{L}({vt .f64 L} a) \{ {gather32 (vt .u32 L) "" fun j => s!"mr_trunc_{R64}(mr_rinti_{R64}({reg P64 j "a"}))"} }\n"
+  o := o ++ s!"{fn} {vt .f64 L} mv_snapd_x{L}({vt .f64 L} a) \{
+  return mv_ofbits_u64x{L}(mv_and_u64x{L}(mv_add_u64x{L}(mv_bits_f64x{L}(a), ({vt .u64 L})MV_K_u64x{L}(0x1000)), ({vt .u64 L})MV_K_u64x{L}(~UINT64_C(0x1fff))));
+}
+"
   o := o ++ s!"{fn} {vt .f32 L} mv_rnd_f64x{L}({vt .f64 L} a) \{ {gather32 (vt .f32 L) s!"({rt .f32 R32})" fun j => s!"({uh})mr_rnd_{R64}({reg P64 j "a"})"} }\n"
   o := o ++ s!"{fn} {vt .f64 L} mv_cvtd_u64x{L}({vt .u64 L} a) \{ {perReg (vt .f64 L) P64 fun j => s!"mr_cvtd_{R64}({reg P64 j "a"})"} }\n"
   o := o ++ s!"{fn} {vt .f32 L} mv_cvtf_u64x{L}({vt .u64 L} a) \{ {gather32 (vt .f32 L) s!"({rt .f32 R32})" fun j => s!"({uh})mr_cvtf_{R64}({reg P64 j "a"})"} }\n"

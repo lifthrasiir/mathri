@@ -3474,6 +3474,7 @@ public import Mathri.F64.PiDist
 public import Mathri.F64.Scale
 public import Mathri.F64.Sign
 public import Mathri.F64.SignBit
+public import Mathri.F64.Snap
 public import Mathri.F64.Split
 public import Mathri.F64.Sqrt
 public import Mathri.Hypot.F32.AnyMode.Fn
@@ -6054,6 +6055,8 @@ public import Mathri.Sin.F32.AnyMode.Row
 public import Mathri.Sin.F32.AnyMode.RowDir
 public import Mathri.Sin.F32.AnyMode.RowErr
 public import Mathri.Special.Sinc.F64.AnyMode.NoFmaFn
+public import Mathri.Special.Sincos.F32.Any
+public import Mathri.Special.Sincos.F32.Far
 public import Mathri.Special.Sincpi.F32.P0.Any
 public import Mathri.Special.Trigamma.F32.P0.Any
 

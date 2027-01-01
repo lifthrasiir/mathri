@@ -10,6 +10,9 @@ Estimates are those of `tools/m4est.py` and `tools/zen5est.py` before and after,
 * `Mathri/Sin/F32/AnyMode/RowErr.lean`, `Row.lean`, `RowDir.lean`: the row kernel of `sinf` and `cosf` in every mode.
 * `Mathri/{Sin,Cos}/F32/CR/RowCert.lean`, `RowInst.lean`: `mathri_sinf_cr` and `mathri_cosf_cr` with it in the directed modes.
 * `Mathri/{Sin,Cos}/F32/CrAlt.lean`: these as the `_p0` programs of every mode that the scalar `_p0`, `_p3` and `_p12` run outside round-to-nearest.
+* `Mathri/F64/Snap.lean`: a binary64 value rounded to 40 bits on its word converts to binary32 faithfully in every mode.
+* `Mathri/Emit/CVec.lean`, `CVecLayer.lean`: `rintd`, `rintw`, `snapd` in the vector layers.
+* `Mathri/Special/Sincos/F32/Any.lean`, `Far.lean`, `P0/Gen.lean`, `Mathri/Registry/Special/Sincos.lean`: `mathri_sincosf_p0` in the directed modes without a change of mode, and one Payne–Hanek reduction for both results in every mode.
 
 ## Estimates
 
@@ -23,3 +26,17 @@ Estimates are those of `tools/m4est.py` and `tools/zen5est.py` before and after,
 | sinf_cr:1 | thr | log | RU | 22.4 | 22.5 | 32.76 | 31.07 | — |
 | cosf_cr:1 | lat | log | RU | 61.3 | 56.8 | 56.5 | 49.2 | 50.11 / — |
 | cosf_cr:1 | thr | log | RU | 22.4 | 22.6 | 32.38 | 30.72 | — |
+| sincosf_p0:1 | lat | typical | RD | 160.1 | 46.0 | 51.1 | 55.0 | 44.9 / 63.0 |
+| sincosf_p0:1 | thr | typical | RD | 154.1 | 8.0 | 51.0 | 18.03 | 10.7 / 22.05 |
+| sincosf_p0:4 | lat | typical | RD | 183.2 | 68.0 | — | 82.2 | — |
+| sincosf_p0:4 | thr | typical | RD | 44.8 | 7.0 | — | 11.55 | — |
+| sincosf_p0:8 | lat | typical | RD | 207.7 | 100.2 | — | 92.1 | — |
+| sincosf_p0:8 | thr | typical | RD | 25.3 | 7.5 | — | 6.74 | — |
+| sincosf_p0:16 | lat | typical | RD | 237.2 | 131.4 | — | 135.7 | — |
+| sincosf_p0:16 | thr | typical | RD | 14.3 | 7.9 | — | 6.24 | — |
+| sincosf_p0:1 | lat | log | RN | 59.1 | 48.5 | 62.0 | 51.2 | 46.5 / 67.5 |
+| sincosf_p0:1 | thr | log | RN | 39.0 | 21.9 | 41.85 | 33.51 | 21.3 / 30.6 |
+| sincosf_p0:4 | lat | log | RN | 127.7 | 115.4 | 153.3 | 133.0 | — |
+| sincosf_p0:4 | thr | log | RN | 20.7 | 13.7 | 32.22 | 23.06 | — |
+| sincosf_p0:1 | lat | log | RD | — | 55.4 | — | 58.6 | 46.5 / 67.5 |
+| sincosf_p0:1 | thr | log | RD | — | 23.7 | — | 38.01 | 21.4 / 31.9 |
