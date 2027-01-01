@@ -13,6 +13,7 @@
 * `Mathri/Erfc/F64/AnyMode/{Fn,Spec}.lean`, `Cert.lean`, `Cert/Rows*.lean`: new, the directed modes of `erfc` with FMA and the checks of their rows.
 * `Mathri/Erfc/F64/{P0,P5}/Row/Gen.lean`: `alt` runs them on the rows.
 * `Mathri/Erfc/F64/CR/DirInst.lean`: new, `erfc_cr` with them; `Mathri/Registry.lean` takes it in place of `Mathri.Erfc.F64.CR.Row.Gen` (the ladder and `crModes64`).
+* `Mathri/Special/Ndtri/F64/AnyMode/Row/{Fn,Model,Rel,Table,Cell,Ker,Spec}.lean`: new, the directed modes of `ndtri_p3` with FMA on the table of round-to-nearest, and their proof from its checks; `Mathri/Special/Ndtri/F64/P3/Inst.lean` (`altRow`) and `Mathri/Registry/Special/Ndtri.lean` (`altModes64`) register them.
 
 ## Cells
 
@@ -51,3 +52,13 @@ Every number is an estimate, by `tools/m4est.py` and `tools/zen5est.py`, before 
 | erfc_p5:2 | thr | typical | RD | 36.2 | 8.8 | 48.8 | 25.5 | 31.1 / — |
 | erfc_p5:4 | thr | typical | RD | 32.5 | 7.8 | 38.1 | 12.5 | 31.1 / — |
 | erfc_p5:8 | thr | typical | RD | 32.7 | 7.8 | 29.8 | 7.8 | 31.1 / — |
+| ndtri_p3:1 | lat | typical | RD | 160.1 | 65.0 | 177.2 | 67.0 | 70.6 / 75.0 |
+| ndtri_p3:1 | thr | typical | RD | 33.6 | 10.8 | 61.2 | 17.0 | 15.5 / 20.3 |
+| ndtri_p3:2 | thr | typical | RD | 38.0 | 9.0 | 53.3 | 17.3 | 15.5 / 20.3 |
+| ndtri_p3:4 | thr | typical | RD | 42.8 | 10.3 | 36.6 | 9.3 | 15.5 / 20.3 |
+| ndtri_p3:8 | thr | typical | RD | 33.6 | 10.2 | 22.4 | 6.8 | 15.5 / 20.3 |
+| ndtri_p3:1 | lat | log | RD | 146.7 | 118.6 | 155.1 | 114.1 | — / 129 |
+| ndtri_p3:1 | thr | log | RD | 28.4 | 27.3 | 52.1 | 43.1 | 19.6 / 36 |
+| ndtri_p3:2 | thr | log | RD | 31.2 | 19.5 | 44.5 | 37.9 | 19.6 / 36 |
+| ndtri_p3:4 | thr | log | RD | 36.0 | 18.8 | 29.7 | 24.4 | 19.6 / 36 |
+| ndtri_p3:8 | thr | log | RD | 26.1 | 16.6 | 18.6 | 14.9 | 19.6 / 36 |
