@@ -83,7 +83,7 @@ mode column says so. RU and RZ run the same program as RD. Every row is of the b
   * The same three with 4 lanes, against their scalar versions: 16M each, 0 differ.
   * `rsqrt_p2` (scalar, RN only): 3.2M, 0 over 4 ulp.
   * `cbrt_p15`, `_p24`, their directed programs, with FMA and without, scalar and 2, 4, 8 lanes: 28M, 0 over the bound.
-  * `cbrtf_p6` (scalar, GCC, against `cbrtl`, itself checked against MPFR on a sample): 7 of the 16 parts of an exhaustive run over every binary32, 7.5G results, 0 over the bound (at most 46.5 ulp); the other parts are still running.
+  * `cbrtf_p6` (scalar, GCC, against `cbrtl`, itself checked against MPFR on a sample): every binary32 in the four modes, 17.1G results, 0 over the bound (at most 46.5 ulp).
 * Not tested: the public names and their wrappers (`MATHRI_RM_ALT` in the place of `MATHRI_RM_ALT64`), which need the full print; exception
   flags; AArch64; the FMA-free `rsqrt_p2`.
 
