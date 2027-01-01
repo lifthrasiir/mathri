@@ -14,6 +14,7 @@ New modules:
 * `Mathri/{Expm1,Exp2m1,Exp10m1}/F32/CR/GenVec.lean`: the SPMD `cr`, its slow path as vector code.
 * `Mathri/Exp2/F32/CR/CellKer.lean`: what the axiom says of a table kernel's value, and the ends of the interval from it.
 * `Mathri/Exp2/F32/IN/DirFn.lean`, `Mathri/{Exp2,Exp,Expm1,Exp2m1}/F32/IN/DirTab.lean`: `_in` in the directed modes on the table of `cr`.
+* `Mathri/Special/Exprel/F32/P0/TabEx.lean`: `exprelf` with FMA on the table of `expm1f`.
 
 Changed:
 
@@ -23,8 +24,9 @@ Changed:
 * `Mathri/{Exp2,Exp}/F32/IN/GenTab.lean`, `Mathri/{Expm1,Exp2m1}/F32/IN/Gen.lean`: run `DirTab`. `MathriTMD.lean`: two calls take the axiom's statement.
 * `Mathri/Exp2m1/F32/P0/DirSpec.lean`: two lemmas public.
 * `Mathri/Registry.lean`: the above; `progAx`, a rung whose theorem rests on an axiom. `mathri_{expm1f,exp2m1f,exp10m1f}_cr_cp` serve nothing now and are not registered.
+* `Mathri/Registry/Special/Exprel.lean`: `exprelf` with FMA runs `TabEx`. `Mathri/Special/Exprel/F32/P0/AnyEx.lean`: a comment.
 * `Mathri/Registry/Tables.lean` (one table), `Mathri.lean`.
-* `docs/{exptab,expf,exp2f,exp10f,expm1f,exp2m1f,exp10m1f}.md`.
+* `docs/{exptab,expf,exp2f,exp10f,expm1f,exp2m1f,exp10m1f,exprel}.md`.
 
 Axioms: none is new. The scalar FMA `p0` … `p20` of `expf`, `exp2f`, `exp10f` rest on `Mathri.TMD.<f>_cell` in round-to-nearest too, where they needed none before (as the FMA-free `exp10f_p0` does).
 
@@ -310,6 +312,22 @@ Cycles, latency (`lat`) or per element (`thr`). "Before" is the estimate of `too
 | `exp2m1f_in`:4 | thr | log | RD, RU, RZ | 11.3 (12.4) | 11.4 | 10.0 (12.1) | 10.5 | — / — |
 | `exp2m1f_in`:8 | thr | typical | RD, RU, RZ | 10.3 (11.8) | 6.9 | 7.7 (7.8) | 5.5 | — / — |
 | `exp2m1f_in`:8 | thr | log | RD, RU, RZ | 11.0 (11.8) | 10.9 | 8.3 (8.4) | 7.9 | — / — |
+| `exprelf` p0:1 | lat | typical | RN | 97.0 (103.9) | 46.6 | 103.8 (109.2) | 51.1 | 88.8 gsl / 90.3 gsl |
+| `exprelf` p0:1 | thr | typical | RN | 26.2 (26.7) | 5.8 | 39.1 (37.6) | 8.2 | — / — |
+| `exprelf` p0:1 | lat | log | RN | 39.4 (39.1) | 38.2 | 45.2 (50.6) | 43.7 | — / — |
+| `exprelf` p0:1 | thr | log | RN | 22.3 (20.4) | 22.5 | 30.6 (31.5) | 30.8 | — / — |
+| `exprelf` p0:1 | lat | typical | RD, RU, RZ | 96.6 (96.2) | 59.4 | 102.5 (103.7) | 60.8 | — / 90.3 gsl |
+| `exprelf` p0:1 | thr | typical | RD, RU, RZ | 22.4 (23.0) | 7.2 | 31.8 (33.5) | 10.4 | — / — |
+| `exprelf` p0:1 | lat | log | RD, RU, RZ | 49.2 (48.1) | 48.0 | 54.2 (59.5) | 53.3 | 43.6 gsl (RZ) / 52.7 gsl |
+| `exprelf` p0:1 | thr | log | RD, RU, RZ | 21.9 (21.0) | 21.6 | 32.3 (32.5) | 32.4 | — / — |
+| `exprelf` p0:4 | thr | typical | RN | 13.0 (14.9) | 4.5 | 11.0 (11.6) | 5.4 | — / — |
+| `exprelf` p0:4 | thr | log | RN | 8.6 (10.8) | 9.1 | 7.7 (10.4) | 7.3 | — / — |
+| `exprelf` p0:8 | thr | typical | RN | 12.5 (14.1) | 4.6 | 7.1 (7.9) | 3.9 | — / — |
+| `exprelf` p0:8 | thr | log | RN | 9.3 (11.4) | 9.3 | 8.0 (8.4) | 6.2 | — / — |
+| `exprelf` p0:4 | thr | typical | RD, RU, RZ | 10.0 (11.3) | 6.0 | 9.0 (8.5) | 7.1 | — / — |
+| `exprelf` p0:4 | thr | log | RD, RU, RZ | 13.4 (14.3) | 14.6 | 12.9 (13.1) | 12.8 | — / — |
+| `exprelf` p0:8 | thr | typical | RD, RU, RZ | 9.8 (11.4) | 6.1 | 5.2 (4.8) | 4.7 | — / — |
+| `exprelf` p0:8 | thr | log | RD, RU, RZ | 12.7 (14.4) | 12.9 | 7.3 (7.2) | 7.6 | — / — |
 
 ## Slower than before
 
@@ -323,4 +341,4 @@ Cycles, latency (`lat`) or per element (`thr`). "Before" is the estimate of `too
 
 * `exp2f_p0`, `expf_p0`, `exp10f_p0` scalar throughput, typical, on the M4 (5.0 against Apple's 4.01, all modes): the kernel needs the operations it has; the estimator cannot tell 4 from 5.
 * `exp2f_p0` scalar latency, typical (33.3 against core-math's 30.4 on the M4, 31.5 against 30.4 on the 9700X): within the noise, or just outside it.
-* `exprelf_p0` scalar latency (1.10–1.21 times gsl's): not done.
+* `exprelf_p0` scalar latency on log-uniform inputs in the directed modes, on the M4 (48.0 against gsl's 43.6, 1.10): most of these inputs are outside the range of the table, and their path has not changed.
