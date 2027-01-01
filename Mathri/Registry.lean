@@ -2572,7 +2572,7 @@ def asin : Fam where
     rungAt (.p 2) asinCells
       (prog Atan.ofAsin Atan.F64.P2.Inst.asin_p2),
     asinCells,
-    progV Atan.ofAsinCR Atan.F64.CR.GeoGen.asin_cr Atan.F64.CR.Inst.asin_cr_spmd]
+    progV Atan.ofAsinCR Atan.F64.CR.GeoGen.asin_cr Atan.F64.CR.GenV.asin_cr_spmd]
   ladderNoFma := [
     rungAt (.p 26) (prog Atan.ofAsin Atan.F64.P18.NoFma.Gen.certified)
       (prog Atan.ofAsin Atan.F64.P26.Inst.asin_p26NoFma),
@@ -2617,7 +2617,7 @@ def acosLadder (cr : Rung Atan.acos) : List (Rung Atan.acos) := [
     cr]
 
 /-- `mathri_acos_cr` with FMA: on cells of `x²` in scalar code, on a square root in the SPMD versions. -/
-def acosCR : Rung Atan.acos := progV Atan.ofAcosCR Atan.F64.CR.GeoGen.acos_cr Atan.F64.CR.Inst.acos_cr_spmd
+def acosCR : Rung Atan.acos := progV Atan.ofAcosCR Atan.F64.CR.GeoGen.acos_cr Atan.F64.CR.GenV.acos_cr_spmd
 
 def acos : Fam where
   F := Atan.acos
