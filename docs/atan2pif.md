@@ -11,7 +11,7 @@ Measured as in [timings.md](timings.md) with the latency chained through `y`. Bl
 <a href="https://lifthrasiir.github.io/mathri/speed/?cpu=apple-m4#atan2pif"><img src="https://lifthrasiir.github.io/mathri/speed/inserts/atan2pif.apple-m4.svg" alt="atan2pif on Apple M4" width="49%"></a>
 </p>
 
-The M4 timings of `_cr` with FMA in round-to-nearest are of the present program ([Rows](#rows)); the SPMD versions still run the former one. Both were also measured on a cloud x86 machine (an Intel Xeon virtual machine at 2.1 GHz, clang 18, `-O3 -march=x86-64-v3`, by [`tests/proto/atrig32_bench.c`](../tests/proto/atrig32_bench.c) on the C printed from Lean; time-stamp counter ticks, as the machine gives no cycle counter; the minimum of 10 runs, whose medians are 10–30% higher on this shared machine), latency / throughput:
+The M4 timings of `_cr` with FMA in round-to-nearest are of the present program ([Rows](#rows)). It and the former one were also measured on a cloud x86 machine (an Intel Xeon virtual machine at 2.1 GHz, clang 18, `-O3 -march=x86-64-v3`, by [`tests/proto/atrig32_bench.c`](../tests/proto/atrig32_bench.c) on the C printed from Lean; time-stamp counter ticks, as the machine gives no cycle counter; the minimum of 10 runs, whose medians are 10–30% higher on this shared machine), latency / throughput:
 
 | Function | new | former `_cr` | CORE-MATH |
 |---|---|---|---|
@@ -63,7 +63,7 @@ The products of the test lie below and above `v` (`ziv_pass'`), and the gate is 
 
 ## The `_pN` programs
 
-`mathri_atan2pif_p0` and `mathri_atan2pif_p12`, in scalar code with FMA and without, and with FMA the SPMD `_p0`, are the programs of [`atan2f`](atan2f.md#the-_pn-programs) on the [rows](#rows) of `mathri_atan2pif_cr`, with the coefficients over `π` (`Mathri/Atanpi/F32/P0/Atan2Row.lean`, `P12/Atan2Row.lean`): 1 and 2<sup>12</sup> ulp, no axiom. `_p0` also runs the scalar names up to `_p11`, and `_p12` those above. In the other rounding modes they run themselves in round-to-nearest.
+`mathri_atan2pif_p0` and `mathri_atan2pif_p12`, in scalar code with FMA and without, and with FMA the SPMD `_p0`, are the programs of [`atan2f`](atan2f.md#the-_pn-programs) on the [rows](#rows) of `mathri_atan2pif_cr`, with the coefficients over `π` (`Mathri/Atanpi/F32/P0/Atan2Row.lean`, `P12/Atan2Row.lean`): 1 and 2<sup>12</sup> ulp, no axiom. `_p0` also runs the scalar names up to `_p11`, and `_p12` those above. In the other rounding modes they run the program of [Directed rounding modes](#directed-rounding-modes), and where it does not decide themselves in round-to-nearest.
 
 The names below are those of the SPMD versions, with FMA and without. They are the shell of `_p0` (the special values of C23 F.10.1.5 exact, NaN, the sign of
 `y`) around the general case of an [`atan2f`](atan2f.md#the-_pn-programs) tier times `RN(1/π)` in binary32
@@ -107,13 +107,13 @@ The axiom `Mathri.TMD.atan2pif_tmd` (`Mathri/Atanpi/F32/CR/Atan2TMD.lean`) says 
 
 ## Rows
 
-`mathri_atan2pif_cr` in scalar code, with FMA and without, runs the row program of `mathri_atan2f_cr` ([atan2f.md](atan2f.md#rows)) with the tables of `arctan/π` (`Mathri/Atanpi/F32/CR/Atan2Row/`): one division, a table of 401 centres and a rounding test, proved with no axiom. The program above is its slow path, which still needs `Mathri.TMD.atan2pif_tmd`. The directed rounding modes and the SPMD versions are unchanged. It was tested as `mathri_atan2f_cr`: 0 wrong; on the present centres 5.2·10<sup>7</sup> tests with FMA and 4.3·10<sup>7</sup> without.
+`mathri_atan2pif_cr` with FMA, and in scalar code without, runs the row program of `mathri_atan2f_cr` ([atan2f.md](atan2f.md#rows)) with the tables of `arctan/π` (`Mathri/Atanpi/F32/CR/Atan2Row/`): one division, a table of 401 centres and a rounding test, proved with no axiom. The program above is its slow path, which still needs `Mathri.TMD.atan2pif_tmd`. It was tested as `mathri_atan2f_cr`: 0 wrong; on the present centres 5.2·10<sup>7</sup> tests with FMA and 4.3·10<sup>7</sup> without. In round-to-nearest the test is that of the FMA-free `mathri_atan2f_cr`, as this function comes next to the binary32 `±1/2` and `±1`; where it fails, mostly for a result below `2^-126`, the result is `v` rounded if `v·(1 - 2^-45)` and `v·(1 + 2^-45)` round to one value (`Mathri.Atan2.Row.gateFn`, [`Gate32.lean`](../Mathri/Atan2/Row/Gate32.lean)). SPMD code has that second test alone (`zivFn`, [`Ziv32.lean`](../Mathri/Atan2/Row/Ziv32.lean)).
 
 ## Directed rounding modes
 
-Outside round-to-nearest, `atan2pif` first runs another program in the caller's mode ([`Mathri/Atanpi/F32/AnyMode/`](../Mathri/Atanpi/F32/AnyMode/), [why](../DEVELOPING.md#no-change-of-mode-in-the-directed-modes)): the angle in binary64 within 2<sup>-48</sup> of it, relatively, plus 2<sup>-47</sup> (`Mathri.Atan2.Any.tM_spec`), times `1/π`. The `pN` round it, with FMA or without. `cr` returns it if both ends of the error round to one value; otherwise, and for zeros, infinities and results below 2<sup>-125</sup>, it takes the end of the interval version that the mode selects.
+Outside round-to-nearest, `atan2pif` first runs another program in the caller's mode ([why](../DEVELOPING.md#no-change-of-mode-in-the-directed-modes)). With FMA, `cr` and the `pN` run the row program of [`atan2f`](atan2f.md#directed-rounding-modes) for these modes on the tables of `arctan/π` (`mathri_atan2pif_cr_any`, [`Mathri/Atanpi/F32/CR/Atan2Row/Any.lean`](../Mathri/Atanpi/F32/CR/Atan2Row/Any.lean)). Next to `±1/2` and `±1` no test on an approximation can tell on which side of these binary32 values the result lies, so there the shell takes quotients below about `2^-25` as `2^-25`, as [`_in`](#the-interval-version-with-fma) does: no binary32 lies between the two results, and they round to one value in the directed modes (`sameSide_gap`, `isRound_gap` in [`Mathri/F32/DirGap.lean`](../Mathri/F32/DirGap.lean)). Its slow path, and the program without FMA, is this ([`Mathri/Atanpi/F32/AnyMode/`](../Mathri/Atanpi/F32/AnyMode/)): the angle in binary64 within 2<sup>-48</sup> of it, relatively, plus 2<sup>-47</sup> (`Mathri.Atan2.Any.tM_spec`), times `1/π`. The `pN` without FMA round it. `cr` returns it if both ends of the error round to one value; otherwise, and for zeros, infinities and results below 2<sup>-125</sup>, it takes the end of the interval version that the mode selects.
 
-Without FMA, `_in` first takes the binary32 cell of that angle and its error bound, in the caller's mode.
+Without FMA, `_in` first takes the binary32 cell of that angle and its error bound, in the caller's mode; with FMA it takes that of the kernel of the rows, as [`atan2f_in`](atan2f.md#interval-version) (`Mathri/Atanpi/F32/IN/Atan2RowAny.lean`).
 
 
 ## The interval version with FMA

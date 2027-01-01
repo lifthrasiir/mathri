@@ -25,6 +25,9 @@ open Mathri.Real (atan2R)
 
 set_option exponentiation.threshold 2000
 
+/-- The pool of `runM`. -/
+local notation "consts" => (fun w => (ExecFloat.Binary.ofNatBits w : Binary32))
+
 /-- Whether the words leave the range: the sign bit is set. -/
 def outWw (lo hi : BitVec 32) : BitVec 32 :=
   ((lo - 1#32) ||| (0x7f7fffff#32 - hi)) ||| (hi - 0x0e000000#32)
@@ -67,13 +70,13 @@ def loIRw (cl : Bool) {Γ : List Ty} : Exp (.bool :: .u32 :: .u32 :: .u32 :: Γ)
           (.ite (v# 3) (v# 2) (v# 0))))
   else .ite (v# 0) (v# 1) (v# 2)
 
-private theorem loIRw_eval (cl inv : Bool) {Γ : List Ty} (ax ay ux : BitVec 32) (ρ : Env Γ) :
-    (loIRw cl).evalP (fun w => ExecFloat.Binary.ofNatBits w) (.cons inv (.cons ax (.cons ay (.cons ux ρ)))) =
+private theorem loIRw_eval (m : Mode) (cl inv : Bool) {Γ : List Ty} (ax ay ux : BitVec 32) (ρ : Env Γ) :
+    (loIRw cl).evalM m consts (.cons inv (.cons ax (.cons ay (.cons ux ρ)))) =
       loWw cl inv ax ay ux := by
   cases cl
   · rfl
   · unfold loIRw loWw
-    simp only [ite_true, Exp.evalP, Env.get, decide_eq_true_eq]
+    simp only [ite_true, Exp.evalM, Env.get, decide_eq_true_eq]
 
 /-- The range test and the rows, on `[hi, lo, inv, …]`. -/
 def rowBody32W (K : Tab) {τ : Ty} (tail : Exp Ctx32 τ)
@@ -102,20 +105,19 @@ def rowIR32W (K : Tab) (cl : Bool) {τ : Ty} (tail : Exp Ctx32 τ)
   (.let_ "lo" (loIRw cl)
   (.let_ "hi" (.ite (v# 1) (v# 3) (v# 2)) (rowBody32W K tail slow)))))))
 
-private theorem rowBody32W_eval (K : Tab) {τ : Ty} (tail : Exp Ctx32 τ)
+private theorem rowBody32W_eval (m : Mode) (K : Tab) {τ : Ty} (tail : Exp Ctx32 τ)
     (slow : ∀ {Γ : List Ty}, Exp Γ .f32 → Exp Γ .f32 → Exp Γ τ) {f : Binary32 → Binary32 → τ.denote}
     (hs : ∀ {Γ : List Ty} (a b : Exp Γ .f32) (ρ : Env Γ),
-      (slow a b).eval ρ = f (a.eval ρ) (b.eval ρ)) (y x : Binary32) (hi lo ax ay ux uy : BitVec 32)
+      (slow a b).evalM m consts ρ = f (a.evalM m consts ρ) (b.evalM m consts ρ)) (y x : Binary32) (hi lo ax ay ux uy : BitVec 32)
     (inv : Bool) :
-    (rowBody32W K tail slow).eval (.cons hi (.cons lo (.cons inv (.cons ax (.cons ay (.cons ux
+    (rowBody32W K tail slow).evalM m consts (.cons hi (.cons lo (.cons inv (.cons ax (.cons ay (.cons ux
         (.cons uy (.cons x (.cons y .nil))))))))) =
       if (outWw lo hi).toNat < (0x80000000#32).toNat then
-        (fetch32 K tail).eval (.cons (octW uy ux inv <<< 1)
+        (fetch32 K tail).evalM m consts (.cons (octW uy ux inv <<< 1)
           (.cons (rowWw lo hi <<< 1) (.cons hi (.cons lo (.cons inv
             (.cons ax (.cons ay (.cons ux (.cons uy (.cons x (.cons y .nil)))))))))))
       else f y x := by
-  unfold Exp.eval at hs ⊢
-  simp only [rowBody32W, Exp.evalP, Env.get, hs, decide_eq_true_eq]
+  simp only [rowBody32W, Exp.evalM, Env.get, hs, decide_eq_true_eq]
   rfl
 
 /-! ## The arguments -/
@@ -365,21 +367,22 @@ private theorem moved_words {y x : Binary32} {cl inv : Bool} {lo hi : BitVec 32}
       exact same (by omega) (by rw [← e]; exact h1) (by omega) (by omega)
         (by simp only [Bool.false_eq_true, ite_false]; exact e)
 
-/-- **The shell**: the slow path, or `tail` on the arguments of a kernel for `κ·atan2(y', x')`. -/
-theorem rowIR32W_moved {K : Tab} {κ : ℝ} (hK : TabOK K κ)
+/-- **The shell**: the slow path, or `tail` on the arguments of a kernel for `κ·atan2(y', x')`,
+in any mode. -/
+theorem rowIR32W_movedM (m : Mode) {K : Tab} {κ : ℝ} (hK : TabOK K κ)
     (hz : K.T.getD 0 0 = 0#64 ∧ K.T.getD 1 0 = 0#64) (hT : K.T.length = 2 ^ 10)
     (hO : K.O.length = 2 ^ 4) (cl : Bool) {τ : Ty} (tail : Exp Ctx32 τ)
     (slow : ∀ {Γ : List Ty}, Exp Γ .f32 → Exp Γ .f32 → Exp Γ τ) {f : Binary32 → Binary32 → τ.denote}
     (hs : ∀ {Γ : List Ty} (a b : Exp Γ .f32) (ρ : Env Γ),
-      (slow a b).eval ρ = f (a.eval ρ) (b.eval ρ)) (y x : Binary32) :
-    (rowIR32W K cl tail slow).eval (.cons x (.cons y .nil)) = f y x ∨
+      (slow a b).evalM m consts ρ = f (a.evalM m consts ρ) (b.evalM m consts ρ)) (y x : Binary32) :
+    (rowIR32W K cl tail slow).evalM m consts (.cons x (.cons y .nil)) = f y x ∨
       (F32.Fin32 y ∧ F32.Fin32 x ∧ F32.val y ≠ 0 ∧ F32.val x ≠ 0 ∧ ∃ y' x' : Binary32,
         Moved cl (F32.val y) (F32.val x) (F32.val y') (F32.val x') ∧
         ∃ (H A₀ C₀ : ℝ) (i j h l ax ay ux uy : BitVec 32) (inv : Bool),
           RowArg κ (κ * atan2R (F32.val y') (F32.val x')) H A₀ C₀ (ofW l) (ofW h) (at2 K.T i 0)
             (at2 K.T i 1) (at2 K.O j 0) (at2 K.O j 1) ∧
-          (rowIR32W K cl tail slow).eval (.cons x (.cons y .nil)) =
-            tail.eval (.cons (at2 K.O j 1) (.cons (at2 K.O j 0) (.cons (at2 K.T i 1) (.cons (at2 K.T i 0)
+          (rowIR32W K cl tail slow).evalM m consts (.cons x (.cons y .nil)) =
+            tail.evalM m consts (.cons (at2 K.O j 1) (.cons (at2 K.O j 0) (.cons (at2 K.T i 1) (.cons (at2 K.T i 0)
               (.cons (ofW h) (.cons (ofW l) (.cons (j <<< 1) (.cons (i <<< 1) (.cons h
               (.cons l (.cons inv (.cons ax (.cons ay (.cons ux (.cons uy (.cons x
                 (.cons y .nil)))))))))))))))))) := by
@@ -391,17 +394,17 @@ theorem rowIR32W_moved {K : Tab} {κ : ℝ} (hK : TabOK K κ)
     ⟨_, rfl⟩
   obtain ⟨hi, eh⟩ : ∃ w, w = if inv = true then wordOf y &&& 0x7fffffff#32 else wordOf x &&& 0x7fffffff#32 :=
     ⟨_, rfl⟩
-  have r : (rowIR32W K cl tail slow).eval (.cons x (.cons y .nil)) =
+  have r : (rowIR32W K cl tail slow).evalM m consts (.cons x (.cons y .nil)) =
       if (outWw lo hi).toNat < (0x80000000#32).toNat then
-        (fetch32 K tail).eval (.cons (octW (wordOf y) (wordOf x) inv <<< 1)
+        (fetch32 K tail).evalM m consts (.cons (octW (wordOf y) (wordOf x) inv <<< 1)
           (.cons (rowWw lo hi <<< 1) (.cons hi (.cons lo (.cons inv
             (.cons (wordOf x &&& 0x7fffffff#32) (.cons (wordOf y &&& 0x7fffffff#32)
               (.cons (wordOf x) (.cons (wordOf y) (.cons x (.cons y .nil)))))))))))
       else f y x := by
-    have e := loIRw_eval (Γ := [.u32, .f32, .f32]) cl inv (wordOf x &&& 0x7fffffff#32) (wordOf y &&& 0x7fffffff#32) (wordOf x)
+    have e := loIRw_eval m (Γ := [.u32, .f32, .f32]) cl inv (wordOf x &&& 0x7fffffff#32) (wordOf y &&& 0x7fffffff#32) (wordOf x)
       (.cons (wordOf y) (.cons x (.cons y .nil)))
     rw [← el] at e
-    rw [← rowBody32W_eval K tail slow hs]
+    rw [← rowBody32W_eval m K tail slow hs]
     subst eh
     rw [← e, ei]
     rfl
@@ -426,7 +429,7 @@ theorem rowIR32W_moved {K : Tab} {κ : ℝ} (hK : TabOK K κ)
     rw [← vy] at y1 y2 y3
     obtain ⟨i9, H, A₀, C₀, R⟩ := rowArg32W hK hz (inv := false) fy' fx' hy0 hx0 ay ax vy vx y1 y2 y3
       (x3 (by omega)) l3 h4 (by omega)
-    rw [fetch32_eval hT hO tail (by omega) (octW_lt _ _ _)] at r
+    rw [fetch32_evalM m hT hO tail (by omega) (octW_lt _ _ _) (by omega) (by omega)] at r
     exact ⟨H, A₀, C₀, _, _, _, _, _, _, _, _, _, R, r⟩
   · simp only [ite_true] at l1 l2
     rw [← l1] at wx
@@ -437,8 +440,56 @@ theorem rowIR32W_moved {K : Tab} {κ : ℝ} (hK : TabOK K κ)
     rw [← vy] at y1 y2 y3
     obtain ⟨i9, H, A₀, C₀, R⟩ := rowArg32W hK hz (inv := true) fy' fx' hy0 hx0 ax ay vx vy x1 x2 x3
       (y3 (by omega)) l3 h4 (by omega)
-    rw [fetch32_eval hT hO tail (by omega) (octW_lt _ _ _)] at r
+    rw [fetch32_evalM m hT hO tail (by omega) (octW_lt _ _ _) (by omega) (by omega)] at r
     exact ⟨H, A₀, C₀, _, _, _, _, _, _, _, _, _, R, r⟩
+
+/-- **The shell** without the clamp, in any mode. -/
+theorem rowIR32W_casesM (m : Mode) {K : Tab} {κ : ℝ} (hK : TabOK K κ)
+    (hz : K.T.getD 0 0 = 0#64 ∧ K.T.getD 1 0 = 0#64) (hT : K.T.length = 2 ^ 10)
+    (hO : K.O.length = 2 ^ 4) {τ : Ty} (tail : Exp Ctx32 τ)
+    (slow : ∀ {Γ : List Ty}, Exp Γ .f32 → Exp Γ .f32 → Exp Γ τ) {f : Binary32 → Binary32 → τ.denote}
+    (hs : ∀ {Γ : List Ty} (a b : Exp Γ .f32) (ρ : Env Γ),
+      (slow a b).evalM m consts ρ = f (a.evalM m consts ρ) (b.evalM m consts ρ)) (y x : Binary32) :
+    (rowIR32W K false tail slow).evalM m consts (.cons x (.cons y .nil)) = f y x ∨
+      (F32.Fin32 y ∧ F32.Fin32 x ∧ F32.val y ≠ 0 ∧ F32.val x ≠ 0 ∧
+        ∃ (H A₀ C₀ : ℝ) (i j h l ax ay ux uy : BitVec 32) (inv : Bool),
+          RowArg κ (κ * atan2R (F32.val y) (F32.val x)) H A₀ C₀ (ofW l) (ofW h) (at2 K.T i 0)
+            (at2 K.T i 1) (at2 K.O j 0) (at2 K.O j 1) ∧
+          (rowIR32W K false tail slow).evalM m consts (.cons x (.cons y .nil)) =
+            tail.evalM m consts (.cons (at2 K.O j 1) (.cons (at2 K.O j 0) (.cons (at2 K.T i 1) (.cons (at2 K.T i 0)
+              (.cons (ofW h) (.cons (ofW l) (.cons (j <<< 1) (.cons (i <<< 1) (.cons h
+              (.cons l (.cons inv (.cons ax (.cons ay (.cons ux (.cons uy (.cons x
+                (.cons y .nil)))))))))))))))))) := by
+  refine (rowIR32W_movedM m hK hz hT hO false tail slow hs y x).imp_right ?_
+  rintro ⟨a, b, c, d, y', x', ⟨e1, e2⟩ | ⟨e, -⟩, r⟩
+  · rw [e1, e2] at r; exact ⟨a, b, c, d, r⟩
+  · exact Bool.noConfusion e
+
+/-- In round-to-nearest. -/
+private theorem evalM_rn {Γ : List Ty} {τ : Ty} (e : Exp Γ τ) (ρ : Env Γ) :
+    e.evalM .nearest consts ρ = e.eval ρ := Exp.evalM_nearest _ _ _
+
+/-- **The shell**: the slow path, or `tail` on the arguments of a kernel for `κ·atan2(y', x')`. -/
+theorem rowIR32W_moved {K : Tab} {κ : ℝ} (hK : TabOK K κ)
+    (hz : K.T.getD 0 0 = 0#64 ∧ K.T.getD 1 0 = 0#64) (hT : K.T.length = 2 ^ 10)
+    (hO : K.O.length = 2 ^ 4) (cl : Bool) {τ : Ty} (tail : Exp Ctx32 τ)
+    (slow : ∀ {Γ : List Ty}, Exp Γ .f32 → Exp Γ .f32 → Exp Γ τ) {f : Binary32 → Binary32 → τ.denote}
+    (hs : ∀ {Γ : List Ty} (a b : Exp Γ .f32) (ρ : Env Γ),
+      (slow a b).eval ρ = f (a.eval ρ) (b.eval ρ)) (y x : Binary32) :
+    (rowIR32W K cl tail slow).eval (.cons x (.cons y .nil)) = f y x ∨
+      (F32.Fin32 y ∧ F32.Fin32 x ∧ F32.val y ≠ 0 ∧ F32.val x ≠ 0 ∧ ∃ y' x' : Binary32,
+        Moved cl (F32.val y) (F32.val x) (F32.val y') (F32.val x') ∧
+        ∃ (H A₀ C₀ : ℝ) (i j h l ax ay ux uy : BitVec 32) (inv : Bool),
+          RowArg κ (κ * atan2R (F32.val y') (F32.val x')) H A₀ C₀ (ofW l) (ofW h) (at2 K.T i 0)
+            (at2 K.T i 1) (at2 K.O j 0) (at2 K.O j 1) ∧
+          (rowIR32W K cl tail slow).eval (.cons x (.cons y .nil)) =
+            tail.eval (.cons (at2 K.O j 1) (.cons (at2 K.O j 0) (.cons (at2 K.T i 1) (.cons (at2 K.T i 0)
+              (.cons (ofW h) (.cons (ofW l) (.cons (j <<< 1) (.cons (i <<< 1) (.cons h
+              (.cons l (.cons inv (.cons ax (.cons ay (.cons ux (.cons uy (.cons x
+                (.cons y .nil)))))))))))))))))) := by
+  have h := rowIR32W_movedM .nearest hK hz hT hO cl tail slow (f := f) (fun a b ρ => by
+    rw [evalM_rn, evalM_rn, evalM_rn]; exact hs a b ρ) y x
+  simpa only [evalM_rn] using h
 
 /-- **The shell** without the clamp. -/
 theorem rowIR32W_cases {K : Tab} {κ : ℝ} (hK : TabOK K κ)
@@ -457,9 +508,8 @@ theorem rowIR32W_cases {K : Tab} {κ : ℝ} (hK : TabOK K κ)
               (.cons (ofW h) (.cons (ofW l) (.cons (j <<< 1) (.cons (i <<< 1) (.cons h
               (.cons l (.cons inv (.cons ax (.cons ay (.cons ux (.cons uy (.cons x
                 (.cons y .nil)))))))))))))))))) := by
-  refine (rowIR32W_moved hK hz hT hO false tail slow hs y x).imp_right ?_
-  rintro ⟨a, b, c, d, y', x', ⟨e1, e2⟩ | ⟨e, -⟩, r⟩
-  · rw [e1, e2] at r; exact ⟨a, b, c, d, r⟩
-  · exact Bool.noConfusion e
+  have h := rowIR32W_casesM .nearest hK hz hT hO tail slow (f := f) (fun a b ρ => by
+    rw [evalM_rn, evalM_rn, evalM_rn]; exact hs a b ρ) y x
+  simpa only [evalM_rn] using h
 
 end Mathri.Atan2.Row

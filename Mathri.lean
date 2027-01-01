@@ -357,6 +357,7 @@ public import Mathri.Atan.F32.Geo.Big
 public import Mathri.Atan.F32.Geo.Check
 public import Mathri.Atan.F32.Geo.Fn
 public import Mathri.Atan.F32.Geo.Red
+public import Mathri.Atan.F32.Geo.Tail
 public import Mathri.Atan.F32.Geo.Tier
 public import Mathri.Atan.F32.IN.AnyRow
 public import Mathri.Atan.F32.IN.AnyRowKer
@@ -391,6 +392,7 @@ public import Mathri.Atan.F32.P0.NoFma.SqFn
 public import Mathri.Atan.F32.P0.NoFma.SqKer
 public import Mathri.Atan.F32.P0.NoFma.SqPoly
 public import Mathri.Atan.F32.P0.Red
+public import Mathri.Atan.F32.P0.RowDirInst
 public import Mathri.Atan.F32.P0.Work
 public import Mathri.Atan.F32.P1.Alt
 public import Mathri.Atan.F32.P1.Ana
@@ -770,6 +772,7 @@ public import Mathri.Atan2.F32.CR.AccSpec
 public import Mathri.Atan2.F32.CR.Fn
 public import Mathri.Atan2.F32.CR.Lin
 public import Mathri.Atan2.F32.CR.LinOut
+public import Mathri.Atan2.F32.CR.Row.Any
 public import Mathri.Atan2.F32.CR.Row.Check
 public import Mathri.Atan2.F32.CR.Row.Data
 public import Mathri.Atan2.F32.CR.Row.Fn
@@ -785,6 +788,7 @@ public import Mathri.Atan2.F32.CR.TMD
 public import Mathri.Atan2.F32.CR.Ziv
 public import Mathri.Atan2.F32.Fn
 public import Mathri.Atan2.F32.IN.Row
+public import Mathri.Atan2.F32.IN.RowAny
 public import Mathri.Atan2.F32.IN.RowPoly
 public import Mathri.Atan2.F32.Inst
 public import Mathri.Atan2.F32.Kernel
@@ -797,6 +801,7 @@ public import Mathri.Atan2.F32.P0.Kernel
 public import Mathri.Atan2.F32.P0.NoFma
 public import Mathri.Atan2.F32.P0.NoFma.Row
 public import Mathri.Atan2.F32.P0.Row
+public import Mathri.Atan2.F32.P0.RowAny
 public import Mathri.Atan2.F32.P0.Spec
 public import Mathri.Atan2.F32.P12.NoFma.Row
 public import Mathri.Atan2.F32.P12.Row
@@ -919,13 +924,17 @@ public import Mathri.Atan2.F64.Spec
 public import Mathri.Atan2.F64.Word
 public import Mathri.Atan2.Promise
 public import Mathri.Atan2.Row.Arg
+public import Mathri.Atan2.Row.Cell32
 public import Mathri.Atan2.Row.End32
 public import Mathri.Atan2.Row.End64
 public import Mathri.Atan2.Row.EndF32
+public import Mathri.Atan2.Row.Gate32
 public import Mathri.Atan2.Row.In32
+public import Mathri.Atan2.Row.In32M
 public import Mathri.Atan2.Row.Ker
 public import Mathri.Atan2.Row.Ker32
 public import Mathri.Atan2.Row.KerM
+public import Mathri.Atan2.Row.KerM32
 public import Mathri.Atan2.Row.KerMEnd
 public import Mathri.Atan2.Row.KerMFront
 public import Mathri.Atan2.Row.KerMPoly
@@ -938,6 +947,7 @@ public import Mathri.Atan2.Row.Shell32
 public import Mathri.Atan2.Row.Shell32W
 public import Mathri.Atan2.Row.Shell64
 public import Mathri.Atan2.Row.Shell64M
+public import Mathri.Atan2.Row.Ziv32
 public import Mathri.Atan2.Spec
 public import Mathri.Atanpi.Atan2Spec
 public import Mathri.Atanpi.Atan2Spec64
@@ -1048,6 +1058,7 @@ public import Mathri.Atanpi.F32.IN.Gen
 public import Mathri.Atanpi.F32.IN.AsinGen
 public import Mathri.Atanpi.F32.IN.AcosGen
 public import Mathri.Atanpi.F32.IN.Atan2Row
+public import Mathri.Atanpi.F32.IN.Atan2RowAny
 public import Mathri.Atanpi.F32.IN.Atan2Near
 public import Mathri.Atanpi.F32.IN.Atan2RowPoly
 public import Mathri.Atanpi.F32.IN.AcosFn
@@ -1076,6 +1087,7 @@ public import Mathri.Atanpi.F32.ArcData
 public import Mathri.Atanpi.F32.ArcFn
 public import Mathri.Atanpi.F32.ArcInst
 public import Mathri.Atanpi.F32.ArcSpec
+public import Mathri.Atanpi.F32.CR.Atan2Row.Any
 public import Mathri.Atanpi.F32.FoldErr
 public import Mathri.Atanpi.F32.FoldFn
 public import Mathri.Atanpi.F32.FoldSpec
@@ -3675,6 +3687,7 @@ public import Mathri.F32.Brk
 public import Mathri.F32.ModeErr
 public import Mathri.F32.Cut
 public import Mathri.F32.Cvt
+public import Mathri.F32.DirGap
 public import Mathri.F32.EFT
 public import Mathri.F32.Grid
 public import Mathri.F32.HashCheck

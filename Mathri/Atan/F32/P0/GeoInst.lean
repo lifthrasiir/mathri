@@ -10,6 +10,7 @@ module
 public import Mathri.Atan.F32.P0.GeoAtanData
 public import Mathri.Atan.F32.P0.GeoAsinData
 public import Mathri.Atan.F32.Geo.Big
+public import Mathri.Atan.F32.Geo.Tail
 public import Mathri.Atan.F32.Inst
 
 @[expose] public section
@@ -19,12 +20,12 @@ namespace Mathri.Atan.F32.P0.GeoInst
 open Mathri.Atan Mathri.Atan.Geo Mathri.Atan.Geo32
 
 def atanf_p0 : CertifiedAtanf where
-  fn := fn wLo wHiT false GeoAtanData.T (.c4 GeoAtanData.U) .odd (.var .zero) bigFn "atanf_big"
+  fn := fnTail GeoAtanData.T (.c4 GeoAtanData.U) bigFn "atanf_big"
     "mathri_atanf_p0_cells"
   p := 0
   theorem_ := "Mathri.Atan.F32.P0.GeoInst.atanf_p0"
-  sound := atan_spec (A := Atan4.A) ⟨rfl, rfl⟩ rfl Atan4.ok le_rfl end_p0 (by norm_num)
-    GeoAtanData.ok big_ok _ _
+  sound := tail_spec (c := "") (n := "") (by norm_num) (atan_spec (A := Atan4.A) ⟨rfl, rfl⟩ rfl Atan4.ok le_rfl end_p0 (by norm_num)
+    GeoAtanData.ok big_ok _ _)
 
 def asinf_p0 : CertifiedAsinf where
   fn := fn wLo wHiS true GeoAsinData.T (.c3 GeoAsinData.U) .odd (.var .zero) F32.Inst.asinf_p0.fn "asinf_p0_full"

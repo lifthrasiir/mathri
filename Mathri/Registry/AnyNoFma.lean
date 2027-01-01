@@ -240,7 +240,7 @@ def insFma : List (String × Reach) :=
   at_ ⟨[2, 4, 8], []⟩ -- on one lane a program with FMA: `Mathri.Registry.tryInsFma`
     ["sinh_in", "cosh_in", "tanh_in"] ++
   at_ ⟨[1, 4, 8, 16], []⟩
-    ["atan2f_in", "atan2pif_in", "acosf_in"] ++
+    ["acosf_in"] ++
   at_ ⟨[1, 2, 4], []⟩
     ["pow_in", "powr_in", "pown_in", "compoundn_in"] ++
   at_ ⟨[1, 4, 8], []⟩

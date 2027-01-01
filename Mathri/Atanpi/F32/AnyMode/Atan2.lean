@@ -1,8 +1,8 @@
 /-
-The programs of the caller's rounding mode for `mathri_atan2pif_*`: the `TryMode` of each `_pN`
-program (with FMA, or without in `NoFma`), whose program outside round-to-nearest is faithful (the
-angle of `Mathri.Atan2.F32.AnyMode.Ziv` over `pi`, rounded on the words), and the `TryDir`
-`atan2pifDir` of the correctly rounded one (`Mathri.Atan2.F32.AnyMode.CrFn`).
+The programs of the caller's rounding mode for `mathri_atan2pif_*`: the `TryMode` of each `_pN` program.
+With FMA it runs the correctly rounded program on the rows (`Mathri.Atanpi.F32.CR.Atan2Row.Any`); without
+(`NoFma`) a faithful one (the angle of `Mathri.Atan2.F32.AnyMode.Ziv` over `pi`, rounded on the words).
+`atan2pifDirNoFma` is the `TryDir` of the FMA-free `_cr` (`Mathri.Atan2.F32.AnyMode.CrFn`).
 -/
 module
 
@@ -18,6 +18,9 @@ public import Mathri.Atanpi.F32.P13.Atan2NoFma
 public import Mathri.Atanpi.F32.P2.Atan2NoFma
 public import Mathri.Atanpi.F32.P3.Atan2Gen
 public import Mathri.Atanpi.F32.P6.Atan2Gen
+public import Mathri.Atanpi.F32.CR.Atan2Row.Any
+import Mathri.Atan2.F32.P0.RowAny
+import Mathri.F32.RoundUlp
 import Mathri.F32.Class
 import Mathri.F32.Grid
 
@@ -174,7 +177,43 @@ def tryAtan2pif (c : CertifiedAtan2pif) (hp : 0 ≤ c.p) (nf : Bool) (name thm :
       · rfl
   theorem_ := thm
 
-/-- `mathri_atan2pif_cr` outside round-to-nearest: with FMA, or without (`nf`). -/
+/-- A `_pN` program of `atan2pif` with FMA with the correctly rounded program on the rows
+(`Mathri.Atanpi.F32.CR.Atan2Row.Any.anyFn`) in the directed modes. -/
+def tryRow (c : CertifiedAtan2pif) (hp : 0 ≤ c.p) (name thm : String) : TryMode where
+  F := Atanpi.atan2pif
+  onRun f _ a := match a with
+    | .cr => Atan2piSpec32CR fun y x => f (y, x)
+    | .p n => Atan2piSpec32 (fun y x => f (y, x)) n
+  promise_iff _ a := by cases a <;> exact Iff.rfl
+  impl := ofAtan2pif c
+  alt := CR.Atan2Row.Any.anyFn name
+  anyMode m hm := by
+    change Atan2piSpec32 (fun y x => if m ≠ .nearest ∧
+      ExecFloat.Binary.isNaN ((CR.Atan2Row.Any.anyFn name).runM m y x) = false
+      then (CR.Atan2Row.Any.anyFn name).runM m y x else c.fn.run y x) c.p
+    have sp := fun (h : m ≠ .nearest) => CR.Atan2Row.Any.anyFn_spec name (hm.resolve_left h)
+    refine ⟨fun y x hy hx y0 x0 => ?_, ends_patch c.sound.2 fun y x d => ?_⟩
+    · dsimp only
+      split_ifs with h
+      · rcases sp h.1 y x with n | ⟨-, -, -, -, r⟩
+        · exact (Bool.false_ne_true (h.2.symm.trans n)).elim
+        · obtain ⟨f, e⟩ := r.err_ulp (by
+            have h4 := Atan2.F32.P0.RowAny.abs_atan2R_le hy y0 x0
+            have p3 := Real.pi_gt_three
+            unfold atan2piR
+            rw [abs_div, abs_of_pos Real.pi_pos, div_le_iff₀ Real.pi_pos]
+            linarith only [h4, p3])
+          exact ⟨f, e.trans (le_mul_of_one_le_left (le_trans (by positivity) (F32.ulp_ge _))
+            (one_le_zpow₀ (by norm_num) hp))⟩
+      · exact c.sound.1 y x hy hx y0 x0
+    · split_ifs with h
+      · rcases sp h.1 y x with n | ⟨a, b, a0, b0, -⟩
+        · exact (Bool.false_ne_true (h.2.symm.trans n)).elim
+        · exact (d ⟨a, b, a0, b0⟩).elim
+      · rfl
+  theorem_ := thm
+
+/-- `mathri_atan2pif_cr` outside round-to-nearest without FMA (`nf`), or with it, a work version. -/
 def atan2pifTryDir (nf : Bool) (name thm : String) : TryDir where
   k := .f32x2
   func := "atan2pif"
@@ -191,24 +230,21 @@ def atan2pifTryDir (nf : Bool) (name thm : String) : TryDir where
     rw [Erased.out_mk, crFn_runM]; exact r
   theorem_ := thm
 
-def atan2pifDir : TryDir :=
-  atan2pifTryDir false "mathri_atan2pif_cr_any" "Mathri.Atanpi.F32.Any.atan2pifDir"
-
 /-- The FMA-free `mathri_atan2pif_cr` outside round-to-nearest. -/
 def atan2pifDirNoFma : TryDir :=
   atan2pifTryDir true "mathri_atan2pif_cr_nofma_any" "Mathri.Atanpi.F32.Any.atan2pifDirNoFma"
 
 /-! ## With FMA -/
 
-def atan2pif_p0 : TryMode := tryAtan2pif F32.P0.Atan2Row.atan2pif_p0 (by decide) false
+def atan2pif_p0 : TryMode := tryRow F32.P0.Atan2Row.atan2pif_p0 (by decide)
   "mathri_atan2pif_p0_any" "Mathri.Atanpi.F32.Any.atan2pif_p0"
-def atan2pif_p0_scalar : TryMode := tryAtan2pif F32.P0.Atan2Gen.p0 (by decide) false
+def atan2pif_p0_scalar : TryMode := tryRow F32.P0.Atan2Gen.p0 (by decide)
   "mathri_atan2pif_p0_scalar_any" "Mathri.Atanpi.F32.Any.atan2pif_p0_scalar"
-def atan2pif_p3 : TryMode := tryAtan2pif F32.P3.Atan2Gen.atan2pif_p3 (by decide) false
+def atan2pif_p3 : TryMode := tryRow F32.P3.Atan2Gen.atan2pif_p3 (by decide)
   "mathri_atan2pif_p3_any" "Mathri.Atanpi.F32.Any.atan2pif_p3"
-def atan2pif_p6 : TryMode := tryAtan2pif F32.P6.Atan2Gen.atan2pif_p6 (by decide) false
+def atan2pif_p6 : TryMode := tryRow F32.P6.Atan2Gen.atan2pif_p6 (by decide)
   "mathri_atan2pif_p6_any" "Mathri.Atanpi.F32.Any.atan2pif_p6"
-def atan2pif_p12 : TryMode := tryAtan2pif F32.P12.Atan2Row.atan2pif_p12 (by decide) false
+def atan2pif_p12 : TryMode := tryRow F32.P12.Atan2Row.atan2pif_p12 (by decide)
   "mathri_atan2pif_p12_any" "Mathri.Atanpi.F32.Any.atan2pif_p12"
 
 /-! ## Without FMA -/

@@ -23,7 +23,7 @@ The latency of the programs on the arctangent core is mostly the two binary64 di
 
 `mathri_atanf_cr`, `mathri_asinf_cr` and `mathri_acosf_cr` are the one-polynomial programs of [Correct rounding](#correct-rounding). The previous programs were the kernels below with their hard cases as exceptions. In round-to-nearest they took 92.5 / 17.4, 122 / 26.2 and 97.1 / 25.3. In the directed modes they took 207–254 through the interval version.
 
-The M4 timings of `_cr` with FMA in round-to-nearest are of the present program ([Rows](#rows)); the SPMD versions, the other rounding modes and the build without FMA still run the former one. Both were also measured on a cloud x86 machine (an Intel Xeon virtual machine at 2.1 GHz, clang 18, `-O3 -march=x86-64-v3`, by [`tests/proto/atrig32_bench.c`](../tests/proto/atrig32_bench.c) on the C printed from Lean; time-stamp counter ticks, as the machine gives no cycle counter; the minimum of 10 runs, whose medians are 10–30% higher on this shared machine), latency / throughput:
+The M4 timings of `_cr` with FMA in round-to-nearest are of the present program ([Rows](#rows)); the SPMD versions and the build without FMA still run the former one. Both were also measured on a cloud x86 machine (an Intel Xeon virtual machine at 2.1 GHz, clang 18, `-O3 -march=x86-64-v3`, by [`tests/proto/atrig32_bench.c`](../tests/proto/atrig32_bench.c) on the C printed from Lean; time-stamp counter ticks, as the machine gives no cycle counter; the minimum of 10 runs, whose medians are 10–30% higher on this shared machine), latency / throughput:
 
 | Function | new | former `_cr` | CORE-MATH |
 |---|---|---|---|
@@ -155,7 +155,9 @@ The rows come from [`tools/gen_atan_geo.py`](../tools/gen_atan_geo.py). The kern
 
 The names `_p0_cells` tell the programs from `mathri_atanf_p0`, `asinf_p0` and `acosf_p0`, which stay as the SPMD programs (of `asinf` and `acosf`) and the slow paths. The SPMD versions keep the programs without tables: `cr` for `atanf_p0`, and `p1`, `p4`, `p6` and `p13`. On x86 the cells were faster for `atanf_p0` on `|x| ≤ π/2`, but every lane off the range is a call of its own: on inputs log-uniform over the finite range `x4` took 21.5 against 5.2.
 
-Outside round-to-nearest they run `mathri_asinf_cr`, `mathri_acosf_cr` or `mathri_atanf_p0_dir` (`Mathri/Atan/F32/Geo/Alt.lean`). The last is the program of `atanf_cr` that rounds in every mode, with the words of `±RN(π/2)` at `±∞` that the promise of `pN` asks for (`Mathri.Atan.F32.P0.DirInst.any`), so it rests on `Mathri.TMD.atanf_cell` as `atanf_cr` does.
+`atanf` takes no branch on a tiny or a huge `|x|`, which no predictor tells apart when the magnitudes are mixed: below the cells it returns `x`, above them `±RN(π/2)`, and one select picks (`Mathri.Atan.Geo.fnTail`, [`Geo/Tail.lean`](../Mathri/Atan/F32/Geo/Tail.lean)).
+
+Outside round-to-nearest they run `mathri_asinf_cr`, `mathri_acosf_cr` or `mathri_atanf_p0_rows` (`Mathri/Atan/F32/Geo/Alt.lean`). The last is the program of [`atanf_cr`](#rows) that rounds in every mode, with the words of `±RN(π/2)` at `±∞` that the promise of `pN` asks for (`Mathri.Atan.F32.P0.RowDirInst.any`), so it rests on `Mathri.TMD.atanf_cell` as `atanf_cr` does. The SPMD `atanf_p1`, `_p4` and `_p13` run `mathri_atanf_p0_dir` there, the same for the program that SPMD code runs for `cr` (`P0.DirInst`).
 
 ### Without FMA
 
@@ -287,7 +289,7 @@ A binary that already links the arctangent tables may save less.
 
 ### Rows
 
-With FMA, `mathri_atanf_cr`, `mathri_asinf_cr` and `mathri_acosf_cr` in scalar code run one polynomial for each cell of `|x|`, 16 cells to a binade, with no division. `atanf` does so in round-to-nearest; `asinf` and `acosf` in every rounding mode, in the caller's, with no test of it. The former programs (above) are called as cold functions for the other inputs (for `asinf` and `acosf` only `|x| ≥ 1` and NaN), and by `atanf` in the other rounding modes, so the new ones are correctly rounded in every mode as well. The SPMD versions keep the former programs: a row would be eight gathers.
+With FMA, `mathri_atanf_cr`, `mathri_asinf_cr` and `mathri_acosf_cr` in scalar code run one polynomial for each cell of `|x|`, 16 cells to a binade, with no division. They do so in every rounding mode, in the caller's, with no test of it. The former programs (above) are called as cold functions for the other inputs (for `atanf` the infinities and NaN, for `asinf` and `acosf` `|x| ≥ 1` and NaN), so the three are correctly rounded in every mode. The SPMD versions keep the former programs: a row would be eight gathers.
 
 `atanf` ([`Mathri/Atan/F32/CR/Row/Fn.lean`](../Mathri/Atan/F32/CR/Row/Fn.lean)), on 2<sup>-5</sup> ≤ |x| < 4:
 
@@ -296,7 +298,7 @@ With FMA, `mathri_atanf_cr`, `mathri_asinf_cr` and `mathri_acosf_cr` in scalar c
     r = |x| - c                                              exact
     RN32(±(t0 + t1·r + … + t7·r^7))                          Estrin's scheme
 
-`c` comes from `x` alone, so `r` does not wait for the table. `asinf` and `acosf` ([`ArcRow/Fn.lean`](../Mathri/Atan/F32/CR/ArcRow/Fn.lean)), on 2<sup>-6</sup> ≤ |x| < 1:
+`c` comes from `x` alone, so `r` does not wait for the table. Outside that range (`Mathri.Atan.Row.Ends`) the program takes one of two roundings of its own, in the caller's mode, both computed and one selected: `x·(1 - 2^-26)` for `|x| < 2^-12`, and `±RN64(π/2)` from `2^26` on. Only what lies between those ranges and the cells, the infinities and NaN take the call. `asinf` and `acosf` ([`ArcRow/Fn.lean`](../Mathri/Atan/F32/CR/ArcRow/Fn.lean)), on 2<sup>-6</sup> ≤ |x| < 1:
 
     c0 … c5, D, M = row bits(|x|)/2^19 - 1936 of the table   96 rows
     a = |x|,  f = √(1 - a)                                   1 - a is exact
@@ -318,11 +320,11 @@ There is no new axiom: the axioms of the former programs (`atanf_cell`, `asinf_c
 
 * the rounding errors of the polynomial, by an analysis of its operations as data (`Mathri.IR.SL.absRun`; for `asinf` and `acosf` `absRunM`, whose bounds hold in every rounding mode);
 * the polynomial against the function: a Taylor polynomial from the function's differential equation, whose remainder is bounded through its derivative, and the difference of the two polynomials by the sum of its Chebyshev coefficients ([`Mathri/Real/AtanCell.lean`](../Mathri/Real/AtanCell.lean), [`ArcCell.lean`](../Mathri/Real/ArcCell.lean), [`PolyBound.lean`](../Mathri/Real/PolyBound.lean));
-* the listed inputs of the axiom, by evaluating the program (`near`).
+* the listed inputs of the axiom, by evaluating the program (`near`), for `atanf` in every rounding mode.
 
-The tables come from [`tools/gen_atanf_row.py`](../tools/gen_atanf_row.py) and [`tools/gen_asinf_row.py`](../tools/gen_asinf_row.py): interpolants at Chebyshev nodes, rounded, whose constant coefficients then move by a few units in the last place where a listed input would otherwise round wrong. That is why there is no exception list. In the rows 66 to 83 of `asinf`, `D` is not the rounding of π/2 but is moved until the leading term of the polynomial's error vanishes, which brings the rows under the axiom's margin.
+The tables come from [`tools/gen_atanf_row.py`](../tools/gen_atanf_row.py) and [`tools/gen_asinf_row.py`](../tools/gen_asinf_row.py): interpolants at Chebyshev nodes, rounded, whose constant coefficients then move by a few units in the last place where a listed input would otherwise round wrong. That is why there is no exception list. In the directed modes the listed inputs of five rows of `atanf` (and of two of `atanpif`) asked for more than that: all their coefficients were moved, by a random search that keeps the error small (`TUNED` in the script). In the rows 66 to 83 of `asinf`, `D` is not the rounding of π/2 but is moved until the leading term of the polynomial's error vanishes, which brings the rows under the axiom's margin.
 
-Checked against CORE-MATH on all 2<sup>32</sup> words in round-to-nearest, down, up and toward zero: 0 wrong for the three, with the exception flags of the former programs. (For `asinf` and `acosf` that was the version that ran the former programs in the directed modes and below 2<sup>-6</sup>. The present one was compared with it on every word of `[-1, 1]` in the four modes: 0 differ. Its flags were not compared.)
+Checked against CORE-MATH on all 2<sup>32</sup> words in round-to-nearest, down, up and toward zero: 0 wrong for the three, with the exception flags of the former programs. (For `asinf` and `acosf` that was the version that ran the former programs in the directed modes and below 2<sup>-6</sup>. The present one was compared with it on every word of `[-1, 1]` in the four modes: 0 differ. Its flags were not compared.) The program of `atanf` for every mode was compared with the one before it on all 2<sup>32</sup> words in the four modes: no difference.
 
 ### The proof of the axiom
 

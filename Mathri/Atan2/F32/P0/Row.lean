@@ -9,6 +9,7 @@ module
 
 public import Mathri.Atan2.F32.CR.Row.Rows
 public import Mathri.Atan2.F32.P0.NoFma
+public import Mathri.Atan2.F32.P0.RowAny
 public import Mathri.Atan2.Row.End32
 import Mathri.Atan2.F32.CR.Row.Spec
 
@@ -59,10 +60,10 @@ def atan2f_p0 : CertifiedAtan2f where
     · rw [h]; exact s1 y x hy hx hy0 hx0
     · rw [one_mul] at h2; rw [zpow_zero, one_mul]; exact ⟨h1, h2⟩
 
-/-- `atan2f_p0`, with `mathri_atan2f_p0_any` outside round-to-nearest, keeps its promise in every
+/-- `atan2f_p0`, with `mathri_atan2f_p0_rows` outside round-to-nearest, keeps its promise in every
 mode. -/
 theorem atan2f_p0_any (m : Mathri.IR.Mode) :
-    Atan2Spec32 (atan2f_p0.fn.runAlt Mathri.Atan2.F32.P0.Gen.certified.fn m) 0 :=
-  atan2f_alt atan2f_p0 Mathri.Atan2.F32.P0.Gen.certified Mathri.Atan2.F32.P0.Gen.any (by decide) m
+    Atan2Spec32 (atan2f_p0.fn.runAlt Mathri.Atan2.F32.P0.RowAny.certified.fn m) 0 :=
+  atan2f_alt atan2f_p0 Mathri.Atan2.F32.P0.RowAny.certified Mathri.Atan2.F32.P0.RowAny.any (by decide) m
 
 end Mathri.Atan2.F32.P0.Row

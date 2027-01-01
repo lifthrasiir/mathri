@@ -179,11 +179,11 @@ def single(mod, func, slow):
   push_cast at h1 h2
   rw [abs_le]; constructor <;> linarith only [h1, h2]''' if pi else '  norm_num')
     extra = '' if pi else f'''
-/-- `{name}`, with `mathri_atan2f_p0_any` outside round-to-nearest, keeps its promise in every
+/-- `{name}`, with `mathri_atan2f_p0_rows` outside round-to-nearest, keeps its promise in every
 mode. -/
 theorem {name}_any (m : Mathri.IR.Mode) :
-    Atan2Spec32 ({name}.fn.runAlt Mathri.Atan2.F32.P0.Gen.certified.fn m) 12 :=
-  atan2f_alt {name} Mathri.Atan2.F32.P0.Gen.certified Mathri.Atan2.F32.P0.Gen.any (by decide) m
+    Atan2Spec32 ({name}.fn.runAlt Mathri.Atan2.F32.P0.RowAny.certified.fn m) 12 :=
+  atan2f_alt {name} Mathri.Atan2.F32.P0.RowAny.certified Mathri.Atan2.F32.P0.RowAny.any (by decide) m
 '''
     eq = 'rw [one_div_mul_eq_div] at h2' if pi else 'rw [one_mul] at h2'
     put(mod, f'''/-
@@ -196,7 +196,7 @@ function, outside their range. Within `2^12` ulp, with no axiom.
 module
 
 public import {rows}.Rows
-public import {smod}
+public import {smod}{'' if pi else chr(10) + 'public import Mathri.Atan2.F32.P0.RowAny'}
 public import Mathri.Atan2.Row.EndF32
 import Mathri.Atan2.F32.CR.Row.Spec
 import Mathri.Promise
@@ -392,11 +392,11 @@ def main():
         extra = ''
         if func == 'atan2f':
             extra = f'''
-/-- `{name}`, with `mathri_atan2f_p0_any` outside round-to-nearest, keeps its promise in every
+/-- `{name}`, with `mathri_atan2f_p0_rows` outside round-to-nearest, keeps its promise in every
 mode. -/
 theorem {name}_any (m : Mathri.IR.Mode) :
-    Atan2Spec32 ({name}.fn.runAlt Mathri.Atan2.F32.P0.Gen.certified.fn m) {step} :=
-  atan2f_alt {name} Mathri.Atan2.F32.P0.Gen.certified Mathri.Atan2.F32.P0.Gen.any (by decide) m
+    Atan2Spec32 ({name}.fn.runAlt Mathri.Atan2.F32.P0.RowAny.certified.fn m) {step} :=
+  atan2f_alt {name} Mathri.Atan2.F32.P0.RowAny.certified Mathri.Atan2.F32.P0.RowAny.any (by decide) m
 '''
         dec = ' '.join(['(by decide +kernel)'] * (deg + 1))
         full = sdecl if not sdecl.startswith('P') else 'Mathri.' + fam + '.F64.' + sdecl
@@ -411,7 +411,7 @@ with a polynomial of degree {deg} in `h²` and no rounding test (`Mathri.Atan2.R
 module
 
 public import {rows}.Rows
-public import {smod}
+public import {smod}{chr(10) + 'public import Mathri.Atan2.F32.P0.RowAny' if func == 'atan2f' else ''}
 public import Mathri.Atan2.Row.End{bits}
 import Mathri.Atan2.F32.CR.Row.Spec
 
