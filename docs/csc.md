@@ -1,6 +1,6 @@
 # `mathri_csc_*`: binary64 `csc`
 
-`csc` shares its program and proof with `cot`: see [cot.md](cot.md). Outside round-to-nearest, `mathri_csc_p0` runs a program of the caller's mode, within an ulp with no axiom: `1/(h + l)` for the double-double of `sin`, `1/x` for tiny `x` ([`Mathri/Special/Csc/F64/AnyMode/`](../Mathri/Special/Csc/F64/AnyMode/)).
+`csc` shares its program and proof with `cot`: see [cot.md](cot.md). Outside round-to-nearest, `mathri_csc_p0` runs a program of the caller's mode, within an ulp with no axiom: `1/(h + l)` for the double-double of `sin`, `1/x` for tiny `x` ([`Mathri/Special/Csc/F64/AnyMode/`](../Mathri/Special/Csc/F64/AnyMode/)). With FMA that is the double-double that [`sin`](sin.md#directed-rounding-modes) has there, and a reciprocal with FMA ([`TrigInvF.lean`](../Mathri/Special/F64/TrigInvF.lean)).
 
 ## Timings
 

@@ -10,6 +10,7 @@ public import Mathri.Special.Sec.Promise
 public import Mathri.Special.Sec.F32.IN.Gen
 public import Mathri.Special.Sec.F64.P0.Gen
 public import Mathri.Special.Sec.F64.AnyMode.NoFma
+public import Mathri.Special.Sec.F64.AnyMode.Fma
 
 @[expose] public section
 

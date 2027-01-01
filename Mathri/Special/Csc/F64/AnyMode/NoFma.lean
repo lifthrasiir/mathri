@@ -318,9 +318,10 @@ private theorem inf_cond (x : Binary64) :
   exact ⟨fun h => (fin_iff_word64 x).2 (by omega), fun h => by have := (fin_iff_word64 x).1 h; omega⟩
 
 /-- **`csc` in the directed modes**, within one ulp. -/
-theorem ccF_spec {m : Mode} (hm : m = .down ∨ m = .up ∨ m = .towardZero) {x : Binary64}
-    (hx : Fin64 x) (h0 : val x ≠ 0) : Close64 (ccF T.ws m x) (cscR (val x)) 0 := by
-  unfold ccF
+theorem ccG_spec {M : Binary64 → Binary64} {m : Mode} (hm : m = .down ∨ m = .up ∨ m = .towardZero)
+    (hM : ∀ x, Fin64 x → 1 / 2 ^ 27 ≤ |val x| → Fin64 (M x) ∧ |val (M x) - cscR (val x)| ≤ ulp (cscR (val x)))
+    {x : Binary64} (hx : Fin64 x) (h0 : val x ≠ 0) : Close64 (ccG M m x) (cscR (val x)) 0 := by
+  unfold ccG
   rw [ite_eq_left ((inf_cond x).2 hx)]
   have e1 : wordAbs 0x3e40000000000000 = 1 / 2 ^ 27 := by unfold wordAbs; norm_num
   have c1 : (BitVec.ofNat 64 (ExecFloat.Binary.toNatBits x) &&& 0x7fffffffffffffff#64).toNat < wLo.toNat ↔
@@ -340,16 +341,17 @@ theorem ccF_spec {m : Mode} (hm : m = .down ∨ m = .up ∨ m = .towardZero) {x 
   · exact tiny_arm hm hx (mt c2.2 h') (e1 ▸ (word_cmp hx (c := 0x3e40000000000000) (by norm_num)).1 (c1.1 h))
   have hlo : 1 / 2 ^ 27 ≤ |val x| :=
     e1 ▸ word_ge hx (c := 0x3e40000000000000) (by norm_num) (mt c1.2 h)
+  refine Or.inl ?_
+  rw [zpow_zero, one_mul]
+  exact hM x hx hlo
+
+/-- **The middle arm without FMA.** -/
+theorem ccM_spec {m : Mode} (hm : m = .down ∨ m = .up ∨ m = .towardZero) (x : Binary64) (hx : Fin64 x)
+    (hlo : 1 / 2 ^ 27 ≤ |val x|) :
+    Fin64 (ccM T.ws m x) ∧ |val (ccM T.ws m x) - cscR (val x)| ≤ ulp (cscR (val x)) := by
+  unfold ccM
   have H := anNfSin_near T_ok d1TabCR_ok m hx hlo
-  have sl : 1 / 2 ^ 61 ≤ |Real.sin (val x)| := by
-    by_cases h26 : 1 / 2 ^ 26 ≤ |val x|
-    · exact d1_sin_lower (onGrid_val hx) h26 (abs_val_lt_1024 hx)
-    · have h26' := (not_le.1 h26).le
-      have hs := Mathri.Real.abs_sin_sub_self_le (val x)
-      have h3 : |val x| ^ 3 ≤ (1 / 2 ^ 26) ^ 3 := pow_le_pow_left₀ (abs_nonneg _) h26' 3
-      have h4 := abs_sub_abs_le_abs_sub (val x) (Real.sin (val x))
-      rw [abs_sub_comm] at h4
-      linarith only [hs, h3, h4, hlo, show (1 : ℝ) / 2 ^ 61 ≤ 1 / 2 ^ 27 - (1 / 2 ^ 26) ^ 3 / 6 by norm_num]
+  have sl := sin_low_all hx hlo
   have s1 := Real.abs_sin_le_one (val x)
   obtain ⟨fN, fe, n0, n1, ne, nv⟩ := tq_spec m H le_rfl sl s1
   obtain ⟨fo, vo⟩ := of_decodes (w := wOne) (q := 1) (by decide +kernel)
@@ -357,8 +359,6 @@ theorem ccF_spec {m : Mode} (hm : m = .down ∨ m = .up ∨ m = .towardZero) {x 
   push_cast at vo vz
   have hs : Real.sin (val x) ≠ 0 := abs_pos.1 (lt_of_lt_of_le (by positivity) sl)
   have big : (2 : ℝ) ^ (1 : ℤ) ≤ 2 ^ (390 : ℤ) := zpow_le_zpow_right₀ (by norm_num) (by norm_num)
-  refine Or.inl ?_
-  rw [zpow_zero, one_mul]
   unfold cscR
   refine qm_faithful hm (N := ExecFloat.Binary.ofNatBits wOne) (e1 := ExecFloat.Binary.ofNatBits 0)
     ⟨fo, fz, fN, fe, ?_, ?_, ?_, ?_, ?_, ne⟩ ?_ ?_
@@ -378,9 +378,9 @@ theorem ccF_spec {m : Mode} (hm : m = .down ∨ m = .up ∨ m = .towardZero) {x 
     rw [sub_self, abs_zero]; positivity
 
 /-- `±∞` at `±0`. -/
-private theorem ccF_zero (m : Mode) :
-    ccF T.ws m (ExecFloat.Binary.ofNatBits 0) = ExecFloat.Binary.ofNatBits 0x7ff0000000000000 ∧
-      ccF T.ws m (ExecFloat.Binary.ofNatBits 0x8000000000000000) =
+private theorem ccF_zero (M : Binary64 → Binary64) (m : Mode) :
+    ccG M m (ExecFloat.Binary.ofNatBits 0) = ExecFloat.Binary.ofNatBits 0x7ff0000000000000 ∧
+      ccG M m (ExecFloat.Binary.ofNatBits 0x8000000000000000) =
         ExecFloat.Binary.ofNatBits 0xfff0000000000000 := by
   have a : ExecFloat.Binary.toNatBits (ExecFloat.Binary.ofNatBits 0 : Binary64) = 0 :=
     toNatBits_ofNatBits64 0 (by norm_num)
@@ -391,7 +391,7 @@ private theorem ccF_zero (m : Mode) :
   have d1 : (BitVec.ofNat 64 0x8000000000000000 &&& 0x7fffffffffffffff#64).toNat < wLo.toNat := by decide
   have d2 : (BitVec.ofNat 64 0x8000000000000000 &&& 0x7fffffffffffffff#64).toNat < wOvf.toNat := by
     decide
-  unfold ccF
+  unfold ccG
   rw [a, b]
   refine ⟨?_, ?_⟩
   · rw [ite_eq_left (by exact c1), ite_eq_left (by exact c2), ite_eq_left (by decide)]; rfl
@@ -399,11 +399,14 @@ private theorem ccF_zero (m : Mode) :
 
 set_option compiler.extract_closed false in
 /-- The program of `mathri_csc_p0` outside round-to-nearest. -/
-def anyFn : Fn1D := ccFn T.ws "mathri_csc_p0_any"
+def anyFn : Fn1D := ccGFn (ccMIR T.ws) "mathri_csc_p0_any"
 
-/-- The entry behind the program `c` of `mathri_csc_p0`. -/
+/-- The entry behind the program `c`, which runs `anyFn`, with the middle arm `M`, of `mathri_csc_p0`. -/
 def p0Of (c : Mathri.Special.Cot.CertifiedPole Mathri.Special.Csc.cscR)
-    (hc : c.p = 0) (thm : String) : AltMode64 where
+    (hc : c.p = 0) (anyFn : Fn1D)
+    (h : ∃ M : Mode → Binary64 → Binary64, (∀ m x, anyFn.runM m x = ccG (M m) m x) ∧
+      ∀ m, (m = .down ∨ m = .up ∨ m = .towardZero) → ∀ x, Fin64 x → 1 / 2 ^ 27 ≤ |val x| →
+        Fin64 (M m x) ∧ |val (M m x) - cscR (val x)| ≤ ulp (cscR (val x))) (thm : String) : AltMode64 where
   F := Csc.csc
   onRun g := fun | .cr => False | .p n => Cot.PoleSpec64 Csc.cscR g n
   promise_iff _ a := by cases a <;> exact Iff.rfl
@@ -411,25 +414,25 @@ def p0Of (c : Mathri.Special.Cot.CertifiedPole Mathri.Special.Csc.cscR)
   alt := anyFn
   bound := wEvery64
   anyMode m hm := by
+    obtain ⟨M, hr, hM⟩ := h
     change Cot.PoleSpec64 Csc.cscR (c.fn.runAlt64 anyFn wEvery64 m) c.p
     rw [hc]
     have hf : Cot.PoleSpec64 Csc.cscR c.fn.run 0 := hc ▸ c.sound
     have run : ∀ x : Binary64, m ≠ .nearest → ∀ g : Fn1D,
-        g.runAlt64 anyFn wEvery64 m x = ccF T.ws m x := by
+        g.runAlt64 anyFn wEvery64 m x = ccG (M m) m x := by
       intro x hn g
       unfold Fn1D.runAlt64
       rw [ite_eq_left ⟨hn, every x⟩]
-      unfold anyFn
-      rw [ccFn_runM]
+      exact hr m x
     have other : ∀ x : Binary64, m = .nearest → ∀ g : Fn1D,
         g.runAlt64 anyFn wEvery64 m x = g.run x := by
       intro x h g
       unfold Fn1D.runAlt64
       exact ite_eq_right (fun c => c.1 h)
-    have nf : ∀ x : Binary64, ¬ Fin64 x → ExecFloat.Binary.isNaN (ccF T.ws m x) = true := by
+    have nf : ∀ x : Binary64, ¬ Fin64 x → ExecFloat.Binary.isNaN (ccG (M m) m x) = true := by
       intro x hx
       have c := mt (inf_cond x).1 hx
-      unfold ccF
+      unfold ccG
       rw [ite_eq_right (fun h => c (lt_trans h (by decide))), ite_eq_right c]
       decide
     have z0 : Fin64 (ExecFloat.Binary.ofNatBits 0 : Binary64) :=
@@ -440,25 +443,25 @@ def p0Of (c : Mathri.Special.Cot.CertifiedPole Mathri.Special.Csc.cscR)
     · show Close64 (Fn1D.runAlt64 _ anyFn wEvery64 m x) _ 0
       by_cases hn : m = .nearest
       · rw [other x hn]; exact hf.1 x hx h0
-      · rw [run x hn]; exact ccF_spec (hm.resolve_left hn) hx h0
+      · rw [run x hn]; exact ccG_spec (hm.resolve_left hn) (hM m (hm.resolve_left hn)) hx h0
     · show Fn1D.runAlt64 _ anyFn wEvery64 m _ = _
       by_cases hn : m = .nearest
       · rw [other _ hn]; exact hf.2.1
-      · rw [run _ hn]; exact (ccF_zero m).1
+      · rw [run _ hn]; exact (ccF_zero _ m).1
     · show Fn1D.runAlt64 _ anyFn wEvery64 m _ = _
       by_cases hn : m = .nearest
       · rw [other _ hn]; exact hf.2.2.1
-      · rw [run _ hn]; exact (ccF_zero m).2
+      · rw [run _ hn]; exact (ccF_zero _ m).2
     · show ExecFloat.Binary.isNaN (Fn1D.runAlt64 _ anyFn wEvery64 m x) = true
       by_cases hn : m = .nearest
       · rw [other x hn]; exact hf.2.2.2 x hx
       · rw [run x hn]; exact nf x hx
   theorem_ := thm
 
-/-- The entry for `Mathri.Registry.altModes64`: behind the program with FMA. -/
-def p0 : AltMode64 := p0Of Csc.F64.P0.Gen.certified rfl "Mathri.Special.Csc.F64.AnyMode.p0"
-
-/-- The entry for `Mathri.Registry.altModes64NoFma`: behind the program without. -/
-def p0NoFma : AltMode64 := p0Of Csc.F64.P0.Gen.noFma rfl "Mathri.Special.Csc.F64.AnyMode.p0NoFma"
+/-- The entry for `Mathri.Registry.altModes64NoFma`: behind the program without FMA. -/
+def p0NoFma : AltMode64 :=
+  p0Of Csc.F64.P0.Gen.noFma rfl anyFn
+    ⟨ccM T.ws, fun m x => ccGFn_runM m x (ccMIR_evalM T.ws m x) _, fun _ hd => ccM_spec hd⟩
+    "Mathri.Special.Csc.F64.AnyMode.p0NoFma"
 
 end Mathri.Special.Csc.F64.AnyMode
