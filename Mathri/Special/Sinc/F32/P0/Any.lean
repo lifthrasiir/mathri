@@ -1,7 +1,8 @@
 /-
 `mathri_sincf_p0_any` (`anyFn`): `sincf` within an ulp in every rounding mode, with FMA and without, with no
 axiom, which `mathri_sincf_p0` runs outside round-to-nearest. `1` below `|x| < 2^-12`, else
-`sin x / x` in binary64 (`Mathri.Special.F32.SinAny`), rounded to nearest on its words.
+`sin x / x` in binary64 (`Mathri.Special.F32.SinAny`), rounded to 24 bits on its word and converted below `2^20` (`snapIR`), to
+nearest on its words from there, where it can be subnormal.
 -/
 module
 
@@ -12,6 +13,7 @@ public import Mathri.Special.F32.SinAny
 public import Mathri.Special.F32.AnyRnd
 import Mathri.Special.Sinc.Real
 import Mathri.F64.ModeDiv
+import Mathri.F64.Snap
 import Mathri.Sin.F32.NoFma
 import Mathri.Sin.F32.CR.Tiny
 import Mathri.F32.Class
@@ -24,7 +26,7 @@ set_option exponentiation.threshold 3000
 namespace Mathri.Special.Sinc.F32.P0.Any
 
 open Mathri.IR Mathri.F64 FloatLib.Floats FloatLib.Floats.Formats.BinaryInterchange
-open Mathri.Special.F32 (SinAny rndW_faithful)
+open Mathri.Special.F32 (SinAny rndW_faithful snapIR snapIR_evalM)
 open Mathri.Sin (abs_sin_ge_of_dist)
 
 /-! ## The program, over a sine of every mode -/
@@ -37,7 +39,8 @@ def anyIR : Exp [.f32] .f32 :=
   (.ite (.ult (v# 0) (.word 0x7f800000#32))
     (.note (.rem "|x| < 2^-12 gives 1, else sin(x)/x in binary64, rounded to nearest.") <|
     .ite (.ult (v# 0) (.word 0x39800000#32)) (.ofBits (.word 0x3f800000#32))
-      (F32.rndWIR (.div64 (S.call (v# 1)) (.ext (v# 1)))))
+      (.let_ "q" (.div64 (S.call (v# 1)) (.ext (v# 1)))
+        (.ite (.ult (v# 1) (.word 0x49800000#32)) (snapIR (v# 0)) (F32.rndWIR (v# 0)))))
     (.ite (.eq (v# 0) (.word 0x7f800000#32)) (.ofBits (.word 0#32))
       (.ofBits (.word 0x7fc00000#32))))
 
@@ -48,6 +51,8 @@ noncomputable def anyF (m : Mode) (x : Binary32) : Binary32 :=
   if (F32.wordOf x &&& 0x7fffffff#32).toNat < (0x7f800000#32).toNat then
     if (F32.wordOf x &&& 0x7fffffff#32).toNat < (0x39800000#32).toNat then
       ExecFloat.Binary.ofNatBits (0x3f800000#32).toNat
+    else if (F32.wordOf x &&& 0x7fffffff#32).toNat < (0x49800000#32).toNat then
+      rndM m (Prim.snapdS (div64M m (S.K m x) (extM m x)))
     else F32.rndWF (div64M m (S.K m x) (extM m x))
   else if F32.wordOf x &&& 0x7fffffff#32 = 0x7f800000#32 then
     ExecFloat.Binary.ofNatBits (0#32).toNat
@@ -55,10 +60,21 @@ noncomputable def anyF (m : Mode) (x : Binary32) : Binary32 :=
 
 theorem anyFn_runM (m : Mode) (x : Binary32) : (anyFn S).runM m x = anyF S m x := by
   unfold anyFn Fn1.runM anyIR anyF F32.wordOf
-  simp only [Exp.evalM, Env.get, S.evalM, F32.rndWIR_evalM, decide_eq_true_eq]
+  simp only [Exp.evalM, Env.get, S.evalM, snapIR_evalM, F32.rndWIR_evalM, decide_eq_true_eq]
   rfl
 
 /-! ## The promise -/
+
+/-- `|sin v| >= 2^-31` for the same. -/
+private theorem sin_ge {x : Binary32} (hx : F32.Fin32 x) (hlo : 1 / 4096 ≤ |F32.val x|) :
+    1 / 2 ^ 31 ≤ |Real.sin (F32.val x)| := by
+  have h := abs_sin_ge_of_dist (x := F32.val x) (δ := 1 / 2 ^ 29)
+    (le_trans (by norm_num) hlo) (Mathri.NoFma.hdist32 x hx)
+  have : (1 : ℝ) / 2 ^ 31 ≤ 2 / Real.pi * (1 / 2 ^ 29) := by
+    rw [div_mul_div_comm, le_div_iff₀ (by positivity)]
+    have := Real.pi_lt_d2
+    norm_num at this ⊢; linarith only [this]
+  linarith only [this, h]
 
 /-- `|sinc v| >= 2^-160` for a finite binary32 `v` with `|v| >= 2^-12`. -/
 private theorem sinc_ge {x : Binary32} (hx : F32.Fin32 x) (hlo : 1 / 4096 ≤ |F32.val x|) :
@@ -66,24 +82,30 @@ private theorem sinc_ge {x : Binary32} (hx : F32.Fin32 x) (hlo : 1 / 4096 ≤ |F
   have hX0 : F32.val x ≠ 0 := by
     intro h; rw [h, abs_zero] at hlo; norm_num at hlo
   have hb : |F32.val x| < 2 ^ 128 := by exact_mod_cast F32.abs_val_lt x hx
-  have hs : 1 / 2 ^ 31 ≤ |Real.sin (F32.val x)| := by
-    have h := abs_sin_ge_of_dist (x := F32.val x) (δ := 1 / 2 ^ 29)
-      (le_trans (by norm_num) hlo) (Mathri.NoFma.hdist32 x hx)
-    have : (1 : ℝ) / 2 ^ 31 ≤ 2 / Real.pi * (1 / 2 ^ 29) := by
-      rw [div_mul_div_comm, le_div_iff₀ (by positivity)]
-      have := Real.pi_lt_d2
-      norm_num at this ⊢; linarith only [this]
-    linarith only [this, h]
   rw [Real.sinc_of_ne_zero hX0, abs_div, le_div_iff₀ (abs_pos.2 hX0)]
-  refine le_trans ?_ hs
+  refine le_trans ?_ (sin_ge hx hlo)
   have := mul_le_mul_of_nonneg_left hb.le (by positivity : (0 : ℝ) ≤ 1 / 2 ^ 160)
+  exact this.trans (by norm_num)
+
+/-- `|sinc v| >= 2^-90` below `2^20`. -/
+private theorem sinc_ge_mid {x : Binary32} (hx : F32.Fin32 x) (hlo : 1 / 4096 ≤ |F32.val x|)
+    (h : (F32.wordOf x &&& 0x7fffffff#32).toNat < (0x49800000#32).toNat) :
+    1 / 2 ^ 90 ≤ |Real.sinc (F32.val x)| := by
+  have hX0 : F32.val x ≠ 0 := by
+    intro h; rw [h, abs_zero] at hlo; norm_num at hlo
+  rw [F32.ax_toNat] at h
+  have hb := (F32.word_cmp32 hx (c := (0x49800000#32).toNat) (by decide)).1 h
+  rw [show (0x49800000#32).toNat = 0x49800000 from rfl, show F32.wordAbs32 0x49800000 = 2 ^ 20 by
+    rw [F32.wordAbs32]; norm_num] at hb
+  rw [Real.sinc_of_ne_zero hX0, abs_div, le_div_iff₀ (abs_pos.2 hX0)]
+  refine le_trans ?_ (sin_ge hx hlo)
+  have := mul_le_mul_of_nonneg_left hb.le (by positivity : (0 : ℝ) ≤ 1 / 2 ^ 90)
   exact this.trans (by norm_num)
 
 /-- The kernel. -/
 private theorem any_core (m : Mode) {x : Binary32} (hx : F32.Fin32 x) (hlo : 1 / 4096 ≤ |F32.val x|) :
-    F32.Fin32 (F32.rndWF (div64M m (S.K m x) (extM m x))) ∧
-      |F32.val (F32.rndWF (div64M m (S.K m x) (extM m x))) - Real.sinc (F32.val x)| ≤
-        F32.ulp (Real.sinc (F32.val x)) := by
+    Fin64 (div64M m (S.K m x) (extM m x)) ∧
+      |val (div64M m (S.K m x) (extM m x)) - Real.sinc (F32.val x)| ≤ 1 / 2 ^ 26 * |Real.sinc (F32.val x)| := by
   have hX0 : F32.val x ≠ 0 := by
     intro h; rw [h, abs_zero] at hlo; norm_num at hlo
   obtain ⟨fk, hk⟩ := S.spec m hx hlo
@@ -91,7 +113,7 @@ private theorem any_core (m : Mode) {x : Binary32} (hx : F32.Fin32 x) (hlo : 1 /
   have hv := sinc_ge hx hlo
   have hv1 := Real.abs_sinc_le_one (F32.val x)
   have hq : |val (S.K m x) / val (extM m x) - Real.sinc (F32.val x)| ≤
-      1 / 2 ^ 27 * |Real.sinc (F32.val x)| := by
+      1 / 2 ^ 28 * |Real.sinc (F32.val x)| := by
     rw [eX, Real.sinc_of_ne_zero hX0, ← sub_div, abs_div, abs_div, ← mul_div_assoc]
     exact div_le_div_of_nonneg_right hk (abs_nonneg _)
   set v := Real.sinc (F32.val x)
@@ -102,7 +124,7 @@ private theorem any_core (m : Mode) {x : Binary32} (hx : F32.Fin32 x) (hlo : 1 /
   obtain ⟨fy, hy⟩ := divM_err m fk fX (by rw [eX]; exact hX0)
     (hqb.trans (le_trans (by norm_num : (2 : ℝ) ≤ 2 ^ (1 : ℤ))
       (zpow_le_zpow_right₀ (by norm_num) (by norm_num))))
-  refine rndW_faithful fy (hv1.trans (by norm_num)) ?_
+  refine ⟨fy, ?_⟩
   have hu : 2 * u = 1 / 2 ^ 52 := by unfold u; norm_num
   have hη : 2 * η ≤ 1 / 2 ^ 500 := by
     unfold η
@@ -170,7 +192,12 @@ theorem anyFn_spec (m : Mode) : SincSpec32 ((anyFn S).runM m) 0 := by
     rw [ite_eq_left (F32.fin_ax hx)]
     split_ifs with h
     · exact one_small ((hsmall x hx).1 h).le
-    · exact any_core S m hx (not_lt.1 fun h' => h ((hsmall x hx).2 h'))
+    · have hlo := not_lt.1 fun h' => h ((hsmall x hx).2 h')
+      obtain ⟨f, e⟩ := any_core S m hx hlo
+      exact snap_faithful m f (sinc_ge_mid hx hlo ‹_›) ((Real.abs_sinc_le_one _).trans (by norm_num)) e
+    · obtain ⟨f, e⟩ := any_core S m hx (not_lt.1 fun h' => h ((hsmall x hx).2 h'))
+      exact rndW_faithful f ((Real.abs_sinc_le_one _).trans (by norm_num))
+        (e.trans (mul_le_mul_of_nonneg_right (by norm_num) (abs_nonneg _)))
   · unfold anyF
     rw [ite_eq_left (F32.fin_ax hx), ite_eq_left ((hsmall x hx).2 (by rw [h0]; norm_num))]
     rfl

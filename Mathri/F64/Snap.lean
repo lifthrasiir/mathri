@@ -1,9 +1,9 @@
 /-
 A last rounding to binary32 that is faithful in every mode (`snap_faithful`): `rnd(snapd(y))` for a binary64 `y` within
-`2^-45` of `v`, relative.
+`2^-26` of `v`, relative.
 
 The conversion of `y` itself is not: in round-down, a `y` just below a binary32 `g ≤ v` gives the binary32 before `g`,
-more than an ulp from `v`. `snapd` puts the word of `y` on the nearest multiple of `2^13`, and the word of every
+more than an ulp from `v`. `snapd` puts the word of `y` on the nearest multiple of `2^29`, and the word of every
 binary32 is a multiple of `2^29`: a `g` between `y` and `v` is so close to `y` that `snapd y` is `g`. So no binary32
 lies strictly between `snapd y` and `v`, and both roundings are one of the two neighbours of `v`.
 -/
@@ -38,8 +38,8 @@ private theorem wordAbs_parts (q r : ℕ) (hr : r < 2 ^ 52) :
 
 set_option maxRecDepth 4000 in
 private theorem up_facts {w : ℕ} (hw : 2 ^ 23 ≤ w) : wordAbs (up w) = F32.wordAbs32 w ∧
-    (1 + 1 / 2 ^ 43) * wordAbs (up w) ≤ wordAbs (up w + 4096) ∧
-    wordAbs (up w - 4096) ≤ (1 - 1 / 2 ^ 43) * wordAbs (up w) := by
+    (1 + 1 / 2 ^ 25) * wordAbs (up w) ≤ wordAbs (up w + 268435456) ∧
+    wordAbs (up w - 268435456) ≤ (1 - 1 / 2 ^ 25) * wordAbs (up w) := by
   obtain ⟨q, r, hr, rfl⟩ : ∃ q r, r < 2 ^ 23 ∧ w = q * 2 ^ 23 + r := ⟨w / 2 ^ 23, w % 2 ^ 23, by omega, by omega⟩
   have hq : 1 ≤ q := by omega
   have e : up (q * 2 ^ 23 + r) = (q + 896) * 2 ^ 52 + r * 2 ^ 29 := by unfold up; ring
@@ -52,23 +52,23 @@ private theorem up_facts {w : ℕ} (hw : 2 ^ 23 ≤ w) : wordAbs (up w) = F32.wo
     have h : (2 : ℝ) ^ ((q : ℤ) - 150) = 2 ^ (29 : ℤ) * 2 ^ (((q + 896 : ℕ) : ℤ) - 1075) := by
       rw [← zpow_add₀ two_ne_zero]; congr 1; push_cast; ring
     rw [h]; push_cast; norm_num; ring
-  · rw [e, v, add_assoc, wordAbs_parts (q + 896) (r * 2 ^ 29 + 4096) (by omega), ← mul_assoc]
+  · rw [e, v, add_assoc, wordAbs_parts (q + 896) (r * 2 ^ 29 + 268435456) (by omega), ← mul_assoc]
     refine mul_le_mul_of_nonneg_right ?_ hp.le
     push_cast
     linarith only [hr2, hr0]
   · rw [e, v]
     rcases Nat.eq_zero_or_pos r with rfl | h0
-    · rw [show (q + 896) * 2 ^ 52 + 0 * 2 ^ 29 - 4096 = (q + 895) * 2 ^ 52 + (2 ^ 52 - 4096) by omega,
-        wordAbs_parts (q + 895) (2 ^ 52 - 4096) (by norm_num)]
+    · rw [show (q + 896) * 2 ^ 52 + 0 * 2 ^ 29 - 268435456 = (q + 895) * 2 ^ 52 + (2 ^ 52 - 268435456) by omega,
+        wordAbs_parts (q + 895) (2 ^ 52 - 268435456) (by norm_num)]
       have h : (2 : ℝ) ^ (((q + 896 : ℕ) : ℤ) - 1075) = 2 * 2 ^ (((q + 895 : ℕ) : ℤ) - 1075) := by
         rw [← zpow_one_add₀ two_ne_zero]; congr 1; push_cast; ring
       rw [h]
       have hp' : (0 : ℝ) < 2 ^ (((q + 895 : ℕ) : ℤ) - 1075) := by positivity
-      rw [show (1 - 1 / 2 ^ 43 : ℝ) * ((2 ^ 52 + ((0 * 2 ^ 29 : ℕ) : ℝ)) * (2 * 2 ^ (((q + 895 : ℕ) : ℤ) - 1075))) =
-        ((1 - 1 / 2 ^ 43) * (2 ^ 52 * 2)) * 2 ^ (((q + 895 : ℕ) : ℤ) - 1075) by push_cast; ring]
+      rw [show (1 - 1 / 2 ^ 25 : ℝ) * ((2 ^ 52 + ((0 * 2 ^ 29 : ℕ) : ℝ)) * (2 * 2 ^ (((q + 895 : ℕ) : ℤ) - 1075))) =
+        ((1 - 1 / 2 ^ 25) * (2 ^ 52 * 2)) * 2 ^ (((q + 895 : ℕ) : ℤ) - 1075) by push_cast; ring]
       exact mul_le_mul_of_nonneg_right (by norm_num) hp'.le
-    · rw [show (q + 896) * 2 ^ 52 + r * 2 ^ 29 - 4096 = (q + 896) * 2 ^ 52 + (r * 2 ^ 29 - 4096) by omega,
-        wordAbs_parts (q + 896) (r * 2 ^ 29 - 4096) (by omega), ← mul_assoc]
+    · rw [show (q + 896) * 2 ^ 52 + r * 2 ^ 29 - 268435456 = (q + 896) * 2 ^ 52 + (r * 2 ^ 29 - 268435456) by omega,
+        wordAbs_parts (q + 896) (r * 2 ^ 29 - 268435456) (by omega), ← mul_assoc]
       refine mul_le_mul_of_nonneg_right ?_ hp.le
       rw [Nat.cast_sub (by omega)]
       push_cast
@@ -77,7 +77,7 @@ private theorem up_facts {w : ℕ} (hw : 2 ^ 23 ≤ w) : wordAbs (up w) = F32.wo
 /-- `snapd` on the word. -/
 private theorem snap_word {y : Binary64} (hy : Fin64 y) (h1 : 1 / 2 ^ 100 ≤ |val y|) (h2 : |val y| ≤ 2 ^ 41) :
     Fin64 (snapdS y) ∧ 2 ^ 52 ≤ ExecFloat.Binary.toNatBits y % 2 ^ 63 ∧
-      ExecFloat.Binary.toNatBits (snapdS y) % 2 ^ 63 = (ExecFloat.Binary.toNatBits y % 2 ^ 63 + 4096) / 8192 * 8192 ∧
+      ExecFloat.Binary.toNatBits (snapdS y) % 2 ^ 63 = (ExecFloat.Binary.toNatBits y % 2 ^ 63 + 268435456) / 536870912 * 536870912 ∧
       (val (snapdS y) < 0 ↔ val y < 0) ∧ |val (snapdS y)| < 2 ^ 42 := by
   have hw := toNatBits_lt64 y
   have hlo : 2 ^ 52 ≤ ExecFloat.Binary.toNatBits y % 2 ^ 63 := by
@@ -91,15 +91,15 @@ private theorem snap_word {y : Binary64} (hy : Fin64 y) (h1 : 1 / 2 ^ 100 ≤ |v
     have a := (word_cmp hy (c := 0x4280000000000000) (by norm_num)).2.2 (by omega)
     have b : wordAbs 0x4280000000000000 = 2 ^ 41 := by norm_num [wordAbs]
     linarith only [a, b, h2]
-  have e : (((wordD y + 0x1000#64) >>> 13) <<< 13).toNat = (ExecFloat.Binary.toNatBits y + 4096) / 8192 * 8192 := by
+  have e : (((wordD y + 0x10000000#64) >>> 29) <<< 29).toNat = (ExecFloat.Binary.toNatBits y + 268435456) / 536870912 * 536870912 := by
     rw [BitVec.toNat_shiftLeft, BitVec.toNat_ushiftRight, BitVec.toNat_add, wordD, BitVec.toNat_ofNat, Nat.mod_eq_of_lt hw,
-      Nat.shiftLeft_eq, Nat.shiftRight_eq_div_pow, show (0x1000#64).toNat = 4096 from rfl]
+      Nat.shiftLeft_eq, Nat.shiftRight_eq_div_pow, show (0x10000000#64).toNat = 268435456 from rfl]
     omega
-  have ew : ExecFloat.Binary.toNatBits (snapdS y) = (ExecFloat.Binary.toNatBits y + 4096) / 8192 * 8192 := by
+  have ew : ExecFloat.Binary.toNatBits (snapdS y) = (ExecFloat.Binary.toNatBits y + 268435456) / 536870912 * 536870912 := by
     unfold snapdS doubleW
     rw [toNatBits_ofNatBits64 _ (BitVec.isLt _), e]
   have hf : Fin64 (snapdS y) := (fin_iff_word64 _).2 (by rw [ew]; omega)
-  have hm : ExecFloat.Binary.toNatBits (snapdS y) % 2 ^ 63 = (ExecFloat.Binary.toNatBits y % 2 ^ 63 + 4096) / 8192 * 8192 := by
+  have hm : ExecFloat.Binary.toNatBits (snapdS y) % 2 ^ 63 = (ExecFloat.Binary.toNatBits y % 2 ^ 63 + 268435456) / 536870912 * 536870912 := by
     rw [ew]; omega
   have h4 : |val (snapdS y)| < 2 ^ 42 := by
     have a := (word_cmp hf (c := 0x4290000000000000) (by norm_num)).1 (by rw [hm]; omega)
@@ -115,14 +115,14 @@ private theorem snap_word {y : Binary64} (hy : Fin64 y) (h1 : 1 / 2 ^ 100 ≤ |v
 /-- A binary32 `g` close to `y`, or between `y` and `snapd y`, is `snapd y`; on magnitudes. -/
 private theorem snap_hit {y : Binary64} (hy : Fin64 y) (h1 : 1 / 2 ^ 100 ≤ |val y|) (h2 : |val y| ≤ 2 ^ 41)
     {w : ℕ} (hw : 2 ^ 23 ≤ w)
-    (h : |(|val y| - F32.wordAbs32 w)| < 1 / 2 ^ 43 * F32.wordAbs32 w ∨
+    (h : |(|val y| - F32.wordAbs32 w)| < 1 / 2 ^ 25 * F32.wordAbs32 w ∨
       (|val y| ≤ F32.wordAbs32 w ∧ F32.wordAbs32 w ≤ |val (snapdS y)|) ∨
       (|val (snapdS y)| ≤ F32.wordAbs32 w ∧ F32.wordAbs32 w ≤ |val y|)) : |val (snapdS y)| = F32.wordAbs32 w := by
   obtain ⟨fz, hlo, hm, -, -⟩ := snap_word hy h1 h2
   obtain ⟨u0, u1, u2⟩ := up_facts hw
   rw [← u0] at h ⊢
   have hc : 2 ^ 52 ≤ up w := by unfold up; omega
-  have hd : up w % 8192 = 0 := by unfold up; omega
+  have hd : up w % 536870912 = 0 := by unfold up; omega
   refine (word_cmp fz hc).2.1 ?_
   rw [hm]
   have lt_of : ∀ {x : Binary64}, Fin64 x → ∀ {c : ℕ}, 2 ^ 52 ≤ c → |val x| < wordAbs c →
@@ -145,8 +145,8 @@ private theorem snap_hit {y : Binary64} (hy : Fin64 y) (h1 : 1 / 2 ^ 100 ≤ |va
       by_contra hn; linarith only [hv, (word_cmp hx hc).1 (by omega)]
   rcases h with h | ⟨a, b⟩ | ⟨a, b⟩
   · obtain ⟨a, b⟩ := abs_lt.1 h
-    have c1 := lt_of hy (c := up w + 4096) (by omega) (by linarith only [b, u1])
-    have c2 := gt_of hy (c := up w - 4096) (by unfold up; omega) (by linarith only [a, u2])
+    have c1 := lt_of hy (c := up w + 268435456) (by omega) (by linarith only [b, u1])
+    have c2 := gt_of hy (c := up w - 268435456) (by unfold up; omega) (by linarith only [a, u2])
     omega
   · have c1 := le_of hy a
     have c2 := ge_of fz b
@@ -163,9 +163,9 @@ private theorem rd_le (z : ℝ) : Model.roundAt F32.fmt z .down ≤ z :=
 private theorem le_ru (z : ℝ) : z ≤ Model.roundAt F32.fmt z .up :=
   (round_ceil_point (β := binaryRadix) (fexp := Model.fexpOf F32.fmt) z).2.1
 
-/-- **The rounding**, in any mode: within an ulp of every `v` that `y` is within `2^-45·|v|` of. -/
+/-- **The rounding**, in any mode: within an ulp of every `v` that `y` is within `2^-26·|v|` of. -/
 theorem snap_faithful (m : Mode) {y : Binary64} (hy : Fin64 y) {v : ℝ} (h0 : 1 / 2 ^ 90 ≤ |v|) (h1 : |v| ≤ 2 ^ 40)
-    (he : |val y - v| ≤ 1 / 2 ^ 45 * |v|) :
+    (he : |val y - v| ≤ 1 / 2 ^ 26 * |v|) :
     F32.Fin32 (rndM m (snapdS y)) ∧ |F32.val (rndM m (snapdS y)) - v| ≤ F32.ulp v := by
   have hv0 : 0 < |v| := lt_of_lt_of_le (by norm_num) h0
   have a1 := abs_sub_abs_le_abs_sub (val y) v
@@ -175,7 +175,7 @@ theorem snap_faithful (m : Mode) {y : Binary64} (hy : Fin64 y) {v : ℝ} (h0 : 1
   have b2 : |val y| ≤ 2 ^ 41 := by linarith only [a1, he, h1]
   obtain ⟨fz, -, -, hsg, h4⟩ := snap_word hy b1 b2
   -- no binary32 strictly between `snapd y` and `v`, on magnitudes
-  have key : ∀ g : ℝ, F32.OnGrid g → |v| / 2 ≤ |g| → |g| ≤ 2 ^ 42 →
+  have key : ∀ g : ℝ, F32.OnGrid g → 3 / 4 * |v| ≤ |g| → |g| ≤ 2 ^ 42 →
       ¬ (|val (snapdS y)| < |g| ∧ |g| ≤ |v|) ∧ ¬ (|v| ≤ |g| ∧ |g| < |val (snapdS y)|) := by
     intro g hg hg0 hg1
     obtain ⟨b, fb, vb⟩ := F32.exists_of_grid hg (hg1.trans (by rw [F32.maxR, F32.posMax_eq]; norm_num))
@@ -211,7 +211,7 @@ theorem snap_faithful (m : Mode) {y : Binary64} (hy : Fin64 y) {v : ℝ} (h0 : 1
   have l2 : v ≤ Model.roundAt F32.fmt v .up := le_ru v
   have e1 := F32.roundAt_err_ulp .down v
   have e2 := F32.roundAt_err_ulp .up v
-  have hu : F32.ulp v ≤ |v| / 2 := by
+  have hu : F32.ulp v ≤ |v| / 4 := by
     obtain ⟨E, p1, p2⟩ := exists_mem_Ico_zpow hv0 one_lt_two
     have hE : (-90 : ℤ) < E + 1 := by
       rw [← zpow_lt_zpow_iff_right₀ (one_lt_two (α := ℝ))]
@@ -230,7 +230,7 @@ theorem snap_faithful (m : Mode) {y : Binary64} (hy : Fin64 y) {v : ℝ} (h0 : 1
   obtain ⟨fr, vr⟩ := F32.rndM_roundAt m fz (h4.le.trans (by rw [F32.posMax_eq]; norm_num))
   refine ⟨fr, ?_⟩
   rw [vr]
-  obtain ⟨s1, s2⟩ := abs_le.1 (he.trans (mul_le_mul_of_nonneg_right (by norm_num : (1 : ℝ) / 2 ^ 45 ≤ 1 / 4) hv0.le))
+  obtain ⟨s1, s2⟩ := abs_le.1 (he.trans (mul_le_mul_of_nonneg_right (by norm_num : (1 : ℝ) / 2 ^ 26 ≤ 1 / 4) hv0.le))
   have hz : lo ≤ val (snapdS y) ∧ val (snapdS y) ≤ hi := by
     rcases lt_or_gt_of_ne (abs_pos.1 hv0) with hn | hp
     · rw [abs_of_neg hn] at s2 hu h1 key

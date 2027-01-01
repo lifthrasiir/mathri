@@ -25,8 +25,8 @@ def fn : IR.Fn1I := anyFn .fma Sin.F32.CR.Gen.W "mathri_sincosf_p0"
 /-- **`mathri_sincosf_p0` with FMA is faithful in every rounding mode.** -/
 theorem spec (m : IR.Mode) : Spec32 (fn.runM m) 0 :=
   anyFn_spec .fma Sin.F32.CR.Gen.W _
-    (fun m => funext (Sin.anySinFnG_runM m .fma Sin.F32.CR.Gen.W _) ▸ Sin.F32.P0.GenAny.any m)
-    (fun m => funext (Cos.anyCosFnG_runM m .fma Sin.F32.CR.Gen.W _) ▸ Cos.F32.P0.GenAny.any m) m
+    (fun m => funext (Sin.anySinFnG_runM m .fma Sin.F32.CR.Gen.W _) ▸ Sin.F32.P0.GenAny.base_any m)
+    (fun m => funext (Cos.anyCosFnG_runM m .fma Sin.F32.CR.Gen.W _) ▸ Cos.F32.P0.GenAny.base_any m) m
 
 def p0 : Certified32 where
   fn := fn
