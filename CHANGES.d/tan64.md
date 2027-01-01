@@ -48,6 +48,12 @@ Every time below is an **estimate** of `tools/m4est.py` and `tools/zen5est.py` (
 * `Mathri/Tan/F64/CR/Wide.lean`, `GenSpmd.lean`: new, `mathri_tan_cr_spmd`, whose first stage takes every finite `|x| ≥ 2^-27` instead of `2^-26 ≤ |x| < 2^30`; the other lanes ran the second stage one by one.
 * `Mathri/Registry.lean`: `rungAt` for the rung `_cr` of `tan`. `docs/tan.md`, `Mathri.lean`.
 
+## tan_cr in scalar code, in round-to-nearest, and tan_in in the directed modes on the M4
+
+* `Mathri/Tan/F64/CR/Wide.lean`, `Gen.lean`: `mathri_tan_cr` has the first stage of `mathri_tan_cr_spmd` above `2^30`, with Payne–Hanek on integers.
+* `Mathri/Tan/F64/AnyMode/Inst.lean`, `Mathri/Registry.lean`, `Mathri/Registry/AnyNoFma.lean`: `inAny`, `mathri_tan_in` in the caller's mode with FMA, on the M4 alone (`altInsOn`), in place of the FMA-free one at x1 and x2.
+* `Mathri/Registry/Base.lean`, `Mathri/Emit/Library.lean`, `DEVELOPING.md`: `altInsOn`, the same text as in asinh64 (f9edd9e7). In `Mathri/Registry.lean` both branches set `altInsOn`: **join the two lists when merging**.
+
 ## Estimates, directed modes
 
 | program:lanes | metric | domain | mode | M4 before | M4 after | 9700X before | 9700X after | best libm M4 / 9700X |
@@ -66,6 +72,10 @@ Every time below is an **estimate** of `tools/m4est.py` and `tools/zen5est.py` (
 | tan_p27:4 | thr | typical | RD | 13.3 | 7.5 | 12.4 | 5.8 | 13.47 pxfm / — |
 | tan_cr:2 | thr | typical | RD | 17.2 | 18.4 | 29.0 | 26.7 | 20.59 llvm-libc / — |
 | tan_cr:4 | thr | typical | RD | 17.2 | 18.7 | 16.5 | 16.2 | 20.59 llvm-libc / — |
+| tan_in:1 | lat | typical | RD | 197.6 | 110.4 | 88.3 | 88.3 | 142.46 llvm-libc / — |
+| tan_in:1 | thr | typical | RD | 192.6 | 28.0 | 51.1 | 51.1 | 41.21 llvm-libc / 77.7 llvm-libc |
+| tan_in:2 | thr | typical | RD | 109.0 | 23.1 | 26.2 | 26.2 | 41.21 llvm-libc / — |
+| tan_in:4 | thr | typical | RD | 59.1 | 22.6 | 13.8 | 13.8 | 41.21 llvm-libc / — |
 | tan_p0:1 | lat | log | RD | 130.3 | 73.3 | 86.1 | 80.9 | 71.25 llvm-libc / 78.61 llvm-libc |
 | tan_p0:1 | thr | log | RD | 126.7 | 23.5 | 48.8 | 41.3 | 28.72 llvm-libc / 44.85 llvm-libc |
 | tan_p2:1 | lat | log | RD | 124.2 | 67.9 | 78.5 | 73.7 | 71.25 llvm-libc / 78.61 llvm-libc |
@@ -91,6 +101,10 @@ Every time below is an **estimate** of `tools/m4est.py` and `tools/zen5est.py` (
 | tan_cr:2 | thr | log | RD | 205.9 | 30.1 | 127.9 | 51.4 | 28.72 llvm-libc / 44.85 llvm-libc |
 | tan_cr:4 | thr | log | RD | 127.8 | 30.0 | 76.8 | 34.4 | 28.72 llvm-libc / 44.85 llvm-libc |
 | tan_cr:8 | thr | log | RD | 86.5 | 27.1 | 51.9 | 20.9 | 28.72 llvm-libc / 44.85 llvm-libc |
+| tan_in:1 | thr | log | RD | 221.5 | 32.9 | 67.2 | 67.2 | — / 89.64 llvm-libc |
+| tan_in:2 | thr | log | RD | 153.7 | 34.2 | 68.3 | 68.3 | 57.34 llvm-libc / — |
+| tan_in:4 | thr | log | RD | 92.1 | 32.4 | 43.8 | 43.8 | 57.34 llvm-libc / — |
+| tan_in:8 | thr | log | RD | 65.7 | 32.9 | 27.9 | 27.9 | 57.34 llvm-libc / — |
 | sinmx_p0:1 | lat | typical | RD | 154.3 | 61.0 | 58.1 | 65.1 | 78.55 pxfm / — |
 | sinmx_p0:1 | thr | typical | RD | 150.1 | 8.2 | 51.0 | 12.7 | 21.08 pxfm / 40.61 pxfm |
 | sinmx_p0:2 | thr | typical | RD | 80.1 | 5.7 | 25.5 | 7.6 | 21.08 pxfm / 40.61 pxfm |
@@ -104,6 +118,7 @@ Every time below is an **estimate** of `tools/m4est.py` and `tools/zen5est.py` (
 |---|---|---|---|---|---|---|---|---|
 | tan_cr:2 | thr | typical | RN | 14.5 | 14.5 | 20.6 | 20.6 | 13.43 pxfm / — |
 | tan_cr:4 | thr | typical | RN | 12.9 | 13.2 | 11.6 | 11.7 | 13.43 pxfm / — |
+| tan_cr:1 | thr | typical | RN | 16.6 | 16.6 | 31.3 | 31.3 | 13.43 pxfm / 26.73 pxfm |
 | tan_p0:2 | thr | log | RN | 31.9 | 22.6 | 51.3 | 45.2 | 23.83 pxfm / 39.57 pxfm |
 | tan_p0:4 | thr | log | RN | 31.3 | 20.3 | 32.8 | 28.0 | 23.83 pxfm / — |
 | tan_p0:8 | thr | log | RN | 32.7 | 21.3 | 23.6 | 17.7 | 23.83 pxfm / — |
@@ -119,6 +134,8 @@ Every time below is an **estimate** of `tools/m4est.py` and `tools/zen5est.py` (
 | tan_cr:2 | thr | log | RN | 36.1 | 27.2 | 56.0 | 50.0 | 23.83 pxfm / 39.57 pxfm |
 | tan_cr:4 | thr | log | RN | 37.2 | 25.1 | 62.1 | 32.6 | 23.83 pxfm / 39.57 pxfm |
 | tan_cr:8 | thr | log | RN | 41.9 | 25.7 | 62.4 | 21.2 | 23.83 pxfm / 39.57 pxfm |
+| tan_cr:1 | lat | log | RN | 79.4 | 73.5 | 83.9 | 77.3 | 65.65 pxfm / 78.26 pxfm |
+| tan_cr:1 | thr | log | RN | 30.9 | 27.0 | 51.0 | 44.0 | 23.83 pxfm / 39.57 pxfm |
 | cot_p0:2 | thr | log | RN | 32.3 | 23.9 | 55.2 | 44.4 | 24.12 pxfm / 38.61 pxfm |
 | cot_p0:4 | thr | log | RN | 28.6 | 20.1 | 30.8 | 26.7 | 24.12 pxfm / — |
 | cot_p0:8 | thr | log | RN | 30.4 | 21.4 | 22.9 | 17.7 | 24.12 pxfm / — |
@@ -126,3 +143,18 @@ Every time below is an **estimate** of `tools/m4est.py` and `tools/zen5est.py` (
 | cosm1_p0:4 | thr | log | RN | 27.4 | 18.1 | 46.4 | 39.5 | 24.37 pxfm / — |
 | cosm1_p0:8 | thr | log | RN | 28.1 | 18.1 | 32.0 | 25.1 | 24.37 pxfm / — |
 
+## What was tested
+
+* `tan`: MPFR in RN, RD, RU and RZ, scalar and SPMD (without the last section); `tools/check_c64.py` on a small library of `tan` alone, 150,000 inputs a class, as it is and with `MATHRI_M4` forced on this x86 machine for the path of `tan_in`. `cot`, `cosm1`, `sinc`, `sinmx`: `tools/check_ext.py`.
+* Not done: the print and the tests of the whole library, `check_c64.py`'s differential test, a rebuild of every special function after the change of `Registry/Base.lean` (a field with a default), any run on an M4, and estimates of RU and RZ.
+* The first commit of Payne–Hanek in binary64 (`sin: a Payne-Hanek reduction in binary64`) does not build alone: `tan` follows its new parameter in the next.
+* Typical throughput of `cot_p0:8` and `cosm1_p0:8` in round-to-nearest is estimated up to 10% worse, within the estimator's error: to be measured.
+
+## Gaps left (estimates against the best libm)
+
+* `tan_cr:1`, RN: typical throughput 1.2-1.3 on the M4, the cost of the kernel; log 1.11-1.13 on the M4, throughput 1.1-1.2 on the 9700X.
+* `tan_cr:2`, RN: log throughput 1.10-1.14 on the M4, 1.26-1.33 on the 9700X: two lanes share too little. Typical 1.11 on the M4, untouched.
+* `tan_cr`, directed: log 1.15-1.17 at x1 on the M4, 1.15-1.23 at x2 on the 9700X. 1.7% of the inputs fail the rounding test; a bound that weighs the two rows, as in round-to-nearest (292 for 832), would more than halve that.
+* `tan_p0:2`, RN: log throughput 1.14-1.16 on the 9700X.
+* `tan_in:1`, directed: typical throughput 1.15 on the 9700X, where the program of the caller's mode is slower in the typical domain.
+* `cot_p0`, RN on the 9700X: x1 typical latency 1.17 and throughput 1.34, log throughput 1.30 (the new program is slower in scalar code), x2 log throughput 1.15-1.22.

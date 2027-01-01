@@ -1,7 +1,7 @@
 /-
 The binary64 `tan` with FMA outside round-to-nearest, in the caller's mode on every finite `x`:
 `mathri_tan_p0` runs `tanWFn`, `_p2` `tanWNearFn`, `_p10` and `_p27` `tanLowFn` (`Mathri.AltMode64`), and `mathri_tan_cr` first
-tries `tanWCRFn` (`Mathri.AltDir64`).
+tries `tanWCRFn` (`Mathri.AltDir64`). On the Apple M4 `mathri_tan_in` runs `inAny` (`Mathri.Registry.altInsOn`).
 -/
 module
 
@@ -19,6 +19,7 @@ public import Mathri.Tan.F64.P10.GenSpmd
 public import Mathri.Tan.F64.P27.Gen
 public import Mathri.Tan.F64.P27.GenSpmd
 public import Mathri.Promise.AltDir64
+public import Mathri.Promise.AnyModeIn
 
 @[expose] public section
 
@@ -78,5 +79,20 @@ def altDir : AltDir64 where
   spmd := some ⟨tanWCRFn true T.ws "mathri_tan_cr_any", fun m hm x hx hl _ => by
     rw [tanWCRFn_runM, Erased.out_mk]
     exact tanWCR_spec true T_ok d1TabCR_ok T_rot hm hx hl⟩
+
+theorem inFn_spec (m : Mode) : TanSpec64In ((tanInFnM (tanWQTIR true T.ws) wTanWE "mathri_tan_in").runM m) :=
+  tanWIn_spec true T_ok d1TabCR_ok T_rot "mathri_tan_in" m
+
+/-- `mathri_tan_in` with FMA in every rounding mode (axiom `Mathri.TMD.tan_in_tmd`). -/
+def inAny : AnyModeIn where
+  F := tanIn
+  onRun f := TanSpec64In f
+  promise_iff f := by
+    show TanSpec64In f.run ↔ TanSpec64In (f.runM .nearest)
+    rw [f.runM_nearest]
+  fn := tanInFnM (tanWQTIR true T.ws) wTanWE "mathri_tan_in"
+  implThm := "Mathri.Tan.F64.AnyMode.Inst.inFn_spec"
+  anyMode := inFn_spec
+  theorem_ := "Mathri.Tan.F64.AnyMode.Inst.inFn_spec"
 
 end Mathri.Tan.F64.AnyMode.Inst

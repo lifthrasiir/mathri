@@ -20,8 +20,8 @@ open Mathri.Tan Mathri.Sin Mathri.Sin.F64.TableData
 set_option compiler.extract_closed false in
 /-- The certified function. -/
 def certified : CertifiedTan64CR where
-  fn := tanCRvFn T.ws "mathri_tan_cr_spmd" "tan_cr_stage2" "tan_cr_widev" GenDd.certified.fn
+  fn := tanCRvFn true T.ws "mathri_tan_cr_spmd" "tan_cr_stage2" "tan_cr_widev" GenDd.certified.fn
   theorem_ := "Mathri.Tan.F64.CR.GenSpmd.certified"
-  sound := tanCRvFn_spec T_ok d1TabCR_ok T_rot GenDd.certified.sound _ _ _
+  sound := tanCRvFn_spec true T_ok d1TabCR_ok T_rot GenDd.certified.sound _ _ _
 
 end Mathri.Tan.F64.CR.GenSpmd
