@@ -228,6 +228,7 @@ def close_cls(a, b, x, y):
 def guard_off(cc, names):
     """The C of the functions must compile without the rounding-mode guard, too."""
     c = os.path.join(ROOT, 'c')
+    names = sorted({f.replace('clogp1', 'clog1p') for f in names})    # another name, in the same file
     def one(f):
         r = subprocess.run([cc, '-O1', '-std=c99', '-ffp-contract=off', '-Wall', '-Werror', '-Wno-psabi', '-DMATHRI_RM_GUARD=0',
                             '-I', c, '-c', os.path.join(c, 'complex', f + '.c'), '-o', os.devnull], capture_output=True, text=True)
