@@ -11,6 +11,7 @@ import Mathri.F64.Bits
 import Mathri.F64.Scale
 import Mathri.F64.Interval
 import Mathri.F64.EFT
+import Mathri.F64.ModeSqrt
 import Mathri.F32.Bits
 import Mathri.F32.Sign
 import Mathri.F64.Normal
@@ -71,12 +72,12 @@ theorem arg_spec {w : ℕ} (hw0 : 0x3c800000 ≤ w) (hw1 : w < 0x3f800000) :
   · rw [va, div_le_iff₀ (by norm_num)]
     push_cast at hn'; norm_num at hn' ⊢; linarith only [hn']
 
-/-- **The magnitude and the root.** -/
-theorem root_spec {w : ℕ} (hw0 : 0x3c800000 ≤ w) (hw1 : w < 0x3f800000) {W : BitVec 64}
+/-- **The magnitude and the root**, in any mode. -/
+theorem root_spec (m : Mode) {w : ℕ} (hw0 : 0x3c800000 ≤ w) (hw1 : w < 0x3f800000) {W : BitVec 64}
     (hW : W.toNat % 2 ^ 63 = mag64 w) :
-    Fin64 (magn W) ∧ val (magn W) = abs32 w ∧ Fin64 (root W) ∧
-      val (root W) = Formats.BinaryInterchange.Model.roundAt fmt (√(1 - abs32 w)) ∧
-      (2 : ℝ) ^ (-1022 : ℤ) ≤ val (root W) := by
+    Fin64 (magn W) ∧ val (magn W) = abs32 w ∧ Fin64 (root m W) ∧
+      val (root m W) = Formats.BinaryInterchange.Model.roundAt fmt (√(1 - abs32 w)) m ∧
+      (2 : ℝ) ^ (-1022 : ℤ) ≤ val (root m W) := by
   obtain ⟨-, -, -, -, ⟨n, hn, hn1⟩, hl, hu⟩ := arg_spec hw0 hw1
   obtain ⟨fm, vm⟩ := mag64_val (w := w) (by omega) (by omega)
   have em : magn W = ExecFloat.Binary.ofNatBits (mag64 w) := by
@@ -94,31 +95,31 @@ theorem root_spec {w : ℕ} (hw0 : 0x3c800000 ≤ w) (hw1 : w < 0x3f800000) {W :
   have hg : OnGrid (val (SL.word 0x3ff0000000000000) - val (magn W)) := by
     rw [hd]; exact onGrid_of_int _ _ (by rw [abs_of_nonneg (by omega)]; omega) (by norm_num)
   have h1023 : (1 : ℝ) ≤ 2 ^ (1023 : ℤ) := one_le_zpow₀ (by norm_num) (by norm_num)
-  have fs := sub_fin f1 fm (by
+  obtain ⟨fs, vs⟩ := subM_exact m f1 fm (by
     change |val (SL.word 0x3ff0000000000000) - val (magn W)| ≤ _
     rw [hsv, abs_of_nonneg (by norm_num at hu; linarith only [hu])]
     have : 0 ≤ abs32 w := le_trans (by norm_num) hl
-    linarith only [this, h1023])
-  have vs : val (SL.word 0x3ff0000000000000 - magn W) = 1 - abs32 w := by rw [← hsv]; exact sub_exact fs hg
-  have h0 : 0 ≤ val (SL.word 0x3ff0000000000000 - magn W) := by
+    linarith only [this, h1023]) hg
+  replace vs := vs.trans hsv
+  have h0 : 0 ≤ val (ExecFloat.Binary.sub (SL.word 0x3ff0000000000000) (magn W) m) := by
     rw [vs]; norm_num at hu; linarith only [hu]
-  have vr := sqrt_val fs h0
+  obtain ⟨fr, vr⟩ := sqrtM_spec m fs h0
   rw [vs] at vr
   have hlow : (1 : ℝ) / 2 ^ 12 ≤ √(1 - abs32 w) :=
     Real.le_sqrt_of_sq_le (by norm_num at hu ⊢; linarith only [hu])
-  refine ⟨fm, vm, sqrt_fin fs h0, vr, ?_⟩
+  refine ⟨fm, vm, fr, vr, ?_⟩
   have hgr : OnGrid ((1 : ℝ) / 2 ^ 12) := ⟨1, -12, by norm_num, by norm_num, by norm_num⟩
-  have hm := Formats.BinaryInterchange.Model.roundAt_mono fmt hlow .nearest
-  have hm' : (1 : ℝ) / 2 ^ 12 ≤ Formats.BinaryInterchange.Model.roundAt fmt (√(1 - abs32 w)) :=
-    (roundAt_of_onGrid hgr).symm.le.trans hm
-  change _ ≤ val (ExecFloat.Binary.sqrt (SL.word 0x3ff0000000000000 - magn W))
+  have hm := Formats.BinaryInterchange.Model.roundAt_mono fmt hlow m
+  have hm' : (1 : ℝ) / 2 ^ 12 ≤ Formats.BinaryInterchange.Model.roundAt fmt (√(1 - abs32 w)) m :=
+    (roundAtM_of_onGrid m hgr).symm.le.trans hm
+  change _ ≤ val (ExecFloat.Binary.sqrt (ExecFloat.Binary.sub (SL.word 0x3ff0000000000000) (magn W) m) m)
   rw [vr]
   refine le_trans ?_ hm'
   calc (2 : ℝ) ^ (-1022 : ℤ) ≤ 2 ^ (-12 : ℤ) := zpow_le_zpow_right₀ (by norm_num) (by norm_num)
     _ = 1 / 2 ^ 12 := by norm_num
 
 /-- The mask with all bits picks `x`. -/
-theorem pickU_ones (W : BitVec 64) : pickU 0xffffffffffffffff#64 W = ofW W := by
+theorem pickU_ones (m : Mode) (W : BitVec 64) : pickU m 0xffffffffffffffff#64 W = ofW W := by
   unfold pickU
   have h1 : W &&& 0xffffffffffffffff#64 = W := by
     apply BitVec.eq_of_toNat_eq
@@ -128,11 +129,11 @@ theorem pickU_ones (W : BitVec 64) : pickU 0xffffffffffffffff#64 W = ofW W := by
   rw [h1, h2, BitVec.and_zero, BitVec.or_zero]
 
 /-- The mask of the sign picks the root with the sign of `x`. -/
-theorem pickU_sign (W : BitVec 64) (h : ExecFloat.Binary.toNatBits (root W) < 2 ^ 63) :
-    pickU 0x8000000000000000#64 W = withSign W (root W) := by
+theorem pickU_sign (m : Mode) (W : BitVec 64) (h : ExecFloat.Binary.toNatBits (root m W) < 2 ^ 63) :
+    pickU m 0x8000000000000000#64 W = withSign W (root m W) := by
   unfold pickU withSign ofW
   have h2 : (0x8000000000000000#64 ^^^ 0xffffffffffffffff#64) = 0x7fffffffffffffff#64 := by decide
-  have h3 : word64 (root W) &&& 0x7fffffffffffffff#64 = word64 (root W) := by
+  have h3 : word64 (root m W) &&& 0x7fffffffffffffff#64 = word64 (root m W) := by
     apply BitVec.eq_of_toNat_eq
     rw [BitVec.toNat_and]
     refine (Nat.and_two_pow_sub_one_eq_mod _ 63).trans (Nat.mod_eq_of_lt ?_)
@@ -262,18 +263,18 @@ private theorem normal_of_ge {y : ℝ} (h : 1 / 2 ^ 6 ≤ y) : (2 : ℝ) ^ (-102
   calc (2 : ℝ) ^ (-1022 : ℤ) ≤ 2 ^ (-6 : ℤ) := zpow_le_zpow_right₀ (by norm_num) (by norm_num)
     _ = 1 / 2 ^ 6 := by norm_num
 
-/-- **What the checks of the rows give**, at the word `w` of a magnitude in `[2^-6, 1)`, for the
+/-- **What the checks of the rows give** in every mode, at the word `w` of a magnitude in `[2^-6, 1)`, for the
 sign `s` of `W`. -/
-theorem ker_acc {φ : Fam} {κ : ℝ} (hφ : φ.OK κ) {T : List (BitVec 64)} {Xs : List Cert}
+theorem ker_accM (m : Mode) {φ : Fam} {κ : ℝ} (hφ : φ.OK κ) {T : List (BitVec 64)} {Xs : List Cert}
     (h : ∀ i < 96, rowOK φ T Xs i = true) {aw : BitVec 32} (hw0 : 0x3c800000 ≤ aw.toNat)
     (hw1 : aw.toNat < 0x3f800000) {W : BitVec 64} (hW : W.toNat % 2 ^ 63 = mag64 aw.toNat) {X : ℝ}
     (hX : X = (if W.toNat < 2 ^ 63 then 1 else -1) * abs32 aw.toNat) :
-    (Fin64 (ker T none aw W) ∧
-      |val (ker T none aw W) - κ * arcsin X| ≤ 1 / 2 ^ φ.M * |κ * arcsin X|) ∧
-    (Fin64 (ker T (some φ.H) aw W) ∧
-      |val (ker T (some φ.H) aw W) - κ * arccos X| ≤ 1 / 2 ^ φ.M * |κ * arccos X|) := by
+    (Fin64 (kerM m T none aw W) ∧
+      |val (kerM m T none aw W) - κ * arcsin X| ≤ 1 / 2 ^ φ.M * |κ * arcsin X|) ∧
+    (Fin64 (kerM m T (some φ.H) aw W) ∧
+      |val (kerM m T (some φ.H) aw W) - κ * arccos X| ≤ 1 / 2 ^ φ.M * |κ * arccos X|) := by
   obtain ⟨hi, x, hx, ha, ⟨n, hn, -⟩, hl, hu⟩ := arg_spec hw0 hw1
-  obtain ⟨fm, vm, fr, vr, hr⟩ := root_spec hw0 hw1 hW
+  obtain ⟨fm, vm, fr, vr, hr⟩ := root_spec m hw0 hw1 hW
   have hrow := h _ hi
   unfold rowOK at hrow
   simp only [Poly.forceN_eq, Row.forceWs_eq] at hrow
@@ -300,11 +301,11 @@ theorem ker_acc {φ : Fam} {κ : ℝ} (hφ : φ.OK κ) {T : List (BitVec 64)} {X
   have m2 := mul_le_mul_of_nonneg_left x2 hH0
   have ha2 : a * 2048 = cellC i + cellH i * x := by rw [← ha]; exact div_mul_cancel₀ _ (by norm_num)
   -- the polynomial
-  have hp := polyAV_good (n := n) hP (cfg_ok ha0 hu) fm
+  have hp := polyAV_good m (n := n) hP (cfg_ok ha0 hu) fm
     (by rw [vm, abs_of_nonneg ha0, ha2]; linarith only [m2]) (by
       rw [vm, hn, Int.cast_natCast]; exact div_mul_cancel₀ _ (pow_ne_zero _ two_ne_zero))
   rw [vm] at hp
-  have ep : poly T aw W = (SL.run ops (magn W :: ([5, 4, 3, 2, 1, 0].map fun k =>
+  have ep : poly m T aw W = (SL.runM m ops (magn W :: ([5, 4, 3, 2, 1, 0].map fun k =>
       SL.word ((rowW T i).getD k 0)))).getD 0 (SL.word 0) := by
     unfold poly
     simp only [List.map_cons, List.map_nil]
@@ -318,10 +319,10 @@ theorem ker_acc {φ : Fam} {κ : ℝ} (hφ : φ.OK κ) {T : List (BitVec 64)} {X
     · exact .inr ⟨hc, by rw [hs, ite_eq_right hc]⟩
   have hs1 : s = 1 ∨ s = -1 := hs2.imp And.right And.right
   rw [← hs] at hX
-  have k1 : ker T none aw W = ExecFloat.Binary.fma (-pickU (tabAt T aw 7) W) (poly T aw W)
-      (signD (tabAt T aw 6) W) := rfl
-  have k2 : ker T (some φ.H) aw W = ExecFloat.Binary.fma (pickU (tabAt T aw 7) W) (poly T aw W)
-      (SL.word φ.H - signD (tabAt T aw 6) W) := rfl
+  have k1 : kerM m T none aw W = ExecFloat.Binary.fma (-pickU m (tabAt T aw 7) W) (poly m T aw W)
+      (signD (tabAt T aw 6) W) m := rfl
+  have k2 : kerM m T (some φ.H) aw W = ExecFloat.Binary.fma (pickU m (tabAt T aw 7) W) (poly m T aw W)
+      (ExecFloat.Binary.sub (SL.word φ.H) (signD (tabAt T aw 6) W) m) m := rfl
   rw [k1, k2, hX]
   have hκ := hφ.k0
   rcases hform with ⟨hD, hM, hE, hlast⟩ | ⟨hD, ⟨hM, hD63⟩, ds, hE, hlast⟩
@@ -368,7 +369,7 @@ theorem ker_acc {φ : Fam} {κ : ℝ} (hφ : φ.OK κ) {T : List (BitVec 64)} {X
       · rw [ite_eq_left h1, h2, one_mul]
       · rw [ite_eq_right h1, h2]; ring
     rw [eM, pickU_ones]
-    exact last1_spec hφ hlast hs1 ha0 hu (by rw [ha2]; linarith only [m2]) hq hrg hp hu'.1 hu'.2 hd0.1 hd0.2
+    exact last1_spec m hφ hlast hs1 ha0 hu (by rw [ha2]; linarith only [m2]) hq hrg hp hu'.1 hu'.2 hd0.1 hd0.2
   · -- the second form
     have hq := approx2_spec hE hc hφ.k1 hκ hφ.nonneg hφ.le_one hx
       (by rw [Int.cast_natCast, Int.cast_natCast, ha]; exact hu)
@@ -384,18 +385,29 @@ theorem ker_acc {φ : Fam} {κ : ℝ} (hφ : φ.OK κ) {T : List (BitVec 64)} {X
     obtain ⟨fn, vn⟩ := word_neg hcD hD63
     obtain ⟨fp, -⟩ := coef_val hcD
     obtain ⟨fu, vu⟩ := withSign_val fr hr W
-    rw [eM, pickU_sign W (by omega), eD]
-    have vu' : val (withSign W (root W)) = s * val (root W) := by
+    rw [eM, pickU_sign m W (by omega), eD]
+    have vu' : val (withSign W (root m W)) = s * val (root m W) := by
       rw [vu]
       rcases hs2 with ⟨h1, h2⟩ | ⟨h1, h2⟩
       · rw [ite_eq_left h1, h2, one_mul]
       · rw [ite_eq_right h1, h2]; ring
     rcases hs2 with ⟨h1, h2⟩ | ⟨h1, h2⟩
     · rw [ite_eq_left h1]
-      exact last2_spec hφ hlast hs1 ha0 hu hC (by rw [ha2]; linarith only [m1]) hq hrg hp fu vu' vr
+      exact last2_spec m hφ hlast hs1 ha0 hu hC (by rw [ha2]; linarith only [m1]) hq hrg hp fu vu' vr
         ⟨fun _ => rfl, fun h3 => by rw [h2] at h3; norm_num at h3⟩ fp (by rw [h2, one_mul])
     · rw [ite_eq_right h1]
-      exact last2_spec hφ hlast hs1 ha0 hu hC (by rw [ha2]; linarith only [m1]) hq hrg hp fu vu' vr
+      exact last2_spec m hφ hlast hs1 ha0 hu hC (by rw [ha2]; linarith only [m1]) hq hrg hp fu vu' vr
         ⟨fun h3 => by rw [h2] at h3; norm_num at h3, fun _ => rfl⟩ fn (by rw [vn, h2]; ring)
+
+/-- `ker_accM` in round-to-nearest. -/
+theorem ker_acc {φ : Fam} {κ : ℝ} (hφ : φ.OK κ) {T : List (BitVec 64)} {Xs : List Cert}
+    (h : ∀ i < 96, rowOK φ T Xs i = true) {aw : BitVec 32} (hw0 : 0x3c800000 ≤ aw.toNat)
+    (hw1 : aw.toNat < 0x3f800000) {W : BitVec 64} (hW : W.toNat % 2 ^ 63 = mag64 aw.toNat) {X : ℝ}
+    (hX : X = (if W.toNat < 2 ^ 63 then 1 else -1) * abs32 aw.toNat) :
+    (Fin64 (ker T none aw W) ∧
+      |val (ker T none aw W) - κ * arcsin X| ≤ 1 / 2 ^ φ.M * |κ * arcsin X|) ∧
+    (Fin64 (ker T (some φ.H) aw W) ∧
+      |val (ker T (some φ.H) aw W) - κ * arccos X| ≤ 1 / 2 ^ φ.M * |κ * arccos X|) :=
+  ker_accM .nearest hφ h hw0 hw1 hW hX
 
 end Mathri.Atan.ArcRow

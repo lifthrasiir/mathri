@@ -15,14 +15,15 @@ the coefficients `c_0 … c_5` of a polynomial `p` in `a`, a constant `D` and a 
     form 2:           p ≈ (D* - κ·arcsin a)/√(1 - a),      M = the sign bit
 
 `κ` is 1 or 1/π; both forms are interpolants at 6 Chebyshev nodes. `D* = κ·π/2` and `D` is the
-binary64 nearest to it, but `D* = D` in the rows 80 to 83, where it is moved so that the sixth derivative of the interpolated
-function vanishes at the centre: the error of the interpolant drops from 5.5 to under 1 unit of
-`2^-52·arcsin a`.
+binary64 nearest to it, but `D* = D` in the rows 66 to 83, where it is moved so that the sixth derivative of the interpolated
+function vanishes at the centre: the error of the interpolant drops to under 1 unit of
+`2^-52·arcsin a`. There `D` is a multiple of `2^-50`, so that `H ± D` is exact.
 
-Every input that the axioms list is then evaluated with exact arithmetic; where a result leaves its
-cell, the row's `c_0` moves by the fewest units in its last place that bring every listed input of
+Every input that the axioms list is then evaluated with exact arithmetic in every rounding mode; where a
+result leaves its cell, the row's `c_0` moves by the fewest units in its last place that bring every listed input of
 the row into its cell. Nothing here is trusted: the kernel checks the rows and the listed inputs.
 """
+import math
 import os
 import re
 import struct
@@ -47,22 +48,28 @@ def flt(w):
     return struct.unpack('<d', struct.pack('<Q', w))[0]
 
 
-def rn(q):
-    return F(q.numerator / q.denominator)
+MODES = 'nearest', 'down', 'up', 'zero', 'away'
 
 
-def fma(a, b, c):
-    return rn(a * b + c)
+def rnd(q, mode):
+    """The binary64 of the rational q in a rounding mode (no subnormals)."""
+    y = q.numerator / q.denominator
+    if mode == 'nearest' or F(y) == q:
+        return F(y)
+    lo, hi = (y, math.nextafter(y, math.inf)) if F(y) < q else (math.nextafter(y, -math.inf), y)
+    return F(hi if mode == 'up' or (mode == 'away') == (q > 0) and mode in ('away', 'zero') else lo)
 
 
-def rsqrt(q):
-    """The binary64 nearest to the square root of the rational q > 0."""
+def rsqrt(q, mode):
+    """The square root of the rational q > 0 in a rounding mode."""
     s = isqrt(q.numerator * q.denominator << 400)
     r = F(s, q.denominator << 200)
-    lo = rn(r)
-    # r is below the root by less than 2^-200: the rounding is decided unless it is a tie
-    assert rn(r + F(1, 1 << 190)) == lo
-    return lo
+    if r * r == q:
+        return rnd(r, mode)
+    # the root is between r and r + 2^-200
+    y = rnd(r + F(1, 1 << 201), mode)
+    assert rnd(r + F(1, 1 << 190), mode) == y
+    return y
 
 
 def interp(f, lo, hi, n):
@@ -92,11 +99,11 @@ def rows(kappa):
             R.append([float(t) for t in interp(lambda a: -kappa * mp.asin(a) / a, lo, hi, 6)] + [0.0, 2**64 - 1])
             continue
         D = H
-        if 80 <= i < 84:
+        if FORM1 <= i < 84:
             m = (lo + hi) / 2
             g = mp.taylor(lambda a: kappa * mp.acos(a) / mp.sqrt(1 - a), m, 6)[6]
             r = mp.taylor(lambda a: 1 / mp.sqrt(1 - a), m, 6)[6]
-            D = float(mp.mpf(H) - g / r)
+            D = float(mp.nint((H - g / r) * 2**50) / 2**50)
         c = mp.mpf(D) if D != H else kappa * mp.pi / 2
         R.append([float(t) for t in interp(lambda a: (c - kappa * mp.asin(a)) / mp.sqrt(1 - a), lo, hi, 6)]
                  + [D, 2**63])
@@ -109,15 +116,17 @@ def g25(n):
     return (2**24 + n % 2**24) * F(2)**(n // 2**24 - 151)
 
 
-def kernel(t, H, w, acos):
-    """The program's result before the last conversion, at the word w of x, exactly."""
+def kernel(t, H, w, acos, mode):
+    """The program's result before the last conversion, at the word w of x, in a rounding mode."""
+    def rn(q): return rnd(q, mode)
+    def fma(a, b, c): return rn(a * b + c)
     c = [F(x) for x in t[:6]]
     aw = w % 2**31
     a = (2**23 + aw % 2**23) * F(2)**((aw >> 23) - 150)
     s = -1 if w >> 31 else 1
-    u = s * (a if t[7] == 2**64 - 1 else rsqrt(1 - a))
+    u = s * (a if t[7] == 2**64 - 1 else rsqrt(1 - a, mode))
     a2 = rn(a * a)
-    p = fma(a2, fma(a2, fma(a, c[5], c[4]), fma(a, c[3], c[2])), fma(a, c[1], c[0]))
+    p = fma(a, fma(a2, fma(a2, c[5], fma(a, c[4], c[3])), fma(a, c[2], c[1])), c[0])
     d = s * F(t[6])
     return fma(u, p, rn(F(H) - d)) if acos else fma(-u, p, d)
 
@@ -137,7 +146,8 @@ def adjust(R, H, asin, acos):
     moved = []
     for i, l in sorted(by.items()):
         def good(t):
-            return all(g25(n) < kernel(t, H, w, ac) < g25(n + 1) for w, n, ac in l)
+            return all(g25(n) < abs(kernel(t, H, w | s, ac, m)) < g25(n + 1)
+                       for w, n, ac in l for s in ((0,) if ac else (0, 2**31)) for m in MODES)
         for s in sorted(range(-12, 13), key=abs):
             t = [flt(word(R[i][0]) + s)] + R[i][1:]
             if good(t):
@@ -326,7 +336,7 @@ theorem rows{p}{'ab'[h]} : ∀ i < 12, rowOK φ T certs ({24 * p + 12 * h} + i) 
 {GEN}
 
 The rows {24 * p} to {24 * p + 23} of `{fn}` (`Mathri.{fam}.F32.CR.ArcRow.Data`), checked by the kernel:
-within `2^-{M}` relatively, for the arcsine and the arccosine.
+within `2^-{M}` relatively, for the arcsine and the arccosine, in every rounding mode.
 -/
 module
 
@@ -383,10 +393,12 @@ theorem rows : ∀ i < 96, rowOK φ T certs i = true := by
 {cases}
 
 set_option maxRecDepth 100000 in
-theorem near_asin : nearAsin T Mathri.TMD.asin{n}CellNear = true := by decide +kernel
+theorem near_asin : ∀ m, nearAsin m T Mathri.TMD.asin{n}CellNear = true := by
+  intro m; cases m <;> decide +kernel
 
 set_option maxRecDepth 100000 in
-theorem near_acos : nearAcos T φ.H Mathri.TMD.acos{n}CellNear = true := by decide +kernel
+theorem near_acos : ∀ m, nearAcos m T φ.H Mathri.TMD.acos{n}CellNear = true := by
+  intro m; cases m <;> decide +kernel
 
 end Mathri.{fam}.F32.CR.ArcRow
 ''')

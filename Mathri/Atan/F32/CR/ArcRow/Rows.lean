@@ -43,9 +43,11 @@ theorem rows : ∀ i < 96, rowOK φ T certs i = true := by
   · exact rows3b b h'
 
 set_option maxRecDepth 100000 in
-theorem near_asin : nearAsin T Mathri.TMD.asinfCellNear = true := by decide +kernel
+theorem near_asin : ∀ m, nearAsin m T Mathri.TMD.asinfCellNear = true := by
+  intro m; cases m <;> decide +kernel
 
 set_option maxRecDepth 100000 in
-theorem near_acos : nearAcos T φ.H Mathri.TMD.acosfCellNear = true := by decide +kernel
+theorem near_acos : ∀ m, nearAcos m T φ.H Mathri.TMD.acosfCellNear = true := by
+  intro m; cases m <;> decide +kernel
 
 end Mathri.Atan.F32.CR.ArcRow

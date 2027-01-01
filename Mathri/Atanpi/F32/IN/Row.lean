@@ -168,7 +168,7 @@ private theorem arcRowK_acc :
         κ * arccos (F32.val x)| ≤ 1 / 2 ^ 48 * |κ * arccos (F32.val x)|) := by
   have hx := (Atan.ArcRow.fast_range ⟨hw0, hw1⟩).1
   obtain ⟨-, hm, -⟩ := Atan.Row.word_ext hx rfl (by omega)
-  have hs := Atan.ArcRow.fast_spec hx hw0 hw1 T none fun x => x
+  have hs := Atan.ArcRow.fast_spec .nearest hx hw0 hw1 T none fun x => x
   have ew : (wordOf x &&& 0x7fffffff#32).toNat = ExecFloat.Binary.toNatBits x % 2 ^ 31 := F32.ax_toNat x
   have hW : (Atan.ArcRow.word64 (extF x)).toNat = ExecFloat.Binary.toNatBits (extF x) := by
     rw [Atan.ArcRow.word64, BitVec.toNat_ofNat]; exact Nat.mod_eq_of_lt (toNatBits_lt64 _)

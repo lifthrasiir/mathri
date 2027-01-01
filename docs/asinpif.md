@@ -92,7 +92,7 @@ The axiom was decided by [`tools/tmd_atanpif.c`](../tools/tmd_atanpif.c) over ev
 
 ## Rows
 
-With FMA, `mathri_asinpif_cr` in scalar code and in round-to-nearest runs the row program of `mathri_asinf_cr` ([atanf.md](atanf.md#rows)) on 2<sup>-6</sup> ≤ |x| < 1, with the 96 rows of `arcsin/π` (`Mathri/Atanpi/F32/CR/ArcRow/`): one square root and one polynomial of degree 5. The program above is its slow path, called for the other inputs and in the other rounding modes, and what the SPMD versions and the build without FMA run. The axiom is the same, `Mathri.TMD.asinpif_cell`: the rows are within its margin of 2<sup>-48</sup>, relatively. Checked against CORE-MATH on all 2<sup>32</sup> words in the four rounding modes: 0 wrong.
+With FMA, `mathri_asinpif_cr` in scalar code runs, in every rounding mode, the row program of `mathri_asinf_cr` ([atanf.md](atanf.md#rows)) on 2<sup>-6</sup> ≤ |x| < 1, with the 96 rows of `arcsin/π` (`Mathri/Atanpi/F32/CR/ArcRow/`): one square root and one polynomial of degree 5. Below 2<sup>-6</sup> it is `RN32(x·(1/π + s·(…)))` by a polynomial of degree 3 in `s = x²`, with `1/π` in two parts (`ArcRow/Small.lean`, `SmallSpec.lean`): the constants are such that every input that the axiom lists rounds right in each mode ([`tools/gen_asinf_small.py`](../tools/gen_asinf_small.py)). The program above is its slow path, called for `|x| ≥ 1` and NaN only, and what the SPMD versions and the build without FMA run. The axiom is the same, `Mathri.TMD.asinpif_cell`: the rows are within its margin of 2<sup>-48</sup>, relatively. The former program, with the slow path in the directed modes, was checked against CORE-MATH on all 2<sup>32</sup> words in the four rounding modes, and the present one against that: 0 differ.
 
 ## Interval version
 

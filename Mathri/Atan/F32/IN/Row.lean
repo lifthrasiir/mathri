@@ -120,7 +120,7 @@ private theorem ker_fast (H : Option ℕ) :
         |val (ker T (some φ.H) aw W) - arccos (F32.val x)| ≤ 1 / 2 ^ 49 * |arccos (F32.val x)|) := by
   have hx := (fast_range hr).1
   obtain ⟨hv, hm, -⟩ := Row.word_ext hx rfl (by omega)
-  have hs := fast_spec hx hr.1 hr.2 T H fun x => x
+  have hs := fast_spec .nearest hx hr.1 hr.2 T H fun x => x
   have ew : (wordOf x &&& 0x7fffffff#32).toNat = ExecFloat.Binary.toNatBits x % 2 ^ 31 := F32.ax_toNat x
   have hW : (word64 (extF x)).toNat = ExecFloat.Binary.toNatBits (extF x) := by
     rw [word64, BitVec.toNat_ofNat]; exact Nat.mod_eq_of_lt (toNatBits_lt64 _)
