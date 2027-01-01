@@ -1811,7 +1811,7 @@ public import Mathri.Log10.F64.CR.Gen
 public import Mathri.Log1p.F64.AnyMode.CrAll
 public import Mathri.Log1p.F64.AnyMode.Fn
 public import Mathri.Log1p.F64.AnyMode.CrInst
-public import Mathri.Log1p.F64.AnyMode.CrSpmd
+public import Mathri.Log1p.F64.AnyMode.Spmd
 public import Mathri.Log1p.F64.AnyMode.Inst
 public import Mathri.Log1p.F64.AnyMode.Main
 public import Mathri.Log1p.F64.AnyMode.NoFma.Eval
@@ -5642,6 +5642,7 @@ public import Mathri.Promise.TryDirSplit
 public import Mathri.Promise.TryIn
 public import Mathri.Promise.TryNaN
 public import Mathri.Promise.TrySplit
+public import Mathri.Promise.AltSplit
 public import Mathri.Rootn.F64.CR.Acc
 public import Mathri.Rootn.F64.CR.Acc4
 public import Mathri.Rootn.F64.CR.AccMid

@@ -1,8 +1,9 @@
 /-
-The SPMD form of the first try of `mathri_log1p_cr` in the directed modes (`Mathri.Log1p.AnyMode.crAllFn`): the result of
-a tiny `x`, three operations, is selected at the end, and its lane runs the kernel for nothing, as in
-`Mathri.Log1p.F64.Spmd.Fn`. Of two lanes one is mostly tiny on inputs of every magnitude, and a branch around the kernel
-would be mispredicted whenever both are. The program computes what `crAllFn` does.
+The SPMD forms of the programs of the directed modes of `mathri_log1p_cr` (`crAllSFn`, for `Mathri.Log1p.AnyMode.crAllFn`)
+and of `mathri_log1p_pN` (`lpSFn`, for `lpFn`): the result of a tiny `x`, `x` itself or three operations, is selected at the
+end, and its lane runs the kernel for nothing, as in `Mathri.Log1p.F64.Spmd.Fn`. Of two lanes one is mostly tiny on inputs
+of every magnitude, and the branches around the arms would be mispredicted in many calls. Each computes the function of the
+program it comes from, in every mode.
 -/
 module
 
@@ -64,6 +65,46 @@ theorem crAllSFn_runM (A : LPArgs) {N : LPN} (he : N.e = true) (m : Mode) (name 
   by_cases ht : (BitVec.ofNat 64 (ExecFloat.Binary.toNatBits x) &&& 0x7fffffffffffffff#64).toNat < wLpTiny.toNat
   · simp only [ht, ↓reduceIte]
   · simp only [dom_or ht, off_iff]
+    simp only [ht, ↓reduceIte]
+    split_ifs <;> first | rfl | (exfalso; tauto)
+
+/-! ## `pN` -/
+
+/-- The test of the kernel, `2^-8 ≤ |x|` and `x > -1`, or `|x| < 2^-56`, as `crDomSIR`. -/
+def lpDomPIR : Exp [.f64] .bool :=
+  .let_ "t" (.ult (.and (.bits64 (v# 0)) (.word 0x7fffffffffffffff#64)) (.word wLpTiny)) <|
+  .let_ "u" (.ult (.word (wLpSmall - 1#64)) (.and (.bits64 (v# 1)) (.word 0x7fffffffffffffff#64))) <|
+  .let_ "n" (.ult (.bits64 (v# 2)) (.word 0xbff0000000000000#64)) <|
+  .let_ "d" (.ite (v# 1) (v# 0) (v# 1)) <|
+  .ite (v# 0) (v# 0) (v# 3)
+
+/-- `lpFn` in base `e`, the tiny `x` selected at the end. -/
+def lpSFn (A : LPArgs) (name : String) : Fn1D :=
+  ⟨name, .note (.rem "For finite x with |x| < 2^1000, in the current rounding mode.") <|
+    .let_ "r" (.ite (.expect lpDomPIR true) (lpBigIR A)
+      (.ite (.ult (.and (.bits64 (v# 0)) (.word 0x7fffffffffffffff#64)) (.word wLpSmall))
+        (lpSmallIR A)
+        (.ite (.eq (.bits64 (v# 0)) (.word 0xbff0000000000000#64))
+          (.flag .divByZero (v# 0) (.ofBits64 (.word (lpPole A))))
+          (.flag .invalid (v# 0) (.ofBits64 (.word 0x7ff8000000000000#64)))))) <|
+    .note (.rem "\n|x| < 2^-56, whose lane ran the kernel for nothing: log1p(x) is within x^2 of x, and x is faithful.") <|
+    .ite (.ult (.and (.bits64 (v# 1)) (.word 0x7fffffffffffffff#64)) (.word wLpTiny)) (v# 1) (v# 0)⟩
+
+private theorem small_iff (a : BitVec 64) : (wLpSmall - 1#64).toNat < a.toNat ↔ ¬ a.toNat < wLpSmall.toNat := by
+  rw [show (wLpSmall - 1#64).toNat = wLpSmall.toNat - 1 from by decide +kernel]
+  have : 0 < wLpSmall.toNat := by decide +kernel
+  omega
+
+/-- **The same function**, in every mode. -/
+theorem lpSFn_runM {A : LPArgs} (he : A.e = true) (m : Mode) (name : String) (x : Binary64) :
+    (lpSFn A name).runM m x = (lpFn A name).runM m x := by
+  unfold Fn1D.runM lpSFn lpFn lpDomPIR lpTinyIR
+  simp only [he, ↓reduceIte, Exp.evalM, Env.get, decide_eq_true_eq]
+  generalize (lpBigIR A).evalM m _ _ = B
+  generalize (lpSmallIR A).evalM m _ _ = S
+  by_cases ht : (BitVec.ofNat 64 (ExecFloat.Binary.toNatBits x) &&& 0x7fffffffffffffff#64).toNat < wLpTiny.toNat
+  · simp only [ht, ↓reduceIte]
+  · simp only [dom_or ht, small_iff]
     simp only [ht, ↓reduceIte]
     split_ifs <;> first | rfl | (exfalso; tauto)
 
