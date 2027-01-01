@@ -3,8 +3,8 @@ The programs of the SPMD versions of `mathri_asin_cr` and `mathri_acos_cr` with 
 
 * `mathri_asin_cr`, `mathri_acos_cr`: those of `Mathri.Atan.F64.CR.Inst` on a square root, with the arm for small
   arguments first, `|x| < 2^-26` for `asin` and `|x| < 2^-27` for `acos` (`Mathri.Atan.Geo.nearFirst`);
-* `mathri_acos_cr_v`: on cells of `x²`, as the scalar program (`Mathri.Atan.F64.CR.GeoGen.acos_cr`). The Apple M4 runs
-  this one (`Mathri.Registry.Fam.ladderM4`): there reading a row of the table for each lane costs less than the
+* `mathri_asin_cr_v`, `mathri_acos_cr_v`: on cells of `x²`, as the scalar programs (`Mathri.Atan.F64.CR.GeoGen`). The Apple
+  M4 runs these (`Mathri.Registry.Fam.ladderM4`): there reading a row of the table for each lane costs less than the
   square root and the division.
 -/
 module
@@ -31,6 +31,13 @@ def acos_cr_spmd : CertifiedAcosCR where
     ⟨"mathri_acos_cr", acosFarIR true (Inst.accCall "acos_accurate" Inst.acosBody)⟩
   theorem_ := "Mathri.Atan.F64.CR.GenV.acos_cr_spmd"
   sound := acosFar_spec (c := Inst.acos_cr_spmd.fn) _ rfl Inst.acos_cr.sound Inst.acos_cr_spmd.sound
+
+/-- `mathri_asin_cr_v`. -/
+def asin_cr : CertifiedAsinCR where
+  fn := tinyFirst wLoS asinTinyRN
+    (crFn false wLoS wHiS GeoAsinData.T GeoAsinData.U Inst.asin_cr.fn "asin_rest" "mathri_asin_cr_v")
+  theorem_ := "Mathri.Atan.F64.CR.GenV.asin_cr"
+  sound := asinTiny_spec (crAsin_spec (A := Asin4.A) ⟨rfl, rfl⟩ rfl Asin4.ok GeoAsinData.ok Inst.asin_cr.sound _ _)
 
 /-- `mathri_acos_cr_v`. -/
 def acos_cr : CertifiedAcosCR where
