@@ -8,6 +8,7 @@ public import Mathri.Special.Powm1.Promise
 public import Mathri.Special.Powm1.F32.P0.Gen
 public import Mathri.Special.Powm1.F64.P0.Gen
 public import Mathri.Special.Powm1.F32.P0.Any
+public import Mathri.Special.Powm1.F64.P0.Any
 
 @[expose] public section
 
@@ -35,5 +36,7 @@ def powm1Entries : Entries where
   anyModes32Of2 := [Powm1.F32.P0.Any.alt]
   altModes32Of2 := [Powm1.F32.P0.Any.altP0]
   altModes32Of2NoFma := [Powm1.F32.P0.Any.altP0NoFma]
+  -- what `mathri_powm1_p0` tries first there, with FMA
+  tryModes := [Powm1.F64.P0.Any.alt]
 
 end Mathri.Registry
