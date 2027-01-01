@@ -124,6 +124,6 @@ Slower than before, and still ahead of the libraries: `powf_p0_f64`, `_p7`, `_p1
 
 ## Gaps left
 
-* `powf_p0_f64`, `_p7`, `_p14_f64`, scalar, 9700X, throughput: the estimates fall by 5 to 8% in round-to-nearest and by about a half in the directed modes, which leaves about 1.1 to 1.2 times glibc. glibc has no select for overflow and underflow: it branches, which costs it 69.5 cycles on inputs of every magnitude.
+* `powf_p0_f64`, `_p7`, `_p14_f64`, scalar, 9700X, throughput: the estimates fall by 5 to 8% in round-to-nearest and by about a half in the directed modes, which leaves about 1.1 to 1.2 times glibc. Ours pay for the selects that take overflow and underflow without a branch; on inputs of every magnitude glibc's throughput is 69.5 cycles in RD.
 * `powf_in`, scalar, 9700X, throughput in the directed modes (1.57): it changes the rounding mode and back. The program that does not, compiled with FMA, is estimated at 107 / 34 cycles against the 95.8 / 85.1 measured now, so it would trade this gap for one in latency (llvm-libc 88.1).
 * `pown_p12`, `_p25`, M4, latency: 26 and 28 estimated against 23.8 of gsl, on the edge of the 1.1.
