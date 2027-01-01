@@ -1,6 +1,6 @@
 /-
-The binary64 `logistic`, `log1pexp` and `logit`, within `2^2` ulp in round-to-nearest with no axiom,
-around any `e^x` (`E`), `log(1 + x)` (`L`) and `log x` (`G`) within one ulp:
+The binary64 `logistic` and `log1pexp`, within `2^2` ulp in round-to-nearest with no axiom, around any
+`e^x` (`E`) and `log(1 + x)` (`L`) within one ulp:
 
     logistic:  x < -40          E(x)                              e^x - logistic x ≤ e^(2x)
                -40 ≤ x < -2     b - b·(b/(1 + b)), b = E(x)
@@ -9,17 +9,13 @@ around any `e^x` (`E`), `log(1 + x)` (`L`) and `log x` (`G`) within one ulp:
     log1pexp:  x < -40          E(x)
                -40 ≤ x < 40     L(E(x))
                x ≥ 40           x
-    logit:     0 < x < 2^-1000  G(x)                              log x - logit x = log(1 - x)
-               2^-1000 ≤ x < 1  ±L(|1 - 2x|/min(x, 1 - x))
 
-The kernels are bounded in `Mathri.Special.Logistic.F64.Ulp` and `UlpLogit`.
+The kernels are bounded in `Mathri.Special.Logistic.F64.Ulp`; `logit` is `Mathri.Special.Logistic.F64.AnyMode.ltFn`.
 -/
 module
 
 public import Mathri.Special.Logistic.F64.Ulp
-public import Mathri.Special.Logistic.F64.UlpLogit
 public import Mathri.Special.Logistic.Spec
-public import Mathri.Log.Spec
 import Mathri.F64.Word
 import Mathri.F64.Class
 import Mathri.F64.Bits
@@ -35,11 +31,10 @@ open Mathri.IR Mathri.F64 FloatLib.Floats FloatLib.Floats.Formats.BinaryIntercha
 
 set_option exponentiation.threshold 2000
 
-/-- `-2`, `-40`, `40`, `2^-1000`. -/
+/-- `-2`, `-40`, `40`. -/
 def wM2 : Nat := 0xc000000000000000
 def wM40 : Nat := 0xc044000000000000
 def w40 : Nat := 0x4044000000000000
-def wP1000 : Nat := 0x0170000000000000
 
 /-! ## The models -/
 
@@ -63,20 +58,6 @@ def sp64 (E L : Binary64 → Binary64) (x : Binary64) : Binary64 :=
     else x
   else if decide (ux = 0x7ff0000000000000#64) then x
   else if decide (ux = 0xfff0000000000000#64) then f64w 0
-  else f64w 0x7ff8000000000000
-
-/-- `logit`. -/
-def lt64 (L G : Binary64 → Binary64) (x : Binary64) : Binary64 :=
-  let ux := bits64 x
-  if decide ((ux - 1#64).toNat < (0x3fefffffffffffff#64).toNat) then
-    if decide (x < f64w wP1000) then G x
-    else if decide (ux = 0x3fe0000000000000#64) then f64w 0
-    else
-      let z := ltQ L x
-      let n := -z
-      if decide (x < f64w 0x3fe0000000000000) then n else z
-  else if decide (ux &&& 0x7fffffffffffffff#64 = 0#64) then f64w 0xfff0000000000000
-  else if decide (ux = 0x3ff0000000000000#64) then f64w 0x7ff0000000000000
   else f64w 0x7ff8000000000000
 
 /-! ## The programs -/
@@ -122,35 +103,8 @@ def sp64IR (E L : Fn1D) : Exp [.f64] .f64 :=
   (.ite (.eq (v# 0) (.word 0xfff0000000000000#64)) (.f64 0)
     (.ofBits64 (.word 0x7ff8000000000000#64)))))
 
-/-- `ltQ` on `x` in `v# 1`. -/
-def ltQ64IR (L : Fn1D) : Exp [.u64, .f64] .f64 :=
-  .ite (.lt64 (v# 1) (.f64 0x3fe0000000000000))
-    (callF "logistic_log1p" L
-      (.div64 (.sub64 (.f64 0x3ff0000000000000) (.add64 (v# 1) (v# 1))) (v# 1)))
-    (callF "logistic_log1p" L
-      (.div64 (.sub64 (.add64 (v# 1) (v# 1)) (.f64 0x3ff0000000000000))
-        (.sub64 (.f64 0x3ff0000000000000) (v# 1))))
-
-/-- `lt64`, in the context `[x]`. -/
-def lt64IR (L G : Fn1D) : Exp [.f64] .f64 :=
-  .let_ "ux" (.bits64 (v# 0))
-  (.ite (.expect (.ult (.isub (v# 0) (.word 1#64)) (.word 0x3fefffffffffffff#64)) true)
-    (.ite (.lt64 (v# 1) (.f64 wP1000)) (callF "logistic_log" G (v# 1) .cold)
-    (.ite (.eq (v# 0) (.word 0x3fe0000000000000#64)) (.f64 0)
-      -- z: [z, ux, x]; n: [n, z, ux, x]
-      (.let_ "z" (ltQ64IR L)
-      (.let_ "n" (.neg64 (v# 0)) (.ite (.lt64 (v# 3) (.f64 0x3fe0000000000000)) (v# 0) (v# 1))))))
-  (.ite (.eq (.and (v# 0) (.word 0x7fffffffffffffff#64)) (.word 0#64))
-    (.flag .divByZero (v# 1) (.ofBits64 (.word 0xfff0000000000000#64)))
-  (.ite (.eq (v# 0) (.word 0x3ff0000000000000#64))
-    (.flag .divByZero (v# 1) (.ofBits64 (.word 0x7ff0000000000000#64)))
-  (.ite (.ult (.word 0x7ff0000000000000#64) (.and (v# 0) (.word 0x7fffffffffffffff#64)))
-    (.ofBits64 (.word 0x7ff8000000000000#64))
-    (.flag .invalid (v# 1) (.ofBits64 (.word 0x7ff8000000000000#64)))))))
-
 def logisticFn (E : Fn1D) (name : String) : Fn1D := ⟨name, lg64IR E⟩
 def log1pexpFn (E L : Fn1D) (name : String) : Fn1D := ⟨name, sp64IR E L⟩
-def logitFn (L G : Fn1D) (name : String) : Fn1D := ⟨name, lt64IR L G⟩
 
 theorem logisticFn_run (E : Fn1D) (name : String) : (logisticFn E name).run = lg64 E.run := by
   funext x
@@ -163,12 +117,6 @@ theorem log1pexpFn_run (E L : Fn1D) (name : String) :
   funext x
   unfold log1pexpFn Fn1D.run Exp.eval
   simp only [sp64IR, Exp.evalP, callF_eval]
-  rfl
-
-theorem logitFn_run (L G : Fn1D) (name : String) : (logitFn L G name).run = lt64 L.run G.run := by
-  funext x
-  unfold logitFn Fn1D.run Exp.eval
-  simp only [lt64IR, ltQ64IR, Exp.evalP, callF_eval, Env.get, ite_self, lt64, ltQ]
   rfl
 
 /-! ## The word of `x` -/
@@ -209,8 +157,6 @@ theorem lt_c {y : Binary64} (hy : Fin64 y) {w : ℕ} {q : ℚ} (h : decodes w q 
 theorem dM2 : decodes wM2 (-2) = true := by decide +kernel
 theorem dM40 : decodes wM40 (-40) = true := by decide +kernel
 theorem d40 : decodes w40 40 = true := by decide +kernel
-theorem dP1000 : decodes wP1000 (1 / 2 ^ 1000) = true := by decide +kernel
-theorem dH : decodes 0x3fe0000000000000 (1 / 2) = true := by decide +kernel
 
 /-! ## `logistic` -/
 
@@ -296,166 +242,5 @@ theorem sp64_spec {E L : Binary64 → Binary64} (hE : Mathri.Exp.ExpSpec64 E 0)
     exact nan64
   · unfold sp64 inf64; simp +decide only [ite_true, ite_false]
   · unfold sp64 ninf64 zero64; simp +decide only [ite_true, ite_false]
-
-/-! ## `logit` -/
-
-theorem one64_val : Fin64 (ExecFloat.Binary.ofNatBits 0x3ff0000000000000 : Binary64) ∧
-    val (ExecFloat.Binary.ofNatBits 0x3ff0000000000000 : Binary64) = 1 := one_spec
-
-/-- `0 < x < 1` on the word. -/
-theorem unit_word64 {x : Binary64} :
-    ((bits64 x - 1#64).toNat < (0x3fefffffffffffff#64).toNat) ↔
-      Fin64 x ∧ 0 < val x ∧ val x < 1 := by
-  have hb := toNatBits_lt64 x
-  have e : (bits64 x - 1#64).toNat = (ExecFloat.Binary.toNatBits x + (2 ^ 64 - 1)) % 2 ^ 64 := by
-    unfold bits64
-    simp only [BitVec.toNat_sub, BitVec.toNat_ofNat]; omega
-  rw [e, show (0x3fefffffffffffff#64).toNat = 0x3fefffffffffffff from rfl]
-  have w1 : wordAbs 0x3ff0000000000000 = 1 := sp64_wa_one
-  constructor
-  · intro h
-    have hw : 0 < ExecFloat.Binary.toNatBits x ∧ ExecFloat.Binary.toNatBits x < 0x3ff0000000000000 := by
-      omega
-    have hx : Fin64 x := fin_of_magword (by omega)
-    obtain ⟨s1, -, s3, -⟩ := val_word_sign x hx
-    have p := s1 (by omega)
-    have hc := (word_cmp hx (c := 0x3ff0000000000000) (by norm_num)).1 (by omega)
-    rw [w1, abs_of_nonneg p] at hc
-    exact ⟨hx, lt_of_le_of_ne p (Ne.symm (s3 (by omega))), hc⟩
-  · rintro ⟨hx, p, q⟩
-    obtain ⟨-, s2, -, s4⟩ := val_word_sign x hx
-    have hs : ExecFloat.Binary.toNatBits x < 2 ^ 63 := by
-      by_contra h; have := s2 (by omega); linarith only [this, p]
-    have hz : ExecFloat.Binary.toNatBits x ≠ 0 := by
-      intro h; have := s4 (by omega); linarith only [this, p]
-    have hlt : ExecFloat.Binary.toNatBits x % 2 ^ 63 < 0x3ff0000000000000 := by
-      by_contra h
-      have := word_ge hx (c := 0x3ff0000000000000) (by norm_num) h
-      rw [w1, abs_of_pos p] at this; linarith only [this, q]
-    omega
-
-theorem lt64_spec {L G : Binary64 → Binary64} (hL : Mathri.Log1p.Log1pSpec64 L 0)
-    (hG : Mathri.Log.LogSpec64 G 0) : Spec64 DomUnit logit LogitEnds64 (lt64 L G) 2 := by
-  obtain ⟨o1, o2⟩ := one64_val
-  refine ⟨fun x hx hd => ?_, fun x hx => ?_, fun x hx h0 => ?_, ?_, ?_⟩
-  · obtain ⟨h0, h1⟩ := hd
-    have c1 := lt_c hx dP1000
-    have c2 := lt_c hx dH
-    push_cast at c1 c2
-    unfold lt64
-    simp only [unit_word64.2 ⟨hx, h0, h1⟩, c1, c2, decide_true, ite_true, decide_eq_true_eq]
-    by_cases ht : val x < 1 / 2 ^ 1000
-    · simp only [ht, ite_true]
-      obtain ⟨f, v⟩ := hG.1 x hx h0
-      rw [zpow_zero, one_mul] at v
-      -- `logit x = log x - log (1 - x)`, `0 ≤ -log (1 - x) ≤ 2x`
-      have e : logit (val x) = Real.log (val x) - Real.log (1 - val x) := by
-        unfold logit; exact Real.log_div h0.ne' (by linarith only [h1])
-      have t2 : (1 : ℝ) / 2 ^ 1000 ≤ 1 / 2 ^ 70 := by
-        apply one_div_le_one_div_of_le (by positivity)
-        exact pow_le_pow_right₀ (by norm_num) (by norm_num)
-      have t3 : (1 : ℝ) / 2 ^ 70 ≤ 1 / 2 := by norm_num
-      have l1 : Real.log (1 - val x) ≤ 0 :=
-        Real.log_nonpos (by linarith only [h1]) (by linarith only [h0])
-      have l2 : -(2 * val x) ≤ Real.log (1 - val x) := by
-        have := Real.one_sub_inv_le_log_of_pos (by linarith only [h1] : 0 < 1 - val x)
-        have e2 : 1 - (1 - val x)⁻¹ = -(val x / (1 - val x)) := by
-          have : (1 : ℝ) - val x ≠ 0 := by linarith only [h1]
-          field_simp; ring
-        have e3 : val x / (1 - val x) ≤ 2 * val x := by
-          rw [div_le_iff₀ (by linarith only [h1])]
-          have := mul_le_mul_of_nonneg_left (by linarith only [ht, t2, t3] : 1 / 2 ≤ 1 - val x) h0.le
-          linarith only [this]
-        rw [e2] at this; linarith only [this, e3]
-      have l3 : Real.log (val x) ≤ -1 := by
-        have h5 : Real.log (val x) ≤ Real.log (1 / 2 ^ 1000) := Real.log_le_log h0 ht.le
-        rw [one_div, Real.log_inv, Real.log_pow] at h5
-        have hl := Real.log_two_gt_d9
-        push_cast at h5; linarith only [h5, hl]
-      have hneg : logit (val x) ≤ -(1 / 2) := by rw [e]; linarith only [l2, l3, ht, t2, t3]
-      have lp : 0 < -Real.log (val x) := by linarith only [l3]
-      have := p2_of_near (a := -val (G x)) (v := -logit (val x)) (w := -Real.log (val x))
-        (by rw [ulp_neg, show -val (G x) - -Real.log (val x) = -(val (G x) - Real.log (val x)) by ring,
-              abs_neg]; exact v)
-        (by linarith only [hneg]) lp (by
-          norm_num at t2
-          rw [show -Real.log (val x) - -logit (val x) = -Real.log (1 - val x) by rw [e]; ring,
-            abs_of_nonneg (by linarith only [l1])]
-          norm_num
-          linarith only [l2, ht, t2, hneg])
-      rw [ulp_neg, show -val (G x) - -logit (val x) = -(val (G x) - logit (val x)) by ring,
-        abs_neg] at this
-      exact ⟨f, this⟩
-    · simp only [ht, ite_false]
-      by_cases hh : bits64 x = 0x3fe0000000000000#64
-      · simp only [hh, ite_true]
-        rw [(word_eq_iff64 x _ (by norm_num)).1 hh, show val (ExecFloat.Binary.ofNatBits
-          0x3fe0000000000000 : Binary64) = 1 / 2 from half_spec.2, logit_half]
-        obtain ⟨z1, z2⟩ := sp64_zero64
-        have z1' : Fin64 (f64w 0) := z1
-        have z2' : val (f64w 0) = 0 := z2
-        refine ⟨z1', p2_of_rel ?_⟩
-        rw [z2']; simp
-      · simp only [hh, ite_false]
-        have hne : val x ≠ 1 / 2 := by
-          intro h
-          apply hh
-          rw [word_eq_iff64 x _ (by norm_num)]
-          have hs : ExecFloat.Binary.toNatBits x < 2 ^ 63 := by
-            by_contra hc
-            have := (val_word_sign x hx).2.1 (by omega); linarith only [this, h0]
-          have hc := word_cmp hx (c := 0x3fe0000000000000) (by norm_num)
-          rw [show wordAbs 0x3fe0000000000000 = 1 / 2 by unfold wordAbs; norm_num, h,
-            abs_of_pos (by norm_num)] at hc
-          rcases lt_trichotomy (ExecFloat.Binary.toNatBits x % 2 ^ 63) 0x3fe0000000000000 with h' | h' | h'
-          · exact absurd (hc.1 h') (lt_irrefl _)
-          · rw [← ExecFloat.Binary.ofNatBits_toNatBits x]; congr 1; omega
-          · exact absurd (hc.2.2 h') (lt_irrefl _)
-        obtain ⟨-, -, s1, s2⟩ := ltQ_spec (Mathri.Special.Logistic.L1pRel.of_spec hL (2 ^ 1001))
-          (pow_le_pow_right₀ (by norm_num) (by norm_num)) hx (by
-            have h2 := mul_le_mul_of_nonneg_left (not_lt.1 ht) (by positivity : (0 : ℝ) ≤ 2 ^ 1001)
-            have e : (2 : ℝ) ^ 1001 * (1 / 2 ^ 1000) = 2 := by
-              rw [pow_succ]; field_simp
-            linarith only [h2, e]) (not_lt.1 ht) h1 hne
-        obtain ⟨f, v⟩ := ltQ_ulp hL hx (not_lt.1 ht) h1 hne
-        by_cases hlt : val x < 1 / 2
-        · simp only [hlt, ite_true]
-          refine ⟨neg_fin f, ?_⟩
-          rw [abs_of_neg (s1 hlt), ulp_neg] at v
-          rw [val_neg f, show -val (ltQ L x) - logit (val x) =
-            -(val (ltQ L x) - -logit (val x)) by ring, abs_neg]
-          exact v
-        · simp only [hlt, ite_false]
-          rw [abs_of_pos (s2 (lt_of_le_of_ne (not_lt.1 hlt) (Ne.symm hne)))] at v
-          exact ⟨f, v⟩
-  · unfold lt64
-    dsimp only
-    rw [ite_eq_right (by
-        rw [decide_eq_true_eq]; intro h2
-        obtain ⟨a, b, d⟩ := unit_word64.1 h2; exact hx ⟨a, b.le, d.le⟩),
-      ite_eq_right (by
-        rw [decide_eq_true_eq]; intro h2
-        have h3 := congrArg BitVec.toNat h2
-        rw [word64_abs_toNat] at h3
-        have h3' : ExecFloat.Binary.toNatBits x % 2 ^ 63 = 0 := h3
-        have hf : Fin64 x := fin_of_magword (by omega)
-        have := (val_word_sign x hf).2.2.2 h3'
-        exact hx ⟨hf, by rw [this], by rw [this]; norm_num⟩),
-      ite_eq_right (by
-        rw [decide_eq_true_eq]; intro h2
-        rw [(word_eq_iff64 x _ (by norm_num)).1 h2] at hx
-        exact hx ⟨o1, by rw [o2]; norm_num, o2.le⟩)]
-    exact nan64
-  · have hz : bits64 x &&& 0x7fffffffffffffff#64 = 0#64 :=
-      BitVec.eq_of_toNat_eq (by rw [word64_abs_toNat, word_zero hx h0]; rfl)
-    unfold lt64
-    dsimp only
-    rw [ite_eq_right (by
-        rw [decide_eq_true_eq]; intro h
-        have := (unit_word64.1 h).2.1; linarith only [this, h0]),
-      ite_eq_left (decide_eq_true hz)]
-    rfl
-  · unfold lt64 inf64; simp +decide only [ite_true, ite_false]
-  · unfold lt64 zero64; simp +decide only [ite_true, ite_false]
 
 end Mathri.Special.Logistic

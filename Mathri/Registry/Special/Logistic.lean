@@ -11,8 +11,9 @@ public import Mathri.Special.Logistic.Promise
 public import Mathri.Special.Logistic.F32.CR.Inst
 public import Mathri.Special.Logistic.F32.IN.Inst
 public import Mathri.Special.Logistic.F64.P2.Inst
+public import Mathri.Special.Logistic.F64.P2.TabInst
 public import Mathri.Special.Logistic.F64.AnyMode.NoFma
-public import Mathri.Special.Logistic.F64.AnyMode.NoFmaLogit
+public import Mathri.Special.Logistic.F64.AnyMode.LogitInst
 public import Mathri.Special.Logistic.F64.AnyMode.Log1pexp
 
 @[expose] public section
@@ -25,7 +26,8 @@ open Mathri Mathri.Special
 def logisticEntries : Entries where
   -- what `mathri_logistic_p2`, `mathri_logit_p2` and `mathri_log1pexp_p2` run outside
   -- round-to-nearest
-  altModes64 := [Logistic.F64.AnyMode.p2, Logistic.F64.AnyMode.lt2, Logistic.F64.AnyMode.log1pexp]
+  altModes64 := [Logistic.F64.P2.TabInst.alt, Logistic.F64.AnyMode.lt2, Logistic.F64.AnyMode.log1pexp]
+  altModes64NoFma := [Logistic.F64.AnyMode.p2]
   fams := [
     { F := Logistic.logisticf
       ladder := [prog Logistic.ofLogisticfCR Logistic.F32.CR.Inst.logisticf_cr]
@@ -37,7 +39,7 @@ def logisticEntries : Entries where
       ladder := [prog Logistic.ofLogitfCR Logistic.F32.CR.Inst.logitf_cr]
       ladderNoFma := [prog Logistic.ofLogitfCR Logistic.F32.CR.Inst.logitf_crNoFma] },
     { F := Logistic.logistic64
-      ladder := [prog Logistic.ofLogistic Logistic.F64.P2.Inst.logistic_p2]
+      ladder := [prog Logistic.ofLogistic Logistic.F64.P2.TabInst.logistic_p2]
       ladderNoFma := [prog Logistic.ofLogistic Logistic.F64.P2.Inst.logistic_p2]
       minP := 2 },
     { F := Logistic.log1pexp64

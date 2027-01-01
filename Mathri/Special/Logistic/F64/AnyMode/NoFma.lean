@@ -284,7 +284,14 @@ set_option compiler.extract_closed false in
 /-- The program of `mathri_logistic_p2` outside round-to-nearest. -/
 def anyFn : Fn1D := lgFn expFar "mathri_logistic_p2_any"
 
-/-- The entry for `Mathri.Registry.altModes64`. -/
+theorem anyFn_spec {m : Mode} (hm : m = .down ∨ m = .up ∨ m = .towardZero) :
+    Spec64 DomAll logistic LogisticEnds64 (anyFn.runM m) 2 := by
+  rw [show anyFn.runM m = lgF expFar m from funext fun x => by unfold anyFn; rw [lgFn_runM]]
+  refine ⟨fun x hx _ => ?_, lgF_ends hm⟩
+  rw [show (2 : ℝ) ^ (2 : ℤ) = 4 by norm_num]
+  exact lgF_spec hm hx
+
+/-- The entry for `Mathri.Registry.altModes64NoFma`. -/
 def p2 : AltMode64 where
   F := logistic64
   onRun g := fun | .cr => False | .p n => Spec64 DomAll logistic LogisticEnds64 g n
@@ -299,17 +306,11 @@ def p2 : AltMode64 where
         unfold Fn1D.runAlt64; exact ite_eq_right (fun h => h.1 hn)
       change Spec64 DomAll logistic LogisticEnds64 (P2.Inst.logistic_p2.fn.runAlt64 anyFn wEvery64 m) 2
       rw [e]; exact hf
-    have hd := hm.resolve_left hn
-    have e : ∀ g : Fn1D, g.runAlt64 anyFn wEvery64 m = lgF expFar m := fun g => funext fun x => by
-      unfold Fn1D.runAlt64
-      rw [ite_eq_left ⟨hn, every x⟩]
-      unfold anyFn
-      rw [lgFn_runM]
+    have e : ∀ g : Fn1D, g.runAlt64 anyFn wEvery64 m = anyFn.runM m := fun g => funext fun x => by
+      unfold Fn1D.runAlt64; exact ite_eq_left ⟨hn, every x⟩
     change Spec64 DomAll logistic LogisticEnds64 (P2.Inst.logistic_p2.fn.runAlt64 anyFn wEvery64 m) 2
     rw [e]
-    refine ⟨fun x hx _ => ?_, lgF_ends hd⟩
-    rw [show (2 : ℝ) ^ (2 : ℤ) = 4 by norm_num]
-    exact lgF_spec hd hx
+    exact anyFn_spec (hm.resolve_left hn)
   theorem_ := "Mathri.Special.Logistic.F64.AnyMode.p2"
 
 end Mathri.Special.Logistic.F64.AnyMode

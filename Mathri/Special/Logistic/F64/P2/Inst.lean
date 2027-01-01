@@ -1,14 +1,14 @@
 /-
 `mathri_logistic_p2`, `mathri_log1pexp_p2` and `mathri_logit_p2` (docs/logistic.md): within `2^2` ulp
-in round-to-nearest with no axiom, on the FMA-free binary64 `mathri_exp_p0`, `mathri_log1p_p0` and
-`mathri_log_p0` (`Mathri.Special.Logistic.F64.Fn`). No program has an FMA: each serves both ladders.
+in round-to-nearest with no axiom: the first two on the FMA-free binary64 `mathri_exp_p0` and `mathri_log1p_p0`
+(`Mathri.Special.Logistic.F64.Fn`), `logit` the program it runs in every mode (`AnyMode.ltFn`). No program has an FMA: each serves both ladders.
 -/
 module
 
 public import Mathri.Special.Logistic.F64.Fn
 public import Mathri.Exp.F64.Inst
 public import Mathri.Log1p.F64.P0.Inst
-public import Mathri.Log.F64.Inst
+public import Mathri.Special.Logistic.F64.AnyMode.NoFmaLogit
 
 @[expose] public section
 
@@ -35,14 +35,11 @@ def log1pexp_p2 : Certified64 DomAll log1pexp Log1pexpEnds64 where
     rw [log1pexpFn_run]
     exact sp64_spec Mathri.Exp.F64.Inst.p0NoFma.sound Mathri.Log1p.F64.P0.Inst.log1p_p0NoFma.sound
 
-/-- `mathri_logit_p2`. -/
+/-- `mathri_logit_p2`: a program right in every rounding mode. -/
 def logit_p2 : Certified64 DomUnit logit LogitEnds64 where
-  fn := logitFn Mathri.Log1p.F64.P0.Inst.log1p_p0NoFma.fn Mathri.Log.F64.Inst.p0NoFma.fn
-    "mathri_logit_p2"
+  fn := AnyMode.ltFn true Mathri.Log.F64.CR.FastData.P Mathri.Log.F64.CR.NoFma.Data.N "mathri_logit_p2"
   p := 2
   theorem_ := "Mathri.Special.Logistic.F64.P2.Inst.logit_p2"
-  sound := by
-    rw [logitFn_run]
-    exact lt64_spec Mathri.Log1p.F64.P0.Inst.log1p_p0NoFma.sound Mathri.Log.F64.Inst.p0NoFma.sound
+  sound := (funext (Mathri.IR.Fn1D.runM_nearest _) : _ = _) ▸ AnyMode.ltFn_spec "mathri_logit_p2" .nearest
 
 end Mathri.Special.Logistic.F64.P2.Inst

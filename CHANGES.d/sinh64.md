@@ -10,12 +10,14 @@
 * `Mathri/Sinh/F64/AnyMode/TanhTabFn.lean`, `TanhTab.lean`, `TanhTabInst.lean`: the table kernel of `tanh` in every mode, its error, and the entries of `tanh_p0` and `tanh_p2_tab` on it; `Mathri/Sinh/F64/CR/TanhQuickRed.lean`: the reduction's exactness, stated for them.
 * `Mathri/Sinh/F64/AnyMode/FullCr.lean`: `sinh_cr` and `cosh_cr` from `2^-1020` up to the overflow in the caller's mode (replaces `CrInst.lean`).
 * `Mathri/Sinh/F64/AnyMode/P2Inst.lean`: only the work version `sinh_p2` is left.
-* `Mathri/Registry.lean`, `Mathri.lean`: the entries and the imports.
-* `docs/sinh.md`: the directed modes.
+* `Mathri/Special/Logistic/F64/P2/TabFn.lean`, `Tab.lean`, `TabInst.lean`: `logistic_p2` with FMA, one program for every mode; its error; the certificate and the directed entry.
+* `Mathri/Special/Logistic/F64/AnyMode/NoFmaLogit.lean`: the directed program of `logit_p2`, stated for every mode; `P2/Inst.lean` runs it in round-to-nearest too, with and without FMA; `AnyMode/LogitInst.lean`: the directed entry. `UlpLogit.lean` and the `logit` of `Fn.lean`, the old composition on `log1p_p0`, are gone.
+* `Mathri/Registry.lean`, `Mathri/Registry/Special/Logistic.lean`, `Mathri.lean`: the entries and the imports.
+* `docs/sinh.md`: the directed modes; `docs/logistic.md`: the binary64 programs.
 
 ## Timings
 
-All numbers but the last column's are estimates in round-down (`tools/m4est.py`, `tools/zen5est.py`), before at the brief's commit, after
+All numbers but the last column's are estimates in the mode named (`tools/m4est.py`, `tools/zen5est.py`), before at the brief's commit, after
 with the new programs spliced into the C of that commit. RU and RZ were not estimated. Best libm: measured, from the speed page; `—` there: no gap on that machine.
 `sinh_p5`, `cosh_p2` and `cosh_p5` run the directed program of `p0`, whose numbers after stand for theirs.
 
@@ -42,11 +44,18 @@ with the new programs spliced into the C of that commit. RU and RZ were not esti
 | `cosh_p5:1` | lat | log | RD | 86.3 | 19.0 | 44.0 | 16.8 | 24.7 glibc / 29.2 core-math |
 | `cosh_p5:1` | thr | log | RD | 82.3 | 5.4 | 30.9 | 7.9 | 18.4 pxfm / 27.8 core-math |
 | `cosh_p5:1` | lat | typical | RD | 72.1 | 54.0 | 82.1 | 60.1 | 54.3 pxfm / 61.6 core-math |
-| `logistic_p2:1` | lat | typical | RD | — | — | — | — | 68.8 pxfm / 84.9 pxfm |
-| `logistic_p2:1` | thr | typical | RD | — | — | — | — | 12.3 pxfm / 26.3 pxfm |
-| `logistic_p2:2` | thr | typical | RD | — | — | — | — | 12.3 pxfm / — |
-| `logistic_p2:4` | thr | typical | RD | — | — | — | — | 12.3 pxfm / — |
-| `logistic_p2:8` | thr | typical | RD | — | — | — | — | 12.3 pxfm / — |
+| `logistic_p2:1` | lat | typical | RD | 128.3 | 62.0 | 132.7 | 69.0 | 68.8 pxfm / 84.9 pxfm |
+| `logistic_p2:1` | thr | typical | RD | 53.0 | 9.3 | 73.4 | 18.0 | 12.3 pxfm / 26.3 pxfm |
+| `logistic_p2:2` | thr | typical | RD | 14.2 | 6.9 | 24.4 | 12.1 | 12.3 pxfm / — |
+| `logistic_p2:4` | thr | typical | RD | 13.7 | 6.5 | 13.2 | 6.6 | 12.3 pxfm / — |
+| `logistic_p2:8` | thr | typical | RD | 11.9 | 6.4 | 8.0 | 4.1 | 12.3 pxfm / — |
+| `logistic_p2:1` | lat | typical | RN | 78.0 | 62.0 | 81.1 | 69.0 | 68.8 pxfm / — |
+| `logit_p2:1` | lat | log | RN | 113.5 | 61.7 | 128.2 | 67.1 | 81.3 pxfm / — |
+| `logit_p2:1` | thr | log | RN | 34.2 | 12.1 | 77.6 | 23.9 | 26.0 pxfm / — |
+| `logit_p2:1` | lat | typical | RN | 123.0 | 67.0 | 140.9 | 75.0 | 92.9 pxfm / 102.2 pxfm |
+| `logit_p2:1` | thr | typical | RN | 37.9 | 14.5 | 89.5 | 36.0 | 36.1 pxfm / 60.0 pxfm |
+| `logit_p2:2` | thr | typical | RN | 37.4 | 11.1 | 65.5 | 20.1 | 36.1 pxfm / 60.0 pxfm |
+| `logit_p2:4` | thr | typical | RN | 38.2 | 10.5 | 41.7 | 11.6 | 36.1 pxfm / — |
 | `sinh_cr:1` | lat | log | RD | 165.2 | 24.1 | 80.6 | 25.6 | 25.4 core-math / 28.7 core-math |
 | `sinh_cr:1` | thr | log | RD | 161.1 | 6.8 | 74.5 | 11.6 | 21.1 core-math / 27.0 core-math |
 | `sinh_cr:2` | thr | log | RD | 112.1 | 6.7 | 58.8 | 11.0 | 21.1 core-math / 27.0 core-math |
@@ -107,9 +116,11 @@ with the new programs spliced into the C of that commit. RU and RZ were not esti
 ## Gaps left
 
 * `cr` of the three, on the typical domain: in progress.
-* `logistic_p2` and `logit_p2`: not begun.
+* `logistic_p2` and `logit_p2`: none by the estimates. `logistic_p2:8` on log-uniform inputs in round-to-nearest may have got slower on the 9700X (thr 7.0 to 8.9 by the estimate), still far below the best libm.
 
 ## Tested
 
 `sinh` and `cosh`, `p0` and `cr`, `tanh_p0` and `tanh_p2_tab`, in RD, RU and RZ against MPFR on 4·10^5 inputs each (random words, `|x| ≤ π/2`, up to the overflow, around the
 thresholds), the 2, 4 and 8 lanes against the scalar code bit by bit, on x86 with AVX-512 only. Not tested: the exception flags, other targets, the printed library.
+
+`logistic_p2` and `logit_p2`: `tools/check_ext.py logistic` on a print of these functions alone, in the four modes, scalar and SPMD, with and without FMA (18936736 results in each build, none wrong).
