@@ -235,7 +235,7 @@ private theorem n_ker {x y : Binary64} (h : fRange (nR x y)) :
     linarith only [hTs'.2, hs2, hs0]
 
 /-- **The ends enclose strictly** when they pass the test. -/
-private theorem nEnds_encl {x y : Binary64} (h : fRange (nR x y))
+theorem nEnds_encl {x y : Binary64} (h : fRange (nR x y))
     (hn : nbrOKS (nEnds x y).1 (nEnds x y).2) :
     EnclX (nEnds x y).1 (nEnds x y).2 (norm (val x) (val y)) := by
   obtain ⟨-, -, fT, fd, fY, t1, t2, -, b1, b2⟩ := n_ker h

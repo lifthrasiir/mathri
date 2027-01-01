@@ -30,10 +30,11 @@ theorem nK_ker : KerOk Ok nK := fun fx fy hx hy h => nK_ok (n_range fx fy hx hy 
 theorem qK_ker : KerOk (OkP 0) qK := fun fx fy hx hy h => .inr (qK_spec (q_range fx fy hx hy h))
 theorem nTh_ker : KerOk (OkP 1) nTh := fun fx fy hx hy h => .inr (p1_ker (n_range fx fy hx hy h))
 
-/-- The words below `1517·2^52`, one of them from `623·2^52` up. -/
-private theorem ker_at {p : Binary64 → Binary64 → Binary64 → Prop} {K : Binary64 → Binary64 → Binary64}
-    (hK : KerOk p K) {x y : Binary64} (hx : (wAbs x).toNat < 1517 * 2 ^ 52) (hy : (wAbs y).toNat < 1517 * 2 ^ 52)
-    (h : 623 * 2 ^ 52 ≤ (wAbs x).toNat ∨ 623 * 2 ^ 52 ≤ (wAbs y).toNat) : p x y (K x y) := by
+/-- Words below `1517·2^52`, one of them from `623·2^52` up. -/
+theorem mid_facts {x y : Binary64} (hx : (wAbs x).toNat < 1517 * 2 ^ 52) (hy : (wAbs y).toNat < 1517 * 2 ^ 52)
+    (h : 623 * 2 ^ 52 ≤ (wAbs x).toNat ∨ 623 * 2 ^ 52 ≤ (wAbs y).toNat) :
+    Fin64 x ∧ Fin64 y ∧ |val x| ≤ 2 ^ (494 : ℤ) ∧ |val y| ≤ 2 ^ (494 : ℤ) ∧
+      ((2 : ℝ) ^ (-400 : ℤ) ≤ |val x| ∨ (2 : ℝ) ^ (-400 : ℤ) ≤ |val y|) := by
   have e : ∀ z : Binary64, (wAbs z).toNat = ExecFloat.Binary.toNatBits z % 2 ^ 63 := word64_abs_toNat
   have f : ∀ {z : Binary64}, (wAbs z).toNat < 1517 * 2 ^ 52 → Fin64 z := fun {z} h =>
     (fin_iff_wAbs z).2 (h.trans (by norm_num))
@@ -44,7 +45,35 @@ private theorem ker_at {p : Binary64 → Binary64 → Binary64 → Prop} {K : Bi
       (2 : ℝ) ^ (-400 : ℤ) ≤ |val z| := fun {z} h h' => by
     have := (le_abs_of_word (f h) (T := 623) (by norm_num) (by have := e z; omega)).1
     exact (le_of_eq (by norm_num)).trans this
-  exact hK (f hx) (f hy) (up hx) (up hy) (h.imp (lo hx) (lo hy))
+  exact ⟨f hx, f hy, up hx, up hy, h.imp (lo hx) (lo hy)⟩
+
+private theorem ker_at {p : Binary64 → Binary64 → Binary64 → Prop} {K : Binary64 → Binary64 → Binary64}
+    (hK : KerOk p K) {x y : Binary64} (hx : (wAbs x).toNat < 1517 * 2 ^ 52) (hy : (wAbs y).toNat < 1517 * 2 ^ 52)
+    (h : 623 * 2 ^ 52 ≤ (wAbs x).toNat ∨ 623 * 2 ^ 52 ≤ (wAbs y).toNat) : p x y (K x y) := by
+  obtain ⟨fx, fy, x1, y1, h⟩ := mid_facts hx hy h
+  exact hK fx fy x1 y1 h
+
+/-- The words that the test of the SPMD programs lets through. -/
+theorem near_words {a b : BitVec 64} (h1 : (a - b + 0x01b0000000000000#64).toNat < (0x0360000000000000#64).toNat)
+    (h2 : (a - 0x26f0000000000000#64).toNat < (0x3630000000000000#64).toNat) :
+    a.toNat < 1517 * 2 ^ 52 ∧ b.toNat < 1517 * 2 ^ 52 ∧ 623 * 2 ^ 52 ≤ a.toNat := by
+  have := a.isLt
+  have := b.isLt
+  rw [BitVec.toNat_add, BitVec.toNat_sub, show (0x01b0000000000000#64).toNat = 27 * 2 ^ 52 from rfl,
+    show (0x0360000000000000#64).toNat = 54 * 2 ^ 52 from rfl] at h1
+  rw [BitVec.toNat_sub, show (0x26f0000000000000#64).toNat = 623 * 2 ^ 52 from rfl,
+    show (0x3630000000000000#64).toNat = 867 * 2 ^ 52 from rfl] at h2
+  omega
+
+/-- The words that the test of the scalar programs lets through. -/
+theorem hi_words {a b : BitVec 64}
+    (h : (hiW a b - 0x26f0000000000000#64).toNat < (0x3630000000000000#64).toNat) :
+    a.toNat < 1517 * 2 ^ 52 ∧ b.toNat < 1517 * 2 ^ 52 ∧ (623 * 2 ^ 52 ≤ a.toNat ∨ 623 * 2 ^ 52 ≤ b.toNat) := by
+  have := (hiW a b).isLt
+  rw [BitVec.toNat_sub, show (0x26f0000000000000#64).toNat = 623 * 2 ^ 52 from rfl,
+    show (0x3630000000000000#64).toNat = 867 * 2 ^ 52 from rfl] at h
+  unfold hiW at h this
+  split_ifs at h this <;> omega
 
 theorem vFn_ok {p : Binary64 → Binary64 → Binary64 → Prop} {K : Binary64 → Binary64 → Binary64}
     {ker : Exp KCtx .f64} (hk : ∀ x y, ker.evalP pl (kEnv x y) = K x y) (hK : KerOk p K)
@@ -58,14 +87,8 @@ theorem vFn_ok {p : Binary64 → Binary64 → Binary64 → Prop} {K : Binary64 �
     exact if_congr Iff.rfl (hk x y) (wide_up x y)
   rw [e]
   split_ifs with h
-  · obtain ⟨h1, h2⟩ := h
-    have a := (wAbs x).isLt
-    have b := (wAbs y).isLt
-    rw [BitVec.toNat_add, BitVec.toNat_sub, show (0x01b0000000000000#64).toNat = 27 * 2 ^ 52 from rfl,
-      show (0x0360000000000000#64).toNat = 54 * 2 ^ 52 from rfl] at h1
-    rw [BitVec.toNat_sub, show (0x26f0000000000000#64).toNat = 623 * 2 ^ 52 from rfl,
-      show (0x3630000000000000#64).toNat = 867 * 2 ^ 52 from rfl] at h2
-    exact ker_at hK (by omega) (by omega) (.inl (by omega))
+  · obtain ⟨a, b, c⟩ := near_words h.1 h.2
+    exact ker_at hK a b (.inl c)
   · exact hw x y
 
 theorem sIR_ok {p : Binary64 → Binary64 → Binary64 → Prop} {K : Binary64 → Binary64 → Binary64}
@@ -96,13 +119,8 @@ theorem sIR_ok {p : Binary64 → Binary64 → Binary64 → Prop} {K : Binary64 �
     have s := (AnyMode.sel_words fx fy).1
     rw [ite_eq_right c] at s
     rw [s]; exact this
-  · have a := (hiW (wAbs x) (wAbs y)).isLt
-    rw [BitVec.toNat_sub, show (0x26f0000000000000#64).toNat = 623 * 2 ^ 52 from rfl,
-      show (0x3630000000000000#64).toNat = 867 * 2 ^ 52 from rfl] at h
-    unfold hiW at h a
-    split_ifs at h a with c
-    · exact ker_at hK (by omega) (by omega) (.inr (by omega))
-    · exact ker_at hK (by omega) (by omega) (.inl (by omega))
+  · obtain ⟨a, b, c⟩ := hi_words h
+    exact ker_at hK a b c
   · exact hw x y
 
 private theorem body_run (b : Exp [.f64, .f64] .f64) (name : String) {x y : Binary64} {P : Binary64 → Prop}

@@ -222,7 +222,7 @@ noncomputable def wideF (x y : Binary64) : Binary64 :=
 theorem anHi_eq (x y : Binary64) : anHi x y = hiW (wAbs x) (wAbs y) := rfl
 theorem anLo_eq (x y : Binary64) : anLo x y = loW (wAbs x) (wAbs y) := rfl
 
-private theorem not_far' {x y : Binary64}
+theorem not_far' {x y : Binary64}
     (h : (anHi x y - 0x03d0000000000000#64).toNat < (0x7c00000000000000#64).toNat)
     (hf : ¬ isFar (anLo x y) (anHi x y)) : ¬ (0x01bfffffffffffff#64).toNat < (anHi x y - anLo x y).toNat := by
   obtain ⟨h1, h2, h3, -⟩ := AnyMode.words h

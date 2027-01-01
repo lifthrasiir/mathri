@@ -15,7 +15,9 @@
 * `Mathri/Hypot/F64/Wide.lean`, `WideFn.lean`, `WideInst.lean` (new): `hypot_cr`, `_p0`, `_p1` with FMA to nearest, whose
   far pairs, and near pairs of any magnitude, need no slow program: every SPMD version, and the scalar code of all but the M4
   (`hypot_cr_wide`, `_p0_wide`, `_p1_wide`).
-* `Mathri/Hypot/F64/Far.lean`: `far_spec`, `far_off` public.
+* `Mathri/Hypot/F64/IN/Wide.lean` (new, **proved but not registered**): the same for `hypot_in`, `scalar` and `spmd`.
+* `Mathri/Hypot/F64/Far.lean`, `IN/Quick.lean`, `AnyMode/NoFma/In.lean`: `far_spec`, `far_off`, `far_encl`, `nEnds_encl`,
+  `enclX_scale` public.
 * `Mathri/Registry.lean`: the ladder of `hypot` with FMA, its `ladderM4` and its entries of `tryModes`.
 * `Mathri/Hypot/F32/AnyMode/Fn.lean`, `Inst.lean`: the directed modes of `hypotf_p1`, `_p20`, `_cr` up to the largest
   binary32 and with two zeros, by a test of the root: before, lanes from `2^127` on took a change of the mode.
@@ -128,4 +130,8 @@ Estimates of `tools/m4est.py` and `tools/zen5est.py` before and after, in cycles
 * `hypot_cr:2`, log-uniform, to nearest, 9700X, throughput: 9.8 against 8.9.
 * scalar `hypot_p0`, `_p1`, `_cr`, log-uniform, to nearest, M4, throughput: the program of the other targets would close it (7.0
   for 9.4) at 1.6 cycles more of latency, which is green now.
-* `hypot_in`: not done yet.
+* `hypot_in`, log-uniform, to nearest: `IN/Wide.lean` is proved and waits for its registration: `IN.Wide.scalar` in place of
+  `IN.Gen.certified` in `inFams` and `dirs64Of2`, and `IN.Wide.spmd` in `inSpmd`. Its C was never run. Estimates of a prototype
+  of the same programs, throughput before and after, M4 / 9700X: scalar 25.0 to 6.8 / 46.0 to 9.7, x2 23.5 to 7.3 / 45.8 to
+  10.3, x4 17.2 to 7.3 / 30.3 to 8.0, x8 18.1 to 8.5 / 18.8 to 5.3; scalar latency 36.4 to 22.0 / 51.1 to 18.9.
+* `hypot_in`, directed modes: not touched.

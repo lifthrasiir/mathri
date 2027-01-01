@@ -3550,6 +3550,7 @@ public import Mathri.Hypot.F64.Fn
 public import Mathri.Hypot.F64.Gate
 public import Mathri.Hypot.F64.IN.Fast
 public import Mathri.Hypot.F64.IN.Quick
+public import Mathri.Hypot.F64.IN.Wide
 public import Mathri.Hypot.F64.P0.Fn
 public import Mathri.Hypot.F64.P0.Gen
 public import Mathri.Hypot.F64.P0.Quick

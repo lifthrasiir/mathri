@@ -132,11 +132,11 @@ private theorem scale_ite (w u v : BitVec 64) (A B C : Binary64) :
       if w.toNat < u.toNat then if w.toNat < v.toNat then A else B else C := by
   simp only [decide_eq_true_eq]
 
-private theorem scaleIR_k {Γ : List Ty} (h : Exp Γ .u64) (ρ : Env Γ) :
+theorem scaleIR_k {Γ : List Ty} (h : Exp Γ .u64) (ρ : Env Γ) :
     (scaleIR h 0x6570000000000000 0x3ff0000000000000 0x1a70000000000000).evalP pl ρ = AnyMode.anK (h.evalP pl ρ) :=
   scale_ite _ _ _ _ _ _
 
-private theorem scaleIR_ki {Γ : List Ty} (h : Exp Γ .u64) (ρ : Env Γ) :
+theorem scaleIR_ki {Γ : List Ty} (h : Exp Γ .u64) (ρ : Env Γ) :
     (scaleIR h 0x1a70000000000000 0x3ff0000000000000 0x6570000000000000).evalP pl ρ = AnyMode.anKi (h.evalP pl ρ) :=
   scale_ite _ _ _ _ _ _
 

@@ -312,7 +312,7 @@ private theorem encl_next {X : Binary64} {N : ℝ} (fX : Fin64 X) (X0 : 0 < val 
     exact absurd k this.ne'
 
 /-- The ends on the far pairs. -/
-private theorem far_encl {x y : Binary64} (hf : isFar (loW (wAbs x) (wAbs y)) (hiW (wAbs x) (wAbs y))) :
+theorem far_encl {x y : Binary64} (hf : isFar (loW (wAbs x) (wAbs y)) (hiW (wAbs x) (wAbs y))) :
     EnclX (ExecFloat.Binary.ofNatBits (hiW (wAbs x) (wAbs y)).toNat)
       (ExecFloat.Binary.ofNatBits (upW (loW (wAbs x) (wAbs y)) (hiW (wAbs x) (wAbs y))).toNat)
       (norm (val x) (val y)) := by
