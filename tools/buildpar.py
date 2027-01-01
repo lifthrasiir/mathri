@@ -372,7 +372,8 @@ class Job:
 GATE = r"""#!/bin/sh
 # The `lean` of the one Lake that tools/buildpar.py runs: it waits for its turn (class Gate there).
 unset LEAN_SYSROOT LAKE_OVERRIDE_LEAN LEAN_NUM_THREADS @THREADS@
-f='@DIR@'/$(echo "$1" | tr / .)
+for a; do case $a in *.lean) break;; esac; done  # with --jobs, options stand before the file
+f='@DIR@'/$(echo "$a" | tr / .)
 [ -e "$f.todo" ] || exec '@LEAN@' "$@"
 mkfifo "$f.fifo"
 while :; do
