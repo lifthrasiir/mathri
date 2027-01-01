@@ -202,21 +202,4 @@ theorem zivFn_cases (m : Mode) {K : Tab} {κ : ℝ} (hK : TabOK K κ)
   · rw [e1, e2] at r; exact ⟨a, b, c, d, r⟩
   · exact Bool.noConfusion e
 
-/-- Round-to-nearest, as the promise of `_cr` states it. -/
-theorem isRound_rn {X : ℝ} {y : Binary32} (h : F32.IsRound .nearest X y) (h7 : |X| ≤ 7) :
-    F32.Fin32 y ∧ F32.val y = Model.roundAt F32.fmt X := by
-  have hM : (8 : ℝ) ≤ F32.maxR := by rw [F32.maxR, F32.posMax_eq]; norm_num
-  have g : ∀ s : ℤ, |s| = 1 → Model.roundAt F32.fmt ((s : ℝ) * 2 ^ (3 : ℤ)) .nearest = s * 2 ^ (3 : ℤ) := fun s hs =>
-    Model.roundAt_of_genericFormat F32.fmt
-      ((F32.onGrid_iff _).2 ⟨s, 3, rfl, by rw [hs]; norm_num, by norm_num⟩) _
-  obtain ⟨a, b⟩ := abs_le.1 h7
-  have r1 := Model.roundAt_mono F32.fmt (show X ≤ ((1 : ℤ) : ℝ) * 2 ^ (3 : ℤ) by norm_num; linarith only [b]) .nearest
-  have r2 := Model.roundAt_mono F32.fmt (show ((-1 : ℤ) : ℝ) * 2 ^ (3 : ℤ) ≤ X by norm_num; linarith only [a]) .nearest
-  rw [g 1 (by norm_num)] at r1
-  rw [g (-1) (by norm_num)] at r2
-  norm_num at r1 r2
-  unfold F32.IsRound at h
-  rw [ite_eq_left (abs_le.2 ⟨by linarith only [r2, hM], by linarith only [r1, hM]⟩)] at h
-  exact ⟨h.1, h.2.1⟩
-
 end Mathri.Atan2.Row

@@ -11,6 +11,7 @@ module
 public import Mathri.Atanpi.F32.CR.Atan2Row.Rows
 public import Mathri.Atanpi.F32.CR.Atan2Gen
 public import Mathri.Atan2.Row.Gate32
+import Mathri.Atan2.Row.Cell32
 
 @[expose] public section
 

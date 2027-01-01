@@ -1500,8 +1500,9 @@ def atan2pifP0NoFma : Rung Atanpi.atan2pif := progV Atanpi.ofAtan2pif
 /-- With FMA, `p0` and the scalar `p12` run on the rows of `cr` (docs/atan2pif.md): `p0` in place of
 the scalar `p3` and `p6`, which are programs of the SPMD versions alone. `p6`, `p3` and the FMA-free
 `p13`, `p2` are the shell of the FMA-free `p0` around a binary32 general case
-(`Mathri.Atanpi.Pn.atan2pfScaled`). In the directed modes every `pN` runs itself in round-to-nearest;
-`cr` takes them from `mathri_atan2pif_in` (`dirs32Of2`). -/
+(`Mathri.Atanpi.Pn.atan2pfScaled`). In the directed modes every `pN` tries the program of `cr` for them
+and, with NaN from that, runs itself in round-to-nearest (`tryModes`); `cr` then takes the ends of
+`mathri_atan2pif_in` (`dirs32Of2`). -/
 def atan2pif : Fam where
   F := Atanpi.atan2pif
   ladder := [
@@ -1949,10 +1950,6 @@ def lgamma : Fam where
   ladderNoFma := [prog Lgamma.ofLgamma Lgamma.F64.P0.Gen.p0NoFma,
     prog Lgamma.ofLgammaCR Lgamma.F64.CR.Gen.crNoFma]
 
-/-- `mathri_atan2f_cr` with FMA, as `atan2pifRow`. -/
-def atan2fRow : Rung Atan2.atan2f := progV Atan2.ofAtan2fCR Atan2.F32.CR.Row.Gen.cr
-  Atan2.F32.CR.Row.Gen.crV
-
 /-- `mathri_atan2f_p0` without FMA: the rows of `cr` in scalar code, the program they replace in SPMD
 code. With a program of their own the SPMD versions cannot take an entry of `altModes32Of2NoFma`, so
 outside round-to-nearest it runs itself in round-to-nearest. -/
@@ -1971,7 +1968,7 @@ def atan2f : Fam where
     rungAt (.p 2) (prog Atan2.ofAtan2f Atan2.F32.P0.Row.atan2f_p0)
       (prog Atan2.ofAtan2f Atan2.F32.P2.Gen.certified),
     prog Atan2.ofAtan2f Atan2.F32.P0.Row.atan2f_p0,
-    atan2fRow]
+    prog Atan2.ofAtan2fCR Atan2.F32.CR.Row.Gen.cr]
   ladderNoFma := [
     rungAt (.p 13) (prog Atan2.ofAtan2f Atan2.F32.P12.NoFma.Row.atan2f_p12)
       (prog Atan2.ofAtan2f Atan2.F32.P13.NoFma.atan2f_p13),

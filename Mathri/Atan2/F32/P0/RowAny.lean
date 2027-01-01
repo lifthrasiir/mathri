@@ -1,12 +1,12 @@
 /-
-`mathri_atan2f_p0_rows`: `atan2f` by the rows of `Mathri.Atan2.Row.zivFn` in the caller's rounding mode, with
-`mathri_atan2f_p0_any` as its slow path. Correctly rounded where it is fast, and faithful in every rounding
-mode on all arguments (`any`), with no axiom: what the `_pN` with FMA run outside round-to-nearest
+`mathri_atan2f_p0_rows`: `atan2f` by the rows of `Mathri.Atan2.Row.cellFn` in the caller's rounding mode, with
+`mathri_atan2f_p0_any` as its slow path. Correctly rounded where it is fast, and
+faithful in every rounding mode on all arguments (`any`), with no axiom: what the `_pN` with FMA run outside round-to-nearest
 (`Mathri.Registry.altModes32Of2`).
 -/
 module
 
-public import Mathri.Atan2.Row.Ziv32
+public import Mathri.Atan2.Row.Cell32
 public import Mathri.Atan2.F32.CR.Row.Rows
 public import Mathri.Atan2.F32.P0.Gen
 import Mathri.Atan2.F32.CR.Row.Spec
@@ -26,11 +26,11 @@ theorem abs_atan2R_le {y x : Binary32} (hy : F32.Fin32 y) (y0 : F32.val y ≠ 0)
   rw [atan2R_sgn hy y0 x0, abs_mul, abs_of_nonneg m0]
   split_ifs <;> simpa using m4
 
-def fn : Fn2 := zivFn CR.Row.Data.K false Gen.certified.fn "atan2f_p0_rows_slow" "mathri_atan2f_p0_rows"
+def fn : Fn2 := cellFn CR.Row.Data.K false Gen.certified.fn "atan2f_p0_rows_slow" "mathri_atan2f_p0_rows"
 
 /-- **Faithful in every rounding mode.** -/
 theorem any (m : Mode) : Atan2Spec32 (fn.runM m) 0 := by
-  have h := zivFn_cases m CR.Row.tab (by decide +kernel) (by decide +kernel) (by decide +kernel)
+  have h := cellFn_cases m CR.Row.tab (by decide +kernel) (by decide +kernel) (by decide +kernel)
     Gen.certified.fn "atan2f_p0_rows_slow" "mathri_atan2f_p0_rows"
   obtain ⟨s1, s2⟩ := Gen.any m
   refine ⟨fun y x hy hx y0 x0 => ?_, ends_of_slow (fun y x => (h y x).imp id
