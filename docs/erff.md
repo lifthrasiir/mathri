@@ -50,7 +50,7 @@ The `p0` program has no FMA. With FMA, `mathri_erff_cr` runs `Mathri.Erf.F32.CR.
     h = x - (s - 1.5·2^19)                                      exact, |h| ≤ 1/32
     (float)(c0 + c1·h + … + c7·h^7)                             Estrin's scheme
 
-The table has 125 rows of 8 words. The one comparison `i < 125` also sends NaN, `±∞` and the large inputs away. They, and every input in the other rounding modes, go to the function `erff_cr_shell`: `±(1 - 2^-40)` rounded for `|x| ≥ 2009/512` (`Mathri.Erf.erffShellFn`), and elsewhere the program of the section above (`erff_cr_slow`; with FMA, the work version `mathri_erff_cr_all`). Without FMA each `fma` of the scheme is a product and a sum. One bound of two roundings holds for both forms (`Mathri.Erf.Tr.bnd2`, `Mathri.Erf.fmaF_rn`), so one set of certificates serves the two programs.
+The table has 125 rows of 8 words. The one comparison `i < 125` also sends NaN, `±∞` and the large inputs away. They go to the function `erff_cr_shell`, and without FMA every input in the other rounding modes does: `±(1 - 2^-40)` rounded for `|x| ≥ 2009/512` (`Mathri.Erf.erffShellFn`), and elsewhere the program of the section above (`erff_cr_slow`; with FMA, the work version `mathri_erff_cr_all`). Without FMA each `fma` of the scheme is a product and a sum. One bound of two roundings holds for both forms (`Mathri.Erf.Tr.bnd2`, `Mathri.Erf.fmaF_rn`), so one set of certificates serves the two programs.
 
 There is no list of exceptions and no new axiom. The kernel is within `2^-50` of `erf x`, relative, inside the margin of `Mathri.TMD.erff_cell`; the inputs which that axiom lists are run one by one by the kernel of Lean, and give what the program above gives. Around `0` the row is odd but for terms of `2^-1000` that keep the sign of `-0`, and its bound is relative down to the least subnormal (`Row0`).
 
@@ -65,6 +65,22 @@ Its effect, on a cloud virtual machine with an Intel Xeon at 2.1 GHz (AVX-512; c
 The SPMD versions run the same program. The lanes that leave it run the program for every input together, as a vector function out of line (`Mathri.Emit.Vec.vecRest`), not one by one.
 
 The printed C agrees with CORE-MATH on all 2<sup>32</sup> inputs in round-to-nearest.
+
+## The cells outside round-to-nearest
+
+In the other modes the sum `x + 1.5·2^19` can name the wrong neighbour, and `h` would reach twice as far. With FMA `mathri_erff_cr` has other cells for them, run in the caller's mode with no change of it ([`Mathri/Erf/F32/CR/Estrin/DirFn.lean`](../Mathri/Erf/F32/CR/Estrin/DirFn.lean); table and certificates by [`tools/gen_erf_dir.py`](../tools/gen_erf_dir.py)): for `0 < |x| < 31/8`,
+
+    s = x + 1.5·2^13                       a multiple of 2^-10, rounded up or down
+    q = (word(s) + 16) >> 5                the nearest multiple of 1/32, on integers
+    t = float(q << 5) - 1.5·2^13           its value, exact
+    h = (double)x - (double)t              exact, |h| ≤ 1/64 + 2^-10 in every mode
+    (float)(c0 + c1·h + … + c7·h^7)        Estrin's scheme, each operation rounded in the mode
+
+A rounding costs up to `2^-52` there, twice that of round-to-nearest, and three of them are most of the margin `2^-50` of `Mathri.TMD.erff_cell`; the cells are half as wide, so that the polynomial takes next to nothing of it. The table has 249 rows of 8 words. `Mathri.Erf.Tr.bndFM` ([`Mathri/Erf/EstrinFmaM.lean`](../Mathri/Erf/EstrinFmaM.lean)) bounds the scheme in any mode, and between 1 and 2 it counts one unit in the last place for a rounding. The row at zero is odd (`row0M_spec`), and `±0` goes to the shell, as no constant keeps its sign in every mode. The inputs that the axiom lists are compared with the program of every mode one by one, in each of the five modes. `mathri_erff_p2` and `_p16` run it outside round-to-nearest.
+
+## The ends first
+
+In scalar code `mathri_erff_cr` tests `2^-25 ≤ |x| < 2009/512` before anything else, by one comparison of words, and takes the cells of the mode there. For every other finite `x ≠ 0` it rounds `(2/√π)·x` or `±(1 - 2^-40)`, chosen by a select ([`Mathri/Erf/F32/CR/Estrin/Rim.lean`](../Mathri/Erf/F32/CR/Estrin/Rim.lean)): below `2^-25` the product is within `2^-50·|erf x|` of `erf x`, and the axiom lists no input. On inputs of every magnitude this leaves one branch that goes the other way for a fifth of them, where there were two or three. The SPMD versions have no branch to save and run the cells alone (`Gen.lanes`).
 
 ## `_p2`, `_p16` and `_in`
 

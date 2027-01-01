@@ -11,6 +11,7 @@ module
 public import Mathri.Erfc.F32.Row.Cert
 public import Mathri.Erfc.F32.Row.Data
 public import Mathri.Erfc.F32.Row.Shell
+public import Mathri.Erfc.F32.CR.Estrin.Rim
 public import Mathri.Erfc.F32.Row.Spec
 public import Mathri.Erfc.F32.P5.Gen
 public import Mathri.Erfc.F32.Alt
@@ -25,15 +26,27 @@ open Mathri.Erfc Mathri.Erfc.F32.Row FloatLib.Floats
 /-- What runs outside the cells: `0`, `1` and `2` where they are the results, else the older program. -/
 def slow : Mathri.IR.Fn1 := erfcfShellFn P5.Gen.fn "erfcf_p5_full" "erfcf_p5_shell"
 
-/-- `mathri_erfcf_p5`, `2^5` ulp in round-to-nearest. -/
-def p5 : CertifiedErfcf where
+/-- The cells, and the SPMD versions of `mathri_erfcf_p5`, `2^5` ulp in round-to-nearest. -/
+def lanes : CertifiedErfcf where
   fn := erfcfCubFn true Data.T 775 slow "erfcf_p5_shell" "mathri_erfcf_p5"
   p := 5
-  theorem_ := "Mathri.Erfc.F32.P5.Row.Gen.p5"
+  theorem_ := "Mathri.Erfc.F32.P5.Row.Gen.lanes"
   sound := by
     rw [show (erfcfCubFn true Data.T 775 slow "erfcf_p5_shell" "mathri_erfcf_p5").run = _ from
       funext (erfcfCubFn_run true Data.T (by norm_num) _ _ _)]
     exact erfcfCub_spec Cert.ok (erfcfShellFn_ulp (p := 5) P5.Gen.p5.sound _ _)
+
+/-- `mathri_erfcf_p5`, `2^5` ulp in round-to-nearest: the ends before the cells. -/
+def p5 : CertifiedErfcf where
+  fn := erfcfRimFn lanes.fn slow "erfcf_p5_cells" "erfcf_p5_shell" "mathri_erfcf_p5"
+  p := 5
+  theorem_ := "Mathri.Erfc.F32.P5.Row.Gen.p5"
+  sound := erfcfRimFn_ulp (k := 5) lanes.sound (erfcfShellFn_ulp (p := 5) P5.Gen.p5.sound _ _) _ _ _
+
+/-- `lanes`, with `mathri_erfcf_cr` outside round-to-nearest, keeps its promise in every mode. -/
+theorem lanes_any (m : Mathri.IR.Mode) :
+    ErfcSpec32 (lanes.fn.runAlt Mathri.Erfc.F32.CR.Any.certified0Fma.fn m) 5 :=
+  erfcf_alt lanes Mathri.Erfc.F32.CR.Any.certified0Fma Mathri.Erfc.F32.CR.Any.anyFma (by decide) m
 
 /-- `p5`, with `mathri_erfcf_cr` outside round-to-nearest, keeps its promise in every mode. -/
 theorem p5_any (m : Mathri.IR.Mode) :

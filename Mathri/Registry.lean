@@ -1848,7 +1848,7 @@ degree 3 and 1, in one table; outside round-to-nearest they run `cr` (`altModes3
 def erff : Fam where
   F := Erf.erff
   ladder := [prog Erf.ofErff Erf.F32.P16.Row.Gen.p16, prog Erf.ofErff Erf.F32.P2.Row.Gen.p2,
-    prog Erf.ofErffCR Erf.F32.CR.Estrin.Gen.cr]
+    progV Erf.ofErffCR Erf.F32.CR.Estrin.Gen.cr Erf.F32.CR.Estrin.Gen.lanes]
   ladderNoFma := [prog Erf.ofErff Erf.F32.P16.Row.NoFma.p16,
     prog Erf.ofErff Erf.F32.P2.Row.NoFma.p2, prog Erf.ofErffCR Erf.F32.CR.Estrin.NoFma.cr]
   work := [prog Erf.ofErffCR Erf.F32.CR.GenAll.cr, prog Erf.ofErff Erf.F32.P0.Gen.certified]
@@ -1875,8 +1875,9 @@ before cells of degree 6 and 3 (`Mathri.Erfc.pnFn`); outside round-to-nearest th
 `altModes32NoFma`). -/
 def erfcf : Fam where
   F := Erfc.erfcf
-  ladder := [prog Erfc.ofErfcf Erfc.F32.P16.Row.Gen.p16, prog Erfc.ofErfcf Erfc.F32.P5.Row.Gen.p5,
-    prog Erfc.ofErfcfCR Erfc.F32.CR.Estrin.Gen.cr]
+  ladder := [progV Erfc.ofErfcf Erfc.F32.P16.Row.Gen.p16 Erfc.F32.P16.Row.Gen.lanes,
+    progV Erfc.ofErfcf Erfc.F32.P5.Row.Gen.p5 Erfc.F32.P5.Row.Gen.lanes,
+    progV Erfc.ofErfcfCR Erfc.F32.CR.Estrin.Gen.cr Erfc.F32.CR.Estrin.Gen.lanes]
   ladderNoFma := [prog Erfc.ofErfcf Erfc.F32.P16.Row.NoFma.p16,
     prog Erfc.ofErfcf Erfc.F32.P5.Row.NoFma.p5, prog Erfc.ofErfcfCR Erfc.F32.CR.Estrin.NoFma.cr]
   work := [prog Erfc.ofErfcfCR Erfc.F32.CR.GenAll.cr]
@@ -3727,6 +3728,16 @@ def crModes32Spmd : List CRMode32 :=
      fun {m} _ x hx hd _ => by
        rw [Erased.out_mk]; exact (Tgamma.F32.CR.GenFma.spec m).1 x hx hd,
      "Mathri.Tgamma.F32.CR.GenFma.spec"⟩,
+   ⟨Erf.erff, .mk FloatLib.Numerics.erf, fun _ => True, Erf.ofErffCR Erf.F32.CR.Estrin.Gen.lanes, rfl,
+     fun {m} _ x hx _ h0 => by
+       rw [Erased.out_mk] at h0 ⊢
+       exact (Erf.F32.CR.Estrin.Gen.lanesSpec m).1 x hx fun h => h0 (by rw [h, FloatLib.Numerics.erf_zero]),
+     "Mathri.Erf.F32.CR.Estrin.Gen.lanesSpec"⟩,
+   ⟨Erfc.erfcf, .mk FloatLib.Numerics.erfc, fun _ => True,
+     Erfc.ofErfcfCR Erfc.F32.CR.Estrin.Gen.lanes, rfl,
+     fun {m} _ x hx _ _ => by
+       rw [Erased.out_mk]; exact Erfc.isRound_of_spec (Erfc.F32.CR.Estrin.Gen.lanesSpec m) x hx,
+     "Mathri.Erfc.F32.CR.Estrin.Gen.lanesSpec"⟩,
    ⟨Log.logf, .mk fun x => Real.log x, fun x => 0 < x, Log.ofLogfCR Log.F32.CR.LK.Gen.crV,
      rfl, fun {m} _ x hx hd _ => by rw [Erased.out_mk]; exact (Log.F32.CR.LK.Gen.specV m).1 x hx hd,
      "Mathri.Log.F32.CR.LK.Gen.specV"⟩,
@@ -4599,6 +4610,12 @@ def altModes32 : List AltMode32 :=
    Erfc.altErfcf Erfc.F32.P16.Row.Gen.p16 Erfc.F32.CR.Any.certified0Fma Erfc.F32.CR.Any.anyFma
      "Mathri.Erfc.F32.CR.Any.anyFma" Erfc.F32.P16.Row.Gen.p16_any
      "Mathri.Erfc.F32.P16.Row.Gen.p16_any",
+   Erfc.altErfcf Erfc.F32.P5.Row.Gen.lanes Erfc.F32.CR.Any.certified0Fma Erfc.F32.CR.Any.anyFma
+     "Mathri.Erfc.F32.CR.Any.anyFma" Erfc.F32.P5.Row.Gen.lanes_any
+     "Mathri.Erfc.F32.P5.Row.Gen.lanes_any",
+   Erfc.altErfcf Erfc.F32.P16.Row.Gen.lanes Erfc.F32.CR.Any.certified0Fma Erfc.F32.CR.Any.anyFma
+     "Mathri.Erfc.F32.CR.Any.anyFma" Erfc.F32.P16.Row.Gen.lanes_any
+     "Mathri.Erfc.F32.P16.Row.Gen.lanes_any",
    Erf.altErff Erf.F32.P2.Row.Gen.p2 Erf.F32.CR.Any.certified0Fma Erf.F32.CR.Any.anyFma
      "Mathri.Erf.F32.CR.Any.anyFma" Erf.F32.P2.Row.Gen.p2_any "Mathri.Erf.F32.P2.Row.Gen.p2_any",
    Erf.altErff Erf.F32.P16.Row.Gen.p16 Erf.F32.CR.Any.certified0Fma Erf.F32.CR.Any.anyFma
