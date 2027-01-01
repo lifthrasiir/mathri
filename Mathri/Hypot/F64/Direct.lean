@@ -370,9 +370,7 @@ def alt (c : CertifiedHypot) (hp : 28 ≤ c.p) (thm : String) : TryMode :=
     fun _ a => by cases a <;> exact Iff.rfl, ofHypot c, anyFn,
     fun m hm => AnyMode.Inst.try_grade (q := 28) hp (fun m' _ x y => anyFn_spec m' x y) c.sound m hm, thm⟩
 
-def altP45 : TryMode := alt P45.Gen.certified (by decide) "Mathri.Hypot.F64.Direct.altP45"
 def altP45Scalar : TryMode := alt p45 (by decide) "Mathri.Hypot.F64.Direct.altP45Scalar"
-def altP49 : TryMode := alt P49.Gen.certified (by decide) "Mathri.Hypot.F64.Direct.altP49"
 def altP49Scalar : TryMode := alt p49 (by decide) "Mathri.Hypot.F64.Direct.altP49Scalar"
 
 end Mathri.Hypot.F64.Direct

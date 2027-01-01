@@ -232,22 +232,24 @@ def insFma : List (String × Reach) :=
   at_ ⟨[1, 2, 4, 8], [1, 2]⟩
     ["exp_in", "exp2_in", "exp10_in"] ++
   at_ ⟨[1, 2, 4, 8], [1]⟩
-    ["cosh_in", "erf_in", "erfc_in", "expm1_in"] ++
+    ["atanpi_in", "tanpi_in", "erf_in", "erfc_in", "expm1_in"] ++
   at_ ⟨[1, 2, 4], [1]⟩
     ["log10p1_in"] ++
   at_ ⟨[1, 2, 4, 8], []⟩
-    ["acosh_in", "asinh_in", "atanh_in", "atan2_in", "cospi_in", "sinpi_in",
-     "sinh_in", "tanh_in", "hypot_in"] ++
-  at_ ⟨[1, 4, 8, 16], []⟩
-    ["acosf_in"] ++
+    ["atan2_in", "hypot_in"] ++
+  at_ ⟨[2, 4, 8], []⟩ -- on one lane a program with FMA: `Mathri.Registry.tryInsFma`
+    ["sinh_in", "cosh_in", "tanh_in"] ++
   at_ ⟨[1, 2, 4], []⟩
     ["pow_in", "powr_in", "pown_in", "compoundn_in"] ++
   at_ ⟨[1, 4, 8], []⟩
     ["powf_in", "powrf_in"] ++
   at_ ⟨[1, 2], []⟩
-    ["atanpi_in", "atan2pi_in", "tanpi_in", "tgamma_in"] ++
-  at_ ⟨[1], []⟩
-    ["lgamma_in"]
+    ["atan2pi_in", "tgamma_in"] ++
+  at_ ⟨[1, 2, 4, 8], [4, 8]⟩
+    ["lgamma_in"] ++
+  -- with FMA, `Mathri.Pi.F64.AnyMode.RowIn`
+  at_ (.both [1, 2, 4, 8])
+    ["sinpi_in", "cospi_in"]
 
 /-- The same for the first try of `_cr` (`Mathri.Registry.Entries.altDirsFma`). -/
 def dirsFma : List (String × Reach) := [("tgamma", ⟨[1, 2], [1]⟩), ("lgamma", ⟨[1, 2, 4, 8], [4, 8]⟩)]
@@ -260,7 +262,7 @@ def modesOn : List (AltMode64 × Reach) :=
 
 /-- The same where a program of `tryModes` would stand. -/
 def tryModesOn : List (TryMode × Reach) :=
-  [(Lgamma.F64.AnyMode.NoFma.Inst.altP0Fma, ⟨[1, 2, 4, 8], [4, 8]⟩)]
+  [(Lgamma.F64.AnyMode.NoFma.Inst.altP0Fma, ⟨[1, 2, 4, 8], [4]⟩)]
 
 /-- The `_pN` that can also return NaN as the result (`Mathri.Registry.Entries.tryModesNNoFma`). -/
 def tryModesN : List TryModeN :=

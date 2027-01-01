@@ -54,7 +54,7 @@ Measured as in [timings.md](timings.md). Black dots are the programs of Mathri, 
 
 ### binary32
 
-`Mathri/Special/Exprel/F32/P0/Fn.lean`. Each finds a binary64 value within 2<sup>-26</sup> relatively and rounds it once, on the binary64 `e^x` (`E`), `log(1 + x)` (`L`) and `log x` (`G`) of `mathri_exp_p0`, `mathri_log1p_p0` and `mathri_log_p0` without FMA. No program of these has an FMA, so each serves both ladders; `log1pmxf` with FMA has another.
+`Mathri/Special/Exprel/F32/P0/Fn.lean`. Each finds a binary64 value within 2<sup>-26</sup> relatively and rounds it once, on the binary64 `e^x` (`E`), `log(1 + x)` (`L`) and `log x` (`G`) of `mathri_exp_p0`, `mathri_log1p_p0` and `mathri_log_p0` without FMA. These programs have no FMA, so each serves both ladders; only `exprelf` and `log1pmxf` have another with FMA.
 
     exprel     |x| < 2^-16          1 + x(1/2 + x/6)
                x < -64              -1/x
@@ -71,6 +71,8 @@ With FMA `exprelf` (`mathri_exprelf_p0_tab`, `Mathri.Special.Exprel.F32.P0.TabEx
 `log1mexpf_cr` and `_in` (`Mathri/Special/Exprel/F32/CellFn.lean`) run the binary64 `mathri_log1mexp_p3` instead, for `-104 < x < 0`, or take a listed exception by a perfect hash of the word of `x`; from `-104` down the magnitude is below 2<sup>-150</sup> and any tiny value has its rounding. `_cr` rounds the binary64 once, `_in` takes its ends, `[-2^-149, -0]` above `-2^-149`.
 
 The subtractions `E(x) - 1`, `1 - E(x)` and `L(x) - x` cancel up to 19 bits of 53 before the series take over at 2<sup>-16</sup>, which leaves more than binary32 needs.
+
+Scalar `sqrt1pm1f` takes a shorter way, in every mode: `√(1 + x) - 1` itself for `|x| ≥ 2^-12`, where the cancellation leaves 38 bits or more, and `x(1/2 - x/8)` below, both computed and one selected (`kerM_spec` in `Sq.lean`, within 2<sup>-26</sup>). The SPMD versions keep the quotient, which is fewer operations.
 
 #### `log1pmxf` with FMA
 

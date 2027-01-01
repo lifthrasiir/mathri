@@ -33,6 +33,12 @@ def log1pf_p6NoFma : CertifiedLog1pf where
   theorem_ := "Mathri.Log1p.F32.P6.Gen.log1pf_p6NoFma"
   sound := l1pn32Fn_log1p Data.instE P0.Inst.log1pf_p0NoFma.sound _
 
+/-- `mathri_log1pf_p6` keeps its promise in every rounding mode: `mathri_log1pf_p0` outside
+round-to-nearest. -/
+theorem log1pf_p6_any (m : IR.Mode) :
+    Log1pSpec32 (log1pf_p6.fn.runAlt P0.Inst.log1pf_p0.fn m) 6 :=
+  log1pf_alt _ _ P0.Inst.log1pf_p0_any (by decide) m
+
 /-- The FMA-free `mathri_log1pf_p6` keeps its promise in every rounding mode: the FMA-free
 `mathri_log1pf_p0` outside round-to-nearest. -/
 theorem log1pf_p6NoFma_any (m : IR.Mode) :

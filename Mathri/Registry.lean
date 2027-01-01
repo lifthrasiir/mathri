@@ -104,6 +104,7 @@ public import Mathri.Pi.F32.P13.NoFma
 public import Mathri.Pi.F32.P4.NoFma
 public import Mathri.Pi.F32.CR.CellPoly.Inst
 public import Mathri.Pi.F32.CR.LaneInst
+public import Mathri.Pi.F32.CR.CellInst
 public import Mathri.Pi.F32.CR.RowInst
 public import Mathri.Pi.F32.CR.TanRowInst
 public import Mathri.Pi.F32.P0.AnyInst
@@ -194,7 +195,8 @@ public import Mathri.Log10.F64.AnyMode.Inst
 public import Mathri.Sinh.F64.AnyMode.Inst
 public import Mathri.Sinh.F64.AnyMode.TanhInst
 public import Mathri.Sinh.F64.AnyMode.TabInst
-public import Mathri.Sinh.F64.AnyMode.QuickTabInst
+public import Mathri.Sinh.F64.AnyMode.TanhTabInst
+public import Mathri.Sinh.F64.AnyMode.HypInst
 public import Mathri.Asinh.F64.AnyMode.OneDivInst
 public import Mathri.Asinh.F64.AnyMode.OneDivIn
 public import Mathri.Exp.F64.Inst
@@ -694,6 +696,8 @@ public import Mathri.Sin.F64.IN.Gen
 public import Mathri.Sin.F64.AnyMode.Inst
 public import Mathri.Tan.F64.AnyMode.Inst
 public import Mathri.Pi.F64.AnyMode.Inst
+public import Mathri.Pi.F64.AnyMode.RowIn
+public import Mathri.Pi.F64.AnyMode.RowInst
 public import Mathri.Pi.F64.AnyMode.TauIn
 public import Mathri.Pi.F64.AnyMode.TauInst
 public import Mathri.Log.F64.AnyMode.CrInst
@@ -728,8 +732,6 @@ public import Mathri.Exp10m1.F64.AnyMode.WideInst
 public import Mathri.Sinh.F64.AnyMode.P2Inst
 public import Mathri.Sinh.F64.AnyMode.HypDdInst
 public import Mathri.Sinh.F64.AnyMode.HypIn
-public import Mathri.Asinh.F64.AnyMode.CrInst
-public import Mathri.Asinh.F64.AnyMode.WideInst
 public import Mathri.Atan.F64.AnyMode.Inst
 public import Mathri.Atan.F64.AnyMode.SqInst
 public import Mathri.Pow.F32.AnyMode.Inst
@@ -1014,16 +1016,23 @@ def tanf : Fam where
         "Mathri.TMD.tanf_tmd, Mathri.TMD.tanf_cell"
       spmd := some (Tan.ofTanfCR Tan.F32.CR.CellPoly.Gen.cr "Mathri.TMD.tanf_cell") }]
 
-/-- `mathri_sinpif_cr` with FMA: the row kernel in scalar code and in the directed modes, the cell polynomials in SPMD code to nearest,
-where a row of the table is eight gathers. -/
-def sinpifRow : Rung (Pi.pi32 .sin) :=
+/-- `mathri_sinpif_cr` with FMA on the M4: the row kernel in scalar code and, in SPMD code, in the directed modes; to
+nearest the cell polynomials there, where a row of the table is eight gathers. -/
+def sinpifRowM4 : Rung (Pi.pi32 .sin) :=
   { pi32 .sin Pi.F32.CR.RowInst.sinpif_cr with
     spmd := some (Pi.ofPi32 Pi.F32.CR.LaneInst.sinpif_cr) }
 
-/-- `mathri_cospif_cr` with FMA, as `sinpifRow`. -/
-def cospifRow : Rung (Pi.pi32 .cos) :=
+/-- The same elsewhere: the cell polynomials in SPMD code in every mode. -/
+def sinpifRow : Rung (Pi.pi32 .sin) := rungAt .cr sinpifRowM4 (pi32 .sin Pi.F32.CR.CellInst.sinpif_cr)
+
+/-- `mathri_cospif_cr` with FMA on the M4: the row kernel in scalar code and, in SPMD code, in the directed modes; to
+nearest the cell polynomials there, where a row of the table is eight gathers. -/
+def cospifRowM4 : Rung (Pi.pi32 .cos) :=
   { pi32 .cos Pi.F32.CR.RowInst.cospif_cr with
     spmd := some (Pi.ofPi32 Pi.F32.CR.LaneInst.cospif_cr) }
+
+/-- The same elsewhere: the cell polynomials in SPMD code in every mode. -/
+def cospifRow : Rung (Pi.pi32 .cos) := rungAt .cr cospifRowM4 (pi32 .cos Pi.F32.CR.CellInst.cospif_cr)
 
 def sinpif : Fam where
   F := Pi.pi32 .sin
@@ -1045,7 +1054,7 @@ def sinpif : Fam where
     rungAt (.p 12) (pi32 .sin Pi.F32.P11.Inst.sinpif_p11) (pi32 .sin Pi.F32.P12.Gen.sinpif_p12),
     rungAt (.p 2) (pi32 .sin Pi.F32.P0.RowInst.sinpif_p0) (pi32 .sin Pi.F32.P2.Gen.sinpif_p2),
     rungAt (.p 0) (pi32 .sin Pi.F32.P0.RowInst.sinpif_p0) (pi32 .sin Pi.F32.P0.WideInst.sinpif_p0),
-    sinpifRow]
+    sinpifRowM4]
   -- `mathri_sinpif_p0` is what the others run outside round-to-nearest (`altModes32`, `altModes32NoFma`)
   work := [pi32 .sin Pi.F32.P0.AnyInst.sinpif_p0]
   workNoFma := [pi32 .sin Pi.F32.P1.NoFma.sinpif_p1,
@@ -1072,16 +1081,20 @@ def cospif : Fam where
     rungAt (.p 12) (pi32 .cos Pi.F32.P11.Inst.cospif_p11) (pi32 .cos Pi.F32.P12.Gen.cospif_p12),
     rungAt (.p 2) (pi32 .cos Pi.F32.P0.RowInst.cospif_p0) (pi32 .cos Pi.F32.P2.Gen.cospif_p2),
     rungAt (.p 0) (pi32 .cos Pi.F32.P0.RowInst.cospif_p0) (pi32 .cos Pi.F32.P0.WideInst.cospif_p0),
-    cospifRow]
+    cospifRowM4]
   -- `mathri_cospif_p0` is what the others run outside round-to-nearest (`altModes32`, `altModes32NoFma`)
   work := [pi32 .cos Pi.F32.P0.AnyInst.cospif_p0]
   workNoFma := [pi32 .cos Pi.F32.P1.NoFma.cospif_p1,
     pi32 .cos Pi.F32.P0.Inst.cospif_p0NoFma]
 
-/-- `mathri_tanpif_cr` with FMA, as `sinpifRow`. -/
-def tanpifRow : Rung (Pi.pi32 .tan) :=
+/-- `mathri_tanpif_cr` with FMA on the M4: the row kernel in scalar code and, in SPMD code, in the directed modes; to
+nearest the cell polynomials there, where a row of the table is eight gathers. -/
+def tanpifRowM4 : Rung (Pi.pi32 .tan) :=
   { pi32 .tan Pi.F32.CR.TanRowInst.tanpif_cr with
     spmd := some (Pi.ofPi32 Pi.F32.CR.LaneInst.tanpif_cr) }
+
+/-- The same elsewhere: the cell polynomials in SPMD code in every mode. -/
+def tanpifRow : Rung (Pi.pi32 .tan) := rungAt .cr tanpifRowM4 (pi32 .tan Pi.F32.CR.CellInst.tanpif_cr)
 
 def tanpif : Fam where
   F := Pi.pi32 .tan
@@ -1110,7 +1123,7 @@ def tanpif : Fam where
       (pi32 .tan Pi.F32.P4.Gen.tanpif_p4),
     rungAt (.p 0) (pi32 .tan Pi.F32.P0.RowInst.tanpif_p0)
       (pi32 .tan Pi.F32.P0.WideInst.tanpif_p0),
-    tanpifRow]
+    tanpifRowM4]
   -- what the others run outside round-to-nearest (`altModes32`, `altModes32NoFma`)
   work := [pi32 .tan Pi.F32.P0.AnyInst.tanpif_p0]
   workNoFma := [pi32 .tan Pi.F32.P0.Inst.tanpif_p0NoFma]
@@ -2912,10 +2925,12 @@ def inSpmd : List InSpmd :=
    ⟨Sin.sinfIn, Sin.F32.IN.Inst.fn, "Mathri.Sin.F32.IN.Inst.sinf_in", Sin.F32.IN.Inst.sinf_in.sound⟩,
    ⟨Cos.cosfIn, Cos.F32.IN.Inst.fn, "Mathri.Cos.F32.IN.Inst.cosf_in", Cos.F32.IN.Inst.cosf_in.sound⟩,
    ⟨Tan.tanfIn, Tan.F32.IN.Inst.fn, "Mathri.Tan.F32.IN.Inst.tanf_in", Tan.F32.IN.Inst.tanf_in.sound⟩,
+   -- a vector evaluates every arm: one logarithm in place of two, a quotient in place of two table rows
+   ⟨Asinh.asinhfIn, Asinh.F32.IN.Gen.asinhVFn, "Mathri.Asinh.F32.IN.Gen.asinhf_inV", Asinh.F32.IN.Gen.asinhf_inV.sound⟩,
+   ⟨Asinh.atanhfIn, Asinh.F32.IN.Gen.atanhVFn, "Mathri.Asinh.F32.IN.Gen.atanhf_inV", Asinh.F32.IN.Gen.atanhf_inV.sound⟩,
    ⟨Pi.pi32In .sin, Pi.F32.IN.WideInst.sinFn, "Mathri.Pi.F32.IN.WideInst.sinpif_in", Pi.F32.IN.WideInst.sinpif_in.sound⟩,
    ⟨Pi.pi32In .cos, Pi.F32.IN.WideInst.cosFn, "Mathri.Pi.F32.IN.WideInst.cospif_in", Pi.F32.IN.WideInst.cospif_in.sound⟩,
    ⟨Pi.pi32In .tan, Pi.F32.IN.WideInst.tanFn, "Mathri.Pi.F32.IN.WideInst.tanpif_in", Pi.F32.IN.WideInst.tanpif_in.sound⟩,
-   ⟨Sinh.tanhfIn, Sinh.F32.IN.Inst.tanhf_in.fn, "Mathri.Sinh.F32.IN.Inst.tanhf_in", Sinh.F32.IN.Inst.tanhf_in.sound⟩,
    ⟨Log1p.log1pfIn, Log1p.F32.IN.Inst.fn, "Mathri.Log1p.F32.IN.Inst.certified", Log1p.F32.IN.Inst.certified.sound⟩,
    ⟨Atan.asinIn, Atan.F64.IN.Inst.asin_in.fn, "Mathri.Atan.F64.IN.Inst.asin_in", Atan.F64.IN.Inst.asin_in.sound⟩,
    ⟨Atan.acosIn, Atan.F64.IN.Inst.acos_in.fn, "Mathri.Atan.F64.IN.Inst.acos_in", Atan.F64.IN.Inst.acos_in.sound⟩]
@@ -3174,18 +3189,18 @@ def dirs64 : List Dir64 :=
 /-- Fast paths of the directed roundings of `dirs64` entries, run in the caller's mode before the
 interval version (`Mathri.AltDir64`), in the order of the C. -/
 def altDirs64 : List AltDir64 :=
-  [Exp.F64.CR.AnyInst.expAltDir, Exp2.F64.CR.AnyInst.exp2AltDir,
-    Exp10.F64.CR.AnyInst.exp10AltDir, Sin.F64.AnyMode.Inst.altDir, Cos.F64.AnyMode.Inst.altDir,
-    Tan.F64.AnyMode.Inst.altDir, Pi.F64.AnyMode.RowInst.sinpiDir, Pi.F64.AnyMode.RowInst.cospiDir,
-    Pi.F64.AnyMode.Inst.tanpiDir, Log.F64.AnyMode.CrInst.logAltDir, Log2.F64.AnyMode.CrInst.log2AltDir,
+  [Exp.F64.AnyMode.Dir.altDir, Exp2.F64.AnyMode.Dir.altDir, Exp10.F64.AnyMode.Dir.altDir,
+    Sin.F64.AnyMode.Inst.altDir, Cos.F64.AnyMode.Inst.altDir, Tan.F64.AnyMode.Inst.altDir,
+    Pi.F64.AnyMode.RowInst.sinpiDir, Pi.F64.AnyMode.RowInst.cospiDir, Pi.F64.AnyMode.TauInst.tanpiDir,
+    Log.F64.AnyMode.CrInst.logAltDir, Log2.F64.AnyMode.CrInst.log2AltDir,
     Log10.F64.AnyMode.CrInst.log10AltDir, Log1p.F64.AnyMode.CrInst.altDir,
     Log2p1.F64.AnyMode.CrInst.altDir, Log10p1.F64.AnyMode.CrInst.altDir,
     Atan.F64.AnyMode.Inst.atanDir, Atan.F64.AnyMode.Inst.asinDir, Atan.F64.AnyMode.Inst.acosDir,
-    Asinh.F64.AnyMode.CrInst.asinhAltDir, Asinh.F64.AnyMode.CrInst.acoshAltDir,
-    Asinh.F64.AnyMode.CrInst.atanhAltDir,
-    Expm1.F64.AnyMode.Inst.altDir, Exp2m1.F64.AnyMode.Inst.altDir, Exp10m1.F64.AnyMode.Inst.altDir,
-    Sinh.F64.AnyMode.CrInst.sinh_cr, Sinh.F64.AnyMode.CrInst.cosh_cr,
-    Sinh.F64.AnyMode.TanhCrInst.tanh_cr,
+    Asinh.F64.AnyMode.OneDivInst.asinh_cr, Asinh.F64.AnyMode.OneDivInst.acosh_cr,
+    Asinh.F64.AnyMode.OneDivInst.atanh_cr, Expm1.F64.AnyMode.WideInst.altDir,
+    Exp2m1.F64.AnyMode.WideInst.altDir, Exp10m1.F64.AnyMode.WideInst.altDir,
+    Sinh.F64.AnyMode.HypDdInst.sinh_cr, Sinh.F64.AnyMode.HypDdInst.cosh_cr,
+    Sinh.F64.AnyMode.TanhDdInst.tanh_cr,
     Atanpi.F64.AnyMode.Inst.atanpiDir, Atanpi.F64.AnyMode.RowInst.asinpiDir,
     Atanpi.F64.AnyMode.RowInst.acospiDir]
 
@@ -3270,7 +3285,19 @@ def acosfAny : AnyMode32 :=
 /-- The correctly rounded binary32 programs that round in every mode themselves
 (`Mathri.CRMode32`): printed without the rounding-mode guard and without a cold path. -/
 def crModes32 : List CRMode32 :=
-  [⟨Exp2.exp2f, .mk fun x => 2 ^ x, fun _ => True, Exp2.ofExp2fCR Exp2.F32.QuickInst.cr, rfl,
+  [⟨Pi.pi32 .sin, .mk fun x => Real.sin (Real.pi * x), (¬ TMD.pifSpecial .sin ·),
+     Pi.ofPi32 Pi.F32.CR.CellInst.sinpif_cr, rfl, fun {m} _ x hx hd _ => by
+       rw [Erased.out_mk]; exact (Pi.F32.CR.CellInst.sinpif_spec m).1 x hx fun n e => hd ⟨n, e⟩,
+     "Mathri.Pi.F32.CR.CellInst.sinpif_spec"⟩,
+   ⟨Pi.pi32 .cos, .mk fun x => Real.cos (Real.pi * x), (¬ TMD.pifSpecial .cos ·),
+     Pi.ofPi32 Pi.F32.CR.CellInst.cospif_cr, rfl, fun {m} _ x hx hd _ => by
+       rw [Erased.out_mk]; exact (Pi.F32.CR.CellInst.cospif_spec m).1 x hx fun n e => hd ⟨n, e⟩,
+     "Mathri.Pi.F32.CR.CellInst.cospif_spec"⟩,
+   ⟨Pi.pi32 .tan, .mk fun x => Real.tan (Real.pi * x), (¬ TMD.pifSpecial .tan ·),
+     Pi.ofPi32 Pi.F32.CR.CellInst.tanpif_cr, rfl, fun {m} _ x hx hd _ => by
+       rw [Erased.out_mk]; exact (Pi.F32.CR.CellInst.tanpif_spec m).1 x hx fun n e => hd ⟨n, e⟩,
+     "Mathri.Pi.F32.CR.CellInst.tanpif_spec"⟩,
+   ⟨Exp2.exp2f, .mk fun x => 2 ^ x, fun _ => True, Exp2.ofExp2fCR Exp2.F32.QuickInst.cr, rfl,
      fun {m} _ x hx _ _ => by rw [Erased.out_mk]; exact (Exp2.F32.QuickInst.cr_spec m).1 x hx,
      "Mathri.Exp2.F32.QuickInst.cr_spec"⟩,
    ⟨Exp2.exp2f, .mk fun x => 2 ^ x, fun _ => True, Exp2.ofExp2fCR Exp2.F32.QuickInst.crNoFma, rfl,
@@ -3999,23 +4026,23 @@ def anyModes32 : List AnyMode32 :=
    Exp10.anyExp10f Exp10.F32.P0.GenAny.dir Exp10.F32.P0.GenAny.dir_any
      "Mathri.Exp10.F32.P0.GenAny.dir_any" (some "Mathri.TMD.exp10f_cell"),
    Log.anyLogf Log.F32.P0.Gen.certified Log.F32.P0.Gen.any "Mathri.Log.F32.P0.Gen.any",
-   Log.anyLogf Log.F32.P5.Gen.p5 Log.F32.P5.Gen.any "Mathri.Log.F32.P5.Gen.any",
-   Log.anyLogf Log.F32.P16.Gen.p16 Log.F32.P16.Gen.any "Mathri.Log.F32.P16.Gen.any",
-   Log.anyLogf Log.F32.P19.Gen.p19 Log.F32.P19.Gen.any "Mathri.Log.F32.P19.Gen.any",
-   Log2.anyLog2f Log2.F32.P5.Gen.p5 Log2.F32.P5.Gen.any "Mathri.Log2.F32.P5.Gen.any",
-   Log2.anyLog2f Log2.F32.P16.Gen.p16 Log2.F32.P16.Gen.any "Mathri.Log2.F32.P16.Gen.any",
-   Log2.anyLog2f Log2.F32.P19.Gen.p19 Log2.F32.P19.Gen.any "Mathri.Log2.F32.P19.Gen.any",
-   Log10.anyLog10f Log10.F32.P5.Gen.p5 Log10.F32.P5.Gen.any "Mathri.Log10.F32.P5.Gen.any",
-   Log10.anyLog10f Log10.F32.P17.Gen.p17 Log10.F32.P17.Gen.any "Mathri.Log10.F32.P17.Gen.any",
-   Log10.anyLog10f Log10.F32.P20.Gen.p20 Log10.F32.P20.Gen.any "Mathri.Log10.F32.P20.Gen.any",
-   Log1p.anyLog1pf Log1p.F32.P16.Gen.log1pf_p16 Log1p.F32.P16.Gen.log1pf_p16_any
+    Log.anyLogf Log.F32.P5.Gen.p5 Log.F32.P5.Gen.any "Mathri.Log.F32.P5.Gen.any",
+    Log.anyLogf Log.F32.P16.Gen.p16 Log.F32.P16.Gen.any "Mathri.Log.F32.P16.Gen.any",
+    Log.anyLogf Log.F32.P19.Gen.p19 Log.F32.P19.Gen.any "Mathri.Log.F32.P19.Gen.any",
+    Log2.anyLog2f Log2.F32.P5.Gen.p5 Log2.F32.P5.Gen.any "Mathri.Log2.F32.P5.Gen.any",
+    Log2.anyLog2f Log2.F32.P16.Gen.p16 Log2.F32.P16.Gen.any "Mathri.Log2.F32.P16.Gen.any",
+    Log2.anyLog2f Log2.F32.P19.Gen.p19 Log2.F32.P19.Gen.any "Mathri.Log2.F32.P19.Gen.any",
+    Log10.anyLog10f Log10.F32.P5.Gen.p5 Log10.F32.P5.Gen.any "Mathri.Log10.F32.P5.Gen.any",
+    Log10.anyLog10f Log10.F32.P17.Gen.p17 Log10.F32.P17.Gen.any "Mathri.Log10.F32.P17.Gen.any",
+    Log10.anyLog10f Log10.F32.P20.Gen.p20 Log10.F32.P20.Gen.any "Mathri.Log10.F32.P20.Gen.any",
+    Log1p.anyLog1pf Log1p.F32.P16.Gen.log1pf_p16 Log1p.F32.P16.Gen.log1pf_p16_any
      "Mathri.Log1p.F32.P16.Gen.log1pf_p16_any",
-   Log2p1.anyLog2p1f Log2p1.F32.P16.Gen.p16 Log2p1.F32.P16.Gen.p16_any "Mathri.Log2p1.F32.P16.Gen.p16_any",
-   Log10p1.anyLog10p1f Log10p1.F32.P17.Gen.p17 Log10p1.F32.P17.Gen.p17_any "Mathri.Log10p1.F32.P17.Gen.p17_any",
-   Sinh.anySinhf Sinh.F32.P0.Inst.sinhf_p0 Sinh.F32.P0.Inst.sinhf_p0_any
-     "Mathri.Sinh.F32.P0.Inst.sinhf_p0_any",
-   Sinh.anyCoshf Sinh.F32.P0.Inst.coshf_p0 Sinh.F32.P0.Inst.coshf_p0_any
-     "Mathri.Sinh.F32.P0.Inst.coshf_p0_any",
+    Log2p1.anyLog2p1f Log2p1.F32.P16.Gen.p16 Log2p1.F32.P16.Gen.p16_any "Mathri.Log2p1.F32.P16.Gen.p16_any",
+    Log10p1.anyLog10p1f Log10p1.F32.P17.Gen.p17 Log10p1.F32.P17.Gen.p17_any "Mathri.Log10p1.F32.P17.Gen.p17_any",
+    Sinh.anySinhf Sinh.F32.P0.DirTab.sinhf_p0 Sinh.F32.P0.DirTab.sinhf_any
+     "Mathri.Sinh.F32.P0.DirTab.sinhf_any",
+    Sinh.anyCoshf Sinh.F32.P0.DirTab.coshf_p0 Sinh.F32.P0.DirTab.coshf_any
+     "Mathri.Sinh.F32.P0.DirTab.coshf_any",
    Sinh.anyTanhf Sinh.F32.P0.Inst.tanhf_p0 Sinh.F32.P0.Inst.tanhf_p0_any
      "Mathri.Sinh.F32.P0.Inst.tanhf_p0_any",
    Tan.anyTanf Tan.F32.P0.Gen.certified Tan.F32.P0.Gen.any "Mathri.Tan.F32.P0.Gen.any",
@@ -4944,10 +4971,11 @@ def altModes32 : List AltMode32 :=
    Log.altLogf Log.F32.P6.Gen.p6 Log.F32.CrAlt.logfFma Log.F32.CrAlt.logfFma_any
      "Mathri.Log.F32.CrAlt.logfFma_any" Log.F32.CrAlt.logf_p6_any
        "Mathri.Log.F32.CrAlt.logf_p6_any",
-   -- `log1pf`: outside round-to-nearest, the `cr` program (`Mathri.Log1p.F32.CrAlt`)
-   Log1p.altLog1pf Log1p.F32.P6.Gen.log1pf_p6 Log1p.F32.CrAlt.log1pfFma Log1p.F32.CrAlt.log1pfFma_any
-     "Mathri.Log1p.F32.CrAlt.log1pfFma_any" Log1p.F32.CrAlt.log1pf_p6_any
-       "Mathri.Log1p.F32.CrAlt.log1pf_p6_any",
+   -- `log1pf`: outside round-to-nearest, in SPMD code `p0`, faster on inputs of every magnitude, in scalar code the
+   -- `cr` program (`Mathri.Log1p.F32.CrAlt`)
+   Log1p.altLog1pf Log1p.F32.P6.Gen.log1pf_p6 Log1p.F32.P0.Inst.log1pf_p0
+     Log1p.F32.P0.Inst.log1pf_p0_any "Mathri.Log1p.F32.P0.Inst.log1pf_p0_any"
+     Log1p.F32.P6.Gen.log1pf_p6_any "Mathri.Log1p.F32.P6.Gen.log1pf_p6_any",
    Log1p.altLog1pf Log1p.F32.P6.GenH2.p6 Log1p.F32.CrAlt.log1pfFma Log1p.F32.CrAlt.log1pfFma_any
      "Mathri.Log1p.F32.CrAlt.log1pfFma_any" Log1p.F32.CrAlt.log1pf_p6H2_any
        "Mathri.Log1p.F32.CrAlt.log1pf_p6H2_any",
@@ -5666,25 +5694,29 @@ def altModes64 : List AltMode64 :=
     Cos.F64.AnyMode.Inst.p0, Cos.F64.AnyMode.Inst.p2, Cos.F64.AnyMode.Inst.p9,
     Cos.F64.AnyMode.Inst.p26,
     Tan.F64.AnyMode.Inst.p0, Tan.F64.AnyMode.Inst.p2, Tan.F64.AnyMode.Inst.p10,
-    Tan.F64.AnyMode.Inst.p27,
-    Tan.F64.AnyMode.Inst.p0v, Tan.F64.AnyMode.Inst.p2v, Tan.F64.AnyMode.Inst.p10v,
-    Tan.F64.AnyMode.Inst.p27v, Pi.F64.AnyMode.Inst.sinpi_p0, Pi.F64.AnyMode.Inst.sinpi_p2,
-    Pi.F64.AnyMode.Inst.sinpi_p7, Pi.F64.AnyMode.Inst.sinpi_p25, Pi.F64.AnyMode.Inst.cospi_p0,
-    Pi.F64.AnyMode.Inst.cospi_p2, Pi.F64.AnyMode.Inst.cospi_p7, Pi.F64.AnyMode.Inst.cospi_p25,
-    Pi.F64.AnyMode.Inst.tanpi_p0, Pi.F64.AnyMode.Inst.tanpi_p2, Pi.F64.AnyMode.Inst.tanpi_p19,
+    Tan.F64.AnyMode.Inst.p27, Tan.F64.AnyMode.Inst.p0v, Tan.F64.AnyMode.Inst.p2v,
+    Tan.F64.AnyMode.Inst.p10v, Tan.F64.AnyMode.Inst.p27v, Pi.F64.AnyMode.RowInst.sinpi_p0,
+    Pi.F64.AnyMode.RowInst.sinpi_p2Row, Pi.F64.AnyMode.RowInst.sinpi_p7Row,
+    Pi.F64.AnyMode.RowInst.sinpi_p25Row, Pi.F64.AnyMode.RowInst.sinpi_p2,
+    Pi.F64.AnyMode.RowInst.sinpi_p3, Pi.F64.AnyMode.RowInst.sinpi_p26, Pi.F64.AnyMode.RowInst.cospi_p0,
+    Pi.F64.AnyMode.RowInst.cospi_p2Row, Pi.F64.AnyMode.RowInst.cospi_p7Row,
+    Pi.F64.AnyMode.RowInst.cospi_p25Row, Pi.F64.AnyMode.RowInst.cospi_p2,
+    Pi.F64.AnyMode.RowInst.cospi_p3, Pi.F64.AnyMode.RowInst.cospi_p26, Pi.F64.AnyMode.TauInst.tanpi_p0,
+    Pi.F64.AnyMode.TauInst.tanpi_p2, Pi.F64.AnyMode.TauInst.tanpi_p19,
     Log2p1.F64.AnyMode.Inst.p0, Log2p1.F64.AnyMode.Inst.p4,
     Log2p1.F64.AnyMode.Inst.p5, Log2p1.F64.AnyMode.Inst.p12, Log2p1.F64.AnyMode.Inst.p28,
     Log10p1.F64.AnyMode.Inst.p0, Log10p1.F64.AnyMode.Inst.p4, Log10p1.F64.AnyMode.Inst.p5,
     Log10p1.F64.AnyMode.Inst.p12, Log10p1.F64.AnyMode.Inst.p28,
-    Atan.F64.AnyMode.Inst.atan_p0, Atan.F64.AnyMode.Inst.atan_p22, Atan.F64.AnyMode.SqInst.asin_p0,
+    Atan.F64.AnyMode.Inst.atan_p0, Atan.F64.AnyMode.Inst.atan_p12, Atan.F64.AnyMode.Inst.atan_p22,
+    Atan.F64.AnyMode.Inst.atan_p27, Atan.F64.AnyMode.SqInst.asin_p0,
     Atan.F64.AnyMode.SqInst.asin_p2, Atan.F64.AnyMode.SqInst.asin_p10, Atan.F64.AnyMode.SqInst.asin_p26,
     Atan.F64.AnyMode.NoFma.Pn.asin_p18Fma, Atan.F64.AnyMode.SqInst.acos_p0, Atan.F64.AnyMode.SqInst.acos_p2,
     Atan.F64.AnyMode.SqInst.acos_p10, Atan.F64.AnyMode.SqInst.acos_p26, Atan.F64.AnyMode.Inst.acos_p19,
     Atan.F64.AnyMode.SqInst.acos_p0_v, Atan.F64.AnyMode.SqInst.acos_p2_v, Atan.F64.AnyMode.SqInst.acos_p10_v,
     Atan.F64.AnyMode.SqInst.acos_p26_v,
-    Expm1.F64.AnyMode.Inst.p0, Expm1.F64.AnyMode.Inst.p9, Expm1.F64.AnyMode.Inst.p17,
-    Exp2m1.F64.AnyMode.Inst.p0, Exp2m1.F64.AnyMode.Inst.p9, Exp2m1.F64.AnyMode.Inst.p10,
-    Exp10m1.F64.AnyMode.Inst.p0, Exp10m1.F64.AnyMode.Inst.p8, Exp10m1.F64.AnyMode.Inst.p9,
+    Expm1.F64.AnyMode.WideInst.p0, Expm1.F64.AnyMode.WideInst.p9, Expm1.F64.AnyMode.WideInst.p17,
+    Exp2m1.F64.AnyMode.WideInst.p0, Exp2m1.F64.AnyMode.WideInst.p9, Exp2m1.F64.AnyMode.WideInst.p10,
+    Exp10m1.F64.AnyMode.WideInst.p0, Exp10m1.F64.AnyMode.WideInst.p8, Exp10m1.F64.AnyMode.WideInst.p9,
     Sinh.F64.AnyMode.P2Inst.sinh_p2, Sinh.F64.AnyMode.HypInst.cosh_p2,
     Atanpi.F64.AnyMode.Inst.atanpi_p0, Atanpi.F64.AnyMode.Inst.atanpi_p0V,
     Atanpi.F64.AnyMode.Inst.atanpi_p4, Atanpi.F64.AnyMode.Inst.atanpi_p13,
@@ -5704,7 +5736,8 @@ in the caller's mode (`Mathri.TryMode`, `MATHRI_RM_TRY`). -/
 def tryModes : List TryMode :=
   [Hypot.F64.AnyMode.Inst.p0, Hypot.F64.AnyMode.Inst.p0Scalar, Hypot.F64.AnyMode.Inst.p1,
     Hypot.F64.AnyMode.Inst.p1Scalar, Hypot.F64.AnyMode.Inst.p0Wide, Hypot.F64.AnyMode.Inst.p1Wide,
-    Hypot.F64.Direct.altP45, Hypot.F64.Direct.altP45Scalar, Hypot.F64.Direct.altP49, Hypot.F64.Direct.altP49Scalar,
+    Hypot.F64.AnyMode.NoFma.Inst.p45, Hypot.F64.Direct.altP45Scalar, Hypot.F64.AnyMode.NoFma.Inst.p49,
+    Hypot.F64.Direct.altP49Scalar,
     Hypot.F32.AnyMode.Inst.p1, Hypot.F32.AnyMode.Inst.p20,
     Pow.F32.Any.Lite.powf_p0_f64, Pow.F32.Any.Lite.powf_p7, Pow.F32.Any.Lite.powf_p9, Pow.F32.Any.Lite.powf_p14, Pow.F32.Any.Lite.powf_p14_f64,
     Pow.F32.Any.Lite.powrf_p0_f64, Pow.F32.Any.Lite.powrf_p7, Pow.F32.Any.Lite.powrf_p9, Pow.F32.Any.Lite.powrf_p14, Pow.F32.Any.Lite.powrf_p14_f64, Pow.F32.Any.pownf_p0, Pow.F32.Any.pownf_p7,
@@ -5718,6 +5751,7 @@ def tryModes : List TryMode :=
     Compoundn.F64.AnyMode.Inst.compoundn_p25,
     Compoundn.F32.Any.compoundnf_p0, Compoundn.F32.Any.compoundnf_p7, Compoundn.F32.Any.compoundnf_p14,
     Compoundn.F32.Any.compoundnf_p14_f64,
+    Atanpi.F32.Any.atan2pif_p0, Atanpi.F32.Any.atan2pif_p0_scalar,
     Atanpi.F32.Any.atan2pif_p3, Atanpi.F32.Any.atan2pif_p6, Atanpi.F32.Any.atan2pif_p12,
     Atan2.F64.AnyMode.Inst.p0, Atan2.F64.AnyMode.Inst.p3, Atan2.F64.AnyMode.Inst.p6,
     Atan2.F64.AnyMode.Inst.p12, Atan2.F64.AnyMode.Inst.p27, Atanpi.F64.AnyMode.Atan2Inst.p0,
@@ -5741,8 +5775,7 @@ def tryDirs : List TryDir := [Hypot.F64.AnyMode.Inst.altDir, Hypot.F32.AnyMode.I
     Pow.F64.AnyMode.Inst.powDir, Pow.F64.AnyMode.Inst.powrDir, Pow.F64.AnyMode.Inst.pownDir,
     Rootn.F64.AnyMode.Inst.rootnDir, Compoundn.F64.AnyMode.Inst.compoundnDir,
     Compoundn.F32.Any.compoundnfDir, Atan2.F32.CR.Row.Any.atan2fDir,
-    Atanpi.F32.CR.Atan2Row.Any.atan2pifDir,
-    Atan2.F64.AnyMode.Inst.altDir, Atanpi.F64.AnyMode.Atan2Inst.altDir]
+    Atanpi.F32.CR.Atan2Row.Any.atan2pifDir, Atanpi.F64.AnyMode.Atan2Inst.altDir]
 
 /-- The binary32 `sin` programs on a domain `|x| ≤ M`: work versions. -/
 def sinfDomain : List Sin.CertifiedSin := [
@@ -5839,7 +5872,8 @@ def mainEntries : Entries where
   windows64 := Exp2.Window.entries
   altModes64NoFma := altModes64NoFma ++ Registry.AnyNoFma.modes
   altDirs64NoFma := Registry.AnyNoFma.dirs
-  altInsNoFma := Registry.AnyNoFma.ins ++ [Atan.F32.IN.AnyCr.acosf_in]
+  altInsNoFma := Registry.AnyNoFma.ins ++ [Atan.F32.IN.AnyCr.acosf_in, Pi.F64.AnyMode.RowIn.sinpiIn,
+    Pi.F64.AnyMode.RowIn.cospiIn, Pi.F64.AnyMode.TauIn.tanpiIn, Atanpi.F64.AnyMode.atanpiInFma]
   tryIns := [Atan2.F32.IN.RowAny.atan2fTryIn, Atanpi.F32.IN.Atan2RowAny.atan2pifTryIn]
   tryInsNoFma := Registry.AnyNoFma.tryIns
   tryInsNoFmaF := Registry.AnyNoFma.tryInsF
@@ -5855,16 +5889,17 @@ def mainEntries : Entries where
   tryDirSplit := [Atan2.F64.AnyMode.Inst.altDir]
   switchLanesNoFma := Registry.AnyNoFma.switchLanes
   altInsFma := Registry.AnyNoFma.insFma
+  altInsOn := [(Asinh.F64.AnyMode.OneDivIn.asinh_in, ⟨[1, 2, 4, 8], [1]⟩),
+    (Asinh.F64.AnyMode.OneDivIn.acosh_in, ⟨[1, 2, 4, 8], [1]⟩),
+    (Asinh.F64.AnyMode.OneDivIn.atanh_in, ⟨[1, 2, 4, 8], [1]⟩), (Tan.F64.AnyMode.Inst.inAny, ⟨[1, 2, 4, 8], []⟩),
+    -- on 4 lanes and more one change of the mode costs less on x86
+    (Atanpi.F64.AnyMode.RowInst.asinpi_in, ⟨[1, 2, 4, 8], [1, 2]⟩),
+    (Atanpi.F64.AnyMode.RowInst.acospi_in, ⟨[1, 2, 4, 8], [1, 2]⟩)]
+  tryInsFma := tryInsFma
   altIns := [(Sin.F64.AnyMode.Inst.inAny.toAlt, ⟨[1, 2, 4, 8], [1, 2]⟩),
     (Cos.F64.AnyMode.Inst.inAny.toAlt, ⟨[1, 2, 4, 8], [1, 2]⟩)]
   altDirsFma := Registry.AnyNoFma.dirsFma
-  -- The doubled argument shares the log kernel on these widths.
   altModes64On := Registry.AnyNoFma.modesOn ++ [
-    (Asinh.F64.AnyMode.WideInst.acosh_p0, .both [2, 4, 8]),
-    (Asinh.F64.AnyMode.WideInst.acosh_p1, .both [2, 4, 8]),
-    (Asinh.F64.AnyMode.WideInst.acosh_p3, .both [2, 4, 8]),
-    (Asinh.F64.AnyMode.WideInst.acosh_p26, .both [2, 4, 8]),
-    (Asinh.F64.AnyMode.WideInst.asinh_p0, .both [1, 2, 4]),
     -- without the selects of the SPMD program, which cost latency
     (Atanpi.F64.AnyMode.QuickInst.acospi_p0S, .both [1]), (Atanpi.F64.AnyMode.QuickInst.acospi_p2S, .both [1]),
     (Atanpi.F64.AnyMode.QuickInst.acospi_p26S, .both [1])]

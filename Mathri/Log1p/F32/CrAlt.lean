@@ -47,10 +47,6 @@ theorem log1pfFma_any (m : Mathri.IR.Mode) : Log1pSpec32 (log1pfFma.fn.runM m) l
 
 /-! The programs that run `cr` outside round-to-nearest keep their promise in every mode. -/
 
-theorem log1pf_p6_any (m : Mathri.IR.Mode) :
-    Log1pSpec32 (P6.Gen.log1pf_p6.fn.runAlt log1pfFma.fn m) 6 :=
-  log1pf_alt P6.Gen.log1pf_p6 log1pfFma log1pfFma_any (show (0 : ℤ) ≤ 6 by decide) m
-
 theorem log1pf_p6H2_any (m : Mathri.IR.Mode) :
     Log1pSpec32 (P6.GenH2.p6.fn.runAlt log1pfFma.fn m) 6 :=
   log1pf_alt P6.GenH2.p6 log1pfFma log1pfFma_any (show (0 : ℤ) ≤ 6 by decide) m
