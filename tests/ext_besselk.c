@@ -33,9 +33,16 @@ COMMON32(k0ef, ref_k0e)
 COMMON32(k1ef, ref_k1e)
 /* the underflow, and where the programs give 0 at once */
 static void k0f_3(void) { EXT1S(32, mathri_k0f_p0, ref_k0, 80, 130, 20000); }
-static void k1f_3(void) { EXT1S(32, mathri_k1f_p0, ref_k1, 80, 130, 20000); }
+static void k1f_3(void) {
+  EXT1S(32, mathri_k1f_p0, ref_k1, 80, 130, 20000);
+  EXT1S(32, mathri_k1f_p0, ref_k1, 0x1p-29, 0x1p-27, 10000); /* where 1/x begins */
+  EXT1S(32, mathri_k1f_p0, ref_k1, 0x1.fffp-129, 0x1.001p-128, 2000); /* the overflow */
+  EXT1S(32, mathri_k1ef_p0, ref_k1e, 0x1p-29, 0x1p-27, 10000);
+}
 static void k2f_3(void) {
   EXT1S(32, mathri_k2f_p0, ref_k2, 80, 130, 20000);
+  EXT1S(32, mathri_k2f_p0, ref_k2, 0x1p-29, 0x1p-27, 10000);
+  EXT1S(32, mathri_k2f_p0, ref_k2, 0x1.6a09e0p-64, 0x1.6a09f0p-64, 200);
   EXT1S(32, mathri_k2f_p0, ref_k2, 0x1p-65, 0x1p-62, 20000); /* the overflow */
 }
 static void ref_same(void) { ref_check("K", ref_k_at, 50, 90); }
