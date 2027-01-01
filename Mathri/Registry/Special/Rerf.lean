@@ -1,6 +1,7 @@
 /-
 The registration of `rerff` and `rerf` (`Mathri.Registry.Base`), with FMA and without. `rerff` is correctly
-rounded in round-to-nearest, and its directed modes take the interval version; `rerf` is within one ulp.
+rounded in round-to-nearest, and its directed modes take the interval version; `rerf` is within one ulp, with FMA
+in the directed modes by a program of the caller's mode.
 -/
 module
 
@@ -31,6 +32,8 @@ def rerf : Fam where
 /-- `rerff` and `rerf`. -/
 def rerfEntries : Entries where
   fams := [rerff, rerf]
+  -- what `mathri_rerf_p0` with FMA runs outside round-to-nearest
+  altModes64 := [Rerf.F64.P0.Gen.alt]
   inFams := [⟨Rerf.rerffIn, Rerf.ofRerffIn Rerf.F32.IN.Gen.certified⟩]
   dirs32 := [⟨"rerff", .mk Rerf.rerf, fun v => v ≠ 0, Rerf.rerffIn, Rerf.ofRerffIn Rerf.F32.IN.Gen.certified,
     fun _ h x hx hd => by rw [Erased.out_mk]; exact h.1 x hx hd⟩]

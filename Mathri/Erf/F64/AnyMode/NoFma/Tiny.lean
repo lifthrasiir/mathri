@@ -224,12 +224,14 @@ theorem nfRow_near (f : Bool) (m : Mode) {T : List (BitVec 64)} (hT : NfRowsOK f
     have ez : val z = val (f64w am.toNat) := by
       rw [vz, h0, Nat.cast_zero, zero_div, sub_zero]
     rw [h0, ← ez]
-    refine nfZero_near f m (nfK_near m) h fz ?_ hz gz
-    rw [ez, abs_of_nonneg (le_trans (by positivity) lo)]; exact lo
+    obtain ⟨e, B, -, -, H⟩ := nfZero_near f m (nfK_near m) h fz (by
+      rw [ez, abs_of_nonneg (le_trans (by positivity) lo)]; exact lo) hz gz
+    exact ⟨e, B, H⟩
   · obtain ⟨C, hp, hk⟩ := hT.cells j hj1 hj
-    have h := nfCell_near f m (j := j) (nfK_near m) hp hk fz hz gz
+    obtain ⟨e', B, -, -, h⟩ := nfCell_near f m (j := j) (nfK_near m) hp hk fz hz gz
     have e : (j : ℝ) / 16 + val z = val (f64w am.toNat) := by rw [vz]; ring
-    rwa [e] at h
+    rw [e] at h
+    exact ⟨e', B, h⟩
 
 /-! ## The tiny pair -/
 
