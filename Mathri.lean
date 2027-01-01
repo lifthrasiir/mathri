@@ -640,6 +640,7 @@ public import Mathri.Atan.F64.P0.XFn
 public import Mathri.Atan.F64.P0.XKerF
 public import Mathri.Atan.F64.P0.XSpec
 public import Mathri.Atan.F64.P0.XInst
+public import Mathri.Atan.F64.CR.TinyFirst
 public import Mathri.Atan.F64.CR.XFn
 public import Mathri.Atan.F64.CR.XKerQ
 public import Mathri.Atan.F64.CR.XKerR
