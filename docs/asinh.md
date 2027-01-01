@@ -112,7 +112,7 @@ With FMA, the three `cr` programs run the fast path of `log_cr` ([log.md](log.md
 | Function | Inputs | `X + T` | Then |
 |---|---|---|---|
 | `asinh` | `2^-26 ≤ \|x\| < 2^1022`, `a = \|x\|` | `a + √(1 + a²)` | the sign of `x` |
-| `acosh` | `1 < x < 2^1022` | `x + √((x - 1)(x + 1))` | |
+| `acosh` | `1 < x < 2^1022`, `cr` `1 < x < ∞` | `x + √((x - 1)(x + 1))` | |
 | `atanh` | `2^-26 ≤ \|x\| < 1` | `(1 + x)/(1 - x)` | halved in the kernel, below |
 
     √(sh + sl):      r = √sh,  n = fma(-r, r, sh) + sl       r + n·(0.5/r)            fsSqrt_spec
@@ -125,7 +125,7 @@ With FMA, the three `cr` programs run the fast path of `log_cr` ([log.md](log.md
     atanh:           n + nl = 1 + x,  D + dl = 1 - x                               as in log1p
                      X = n/D,  T = (fma(-X, D, n) + fma(-X, dl, nl))·((X + 1)/2)
 
-`X + T` is within 2<sup>-99</sup> of its value, relatively, and `|T| ≤ 3.25·2^-53·X` (`Mathri.Asinh.FsArg`); as the logarithm is at least 2<sup>-27</sup>, the part `|h|·2^-70` of the test's width covers the first. Each function divides once: the kernel does not divide by `X`, and `1/(1 - x) = ((1 + x)/(1 - x) + 1)/2` gives `atanh` its reciprocal. For a large `a`, `(r, n) = (a, ±1)` makes `X = 2a` and `T = ±0.5/a`, so that both arms share the division, in SIMD too. From 2<sup>50</sup> on `T` is below the 2<sup>-99</sup>: neither a root nor a division, and as `T = 0` needs no scale `2^-k`, the kernel takes `X` up to 2<sup>1023</sup> (`lfD_zero` in [`FastDD.lean`](../Mathri/Log/F64/CR/FastDD.lean)), so that but for the last two binades no large input is left to the slow path. `x² - 1` as a product has no cancellation, and `atanh` keeps the sign of `x` through the quotient. The M4 timings above were taken before these fast paths; those of a cloud machine are in [log.md](log.md#the-fast-path-of-cr).
+`X + T` is within 2<sup>-99</sup> of its value, relatively, and `|T| ≤ 3.25·2^-53·X` (`Mathri.Asinh.FsArg`); as the logarithm is at least 2<sup>-27</sup>, the part `|h|·2^-70` of the test's width covers the first. Each function divides once: the kernel does not divide by `X`, and `1/(1 - x) = ((1 + x)/(1 - x) + 1)/2` gives `atanh` its reciprocal. For a large `a`, `(r, n) = (a, ±1)` makes `X = 2a` and `T = ±0.5/a`, so that both arms share the division, in SIMD too. From 2<sup>50</sup> on `T` is below the 2<sup>-99</sup>: neither a root nor a division, and as `T = 0` needs no scale `2^-k`, the kernel takes `X` up to 2<sup>1023</sup> (`lfD_zero` in [`FastDD.lean`](../Mathri/Log/F64/CR/FastDD.lean)), so that but for the last two binades no large input is left to the slow path. `acosh_cr` takes those too ([`AcoshAll.lean`](../Mathri/Asinh/F64/CR/AcoshAll.lean)): from 2<sup>50</sup> on its `X` is `x/2`, and the table's part of the sum has `(k + 2)·log 2` (`lfDDb_four` in [`FastDDOff.lean`](../Mathri/Log/F64/CR/FastDDOff.lean)), as on log-uniform inputs the two binades in 1024 cost a tenth of the time. `x² - 1` as a product has no cancellation, and `atanh` keeps the sign of `x` through the quotient. The M4 timings above were taken before these fast paths; those of a cloud machine are in [log.md](log.md#the-fast-path-of-cr).
 
 `atanh` takes `log(X + T)/2` as the logarithm in base `e²`, with nothing to halve at the end (`Mathri/Asinh/F64/CR/AtanhHalf*.lean`). With `kk`, `R` and the names of [log.md](log.md#the-fast-path-of-cr):
 

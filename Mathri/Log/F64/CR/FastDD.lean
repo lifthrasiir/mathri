@@ -294,12 +294,33 @@ theorem lfD1_fma {P : LFWords} {X T : Binary64} (fv : Fin64 (lfV P X)) (hv : |va
   rw [Rnd] at rd1
   linarith only [rd1, abs_nonneg (-val (lfV P X) * val (lfD P X T) + val (lfD P X T))]
 
+/-- What the end of the kernel asks of `v`, `s` and `lo`, in base `e`: `s + lo` near `D`. -/
+structure LFTail (v s lo : Binary64) (D : ℝ) : Prop where
+  fv : Fin64 v
+  hv : |val v| ≤ 23 / 4000
+  v0 : val v = 0 ∨ 1 / 2 ^ 60 ≤ |val v|
+  fs : Fin64 s
+  hsg : ∃ n : ℤ, val s = n * 2 ^ (-42 : ℤ)
+  hsb : |val s| ≤ 1100
+  flo : Fin64 lo
+  hs : (val s = 0 ∧ val lo = 0 ∧ D = 0) ∨
+    (77 / 10000 ≤ |val s| ∧ |val lo| ≤ |val s| / 2 ^ 29 ∧ |val s + val lo - D| ≤ 5 / 4 * |val s| / 2 ^ 74)
+
+theorem LFRedV.tail {P : LFWords} {X v s lo : Binary64} {k : ℤ} {r : ℝ} (h : LFRedV P 1 X k r v s lo) :
+    LFTail v s lo (k * Real.log 2 - Real.log r) := by
+  refine ⟨h.fv, h.hv, h.v0, h.fs, h.hsg, h.hsb, h.flo, h.hs.imp_right fun ⟨s1, l1, lx, e0, e1⟩ => ?_⟩
+  rw [mul_one] at s1 e1
+  have := abs_add_le (val lo - lx) (val s + lx - (k * Real.log 2 - Real.log r))
+  rw [show val lo - lx + (val s + lx - (k * Real.log 2 - Real.log r)) =
+    val s + val lo - (k * Real.log 2 - Real.log r) by ring] at this
+  exact ⟨s1, l1, by linarith only [this, e0, e1]⟩
+
 /-- **The kernel** in base `e`, on any `v`, `s`, `lo` and `d1` near `ℓ`: what the end of the fast path asks, for
 `Y` within `2^-71·|Y|` of `ℓ`. -/
-theorem lfDD_preR {P : LFWords} {κ : ℚ} {X v s lo d1 : Binary64} {k : ℤ} {r ℓ Y : ℝ}
-    (h : LFRedV P 1 X k r v s lo) (hκ : κ ≤ 13 / 4) (hκ0 : 0 ≤ κ) (fd1 : Fin64 d1)
+theorem lfDD_preD {κ : ℚ} {v s lo d1 : Binary64} {D ℓ Y : ℝ}
+    (h : LFTail v s lo D) (hκ : κ ≤ 13 / 4) (hκ0 : 0 ≤ κ) (fd1 : Fin64 d1)
     (b1 : |val d1| ≤ 83 / 100 / 2 ^ 51)
-    (hreal0 : |k * Real.log 2 - Real.log r + Real.log (1 + val v) + val d1 - ℓ| ≤
+    (hreal0 : |D + Real.log (1 + val v) + val d1 - ℓ| ≤
       1 / 2 ^ 101 + κ / 2 ^ 53 * (val v * val v))
     (hY0 : 1 / 2 ^ 27 ≤ |Y|) (hY : |ℓ - Y| ≤ |Y| / 2 ^ 71) : LFPreF (lfG 1) κ v s v (lo + d1) Y := by
   have hv := h.hv
@@ -307,9 +328,9 @@ theorem lfDD_preR {P : LFWords} {κ : ℚ} {X v s lo d1 : Binary64} {k : ℤ} {r
   have hκ' : (κ : ℝ) ≤ 13 / 4 := by
     have := (Rat.cast_le (K := ℝ)).2 hκ; push_cast at this; exact this
   replace hκ0 : 0 ≤ (κ : ℝ) := by exact_mod_cast hκ0
-  have hreal : |k * Real.log 2 - Real.log r + Real.log (1 + val v) + val d1 - Y| ≤
+  have hreal : |D + Real.log (1 + val v) + val d1 - Y| ≤
       |Y| / 2 ^ 71 + 1 / 2 ^ 101 + κ / 2 ^ 53 * (val v * val v) := by
-    have := abs_sub_le (k * Real.log 2 - Real.log r + Real.log (1 + val v) +
+    have := abs_sub_le (D + Real.log (1 + val v) +
       val d1) ℓ Y
     linarith only [this, hreal0, hY]
   have hlo1 : |val lo| ≤ 1 := by
@@ -331,10 +352,10 @@ theorem lfDD_preR {P : LFWords} {κ : ℚ} {X v s lo d1 : Binary64} {k : ℤ} {r
     linarith only [h1, h2]
   have hℓv := log_rest hv
   obtain ⟨hM, hs4, hlo⟩ : 98 / 100 * |Y| ≤ |val s + val v| ∧
-      |val s + val lo - (k * Real.log 2 - Real.log r)| ≤
+      |val s + val lo - D| ≤
         5 / 4 * |val s + val v| / 2 ^ 72 ∧
       |val lo| ≤ |val s + val v| / 2 ^ 27 := by
-    rcases h.hs with ⟨s0, l0, hk0⟩ | ⟨s1, l1, lx, e0, e1'⟩
+    rcases h.hs with ⟨s0, l0, hk0⟩ | ⟨s1, l1, e1⟩
     · rw [s0, l0, hk0]
       simp only [zero_add, add_zero, sub_zero, abs_zero]
       rw [hk0] at hreal
@@ -352,35 +373,29 @@ theorem lfDD_preR {P : LFWords} {κ : ℚ} {X v s lo d1 : Binary64} {k : ℤ} {r
           (mul_le_mul_of_nonneg_right hv1 (abs_nonneg (val v))) (by positivity) (by norm_num)
         linarith only [this]
       linarith only [a1, a2, a3, hreal, b1, hℓv, hY0, w1]
-    · rw [mul_one] at s1 e1'
-      have e1 : |val s + val lo - (k * Real.log 2 - Real.log r)| ≤ 5 / 4 * |val s| / 2 ^ 74 := by
-        have := abs_add_le (val lo - lx) (val s + lx - (k * Real.log 2 - Real.log r))
-        rw [show val lo - lx + (val s + lx - (k * Real.log 2 - Real.log r)) =
-          val s + val lo - (k * Real.log 2 - Real.log r) by ring] at this
-        linarith only [this, e0, e1']
-      have hM : |val s| / 4 ≤ |val s + val v| := by
+    · have hM : |val s| / 4 ≤ |val s + val v| := by
         have := abs_sub_abs_le_abs_sub (val s) (-val v)
         rw [abs_neg, sub_neg_eq_add] at this
         linarith only [this, s1, hv]
       refine ⟨?_, by linarith only [hM, e1], by linarith only [hM, l1]⟩
       have e : Y = (val s + val v) +
           (Real.log (1 + val v) - val v) + val d1 + (val lo -
-          (val s + val lo - (k * Real.log 2 - Real.log r))) -
-          (k * Real.log 2 - Real.log r + Real.log (1 + val v) + val d1 - Y) := by ring
+          (val s + val lo - D)) -
+          (D + Real.log (1 + val v) + val d1 - Y) := by ring
       have a1 := abs_sub ((val s + val v) +
           (Real.log (1 + val v) - val v) + val d1 + (val lo -
-          (val s + val lo - (k * Real.log 2 - Real.log r))))
-        (k * Real.log 2 - Real.log r + Real.log (1 + val v) + val d1 - Y)
+          (val s + val lo - D)))
+        (D + Real.log (1 + val v) + val d1 - Y)
       rw [← e] at a1
       have a2 := abs_add_le ((val s + val v) +
           (Real.log (1 + val v) - val v) + val d1) (val lo -
-          (val s + val lo - (k * Real.log 2 - Real.log r)))
+          (val s + val lo - D))
       have a3 := abs_add_le ((val s + val v) +
           (Real.log (1 + val v) - val v)) (val d1)
       have a4 := abs_add_le (val s + val v)
           (Real.log (1 + val v) - val v)
       have a5 := abs_sub (val lo)
-          (val s + val lo - (k * Real.log 2 - Real.log r))
+          (val s + val lo - D)
       linarith only [a1, a2, a3, a4, a5, hreal, b1, hℓv, hW, e1, l1, s1, hM, hv]
   have hlod : |val lo + val d1| ≤ |val s + val v| / 2 ^ 27 + 83 / 100 / 2 ^ 51 :=
     (abs_add_le _ _).trans (add_le_add hlo b1)
@@ -391,15 +406,24 @@ theorem lfDD_preR {P : LFWords} {κ : ℚ} {X v s lo d1 : Binary64} {k : ℤ} {r
   have e : val s + val v + val (lo + d1) +
       (Real.log (1 + val v) - val v) - Y =
       (val (lo + d1) - (val lo + val d1)) +
-      (val s + val lo - (k * Real.log 2 - Real.log r)) +
-      (k * Real.log 2 - Real.log r + Real.log (1 + val v) + val d1 - Y) := by ring
+      (val s + val lo - D) +
+      (D + Real.log (1 + val v) + val d1 - Y) := by ring
   rw [e]
   have a1 := abs_add_le ((val (lo + d1) - (val lo + val d1)) +
-      (val s + val lo - (k * Real.log 2 - Real.log r)))
-      (k * Real.log 2 - Real.log r + Real.log (1 + val v) + val d1 - Y)
+      (val s + val lo - D))
+      (D + Real.log (1 + val v) + val d1 - Y)
   have a2 := abs_add_le (val (lo + d1) - (val lo + val d1))
-      (val s + val lo - (k * Real.log 2 - Real.log r))
+      (val s + val lo - D)
   linarith only [a1, a2, ea, hs4, hreal, hM, hY0]
+
+/-- `lfDD_preD` after a reduction. -/
+theorem lfDD_preR {P : LFWords} {κ : ℚ} {X v s lo d1 : Binary64} {k : ℤ} {r ℓ Y : ℝ}
+    (h : LFRedV P 1 X k r v s lo) (hκ : κ ≤ 13 / 4) (hκ0 : 0 ≤ κ) (fd1 : Fin64 d1)
+    (b1 : |val d1| ≤ 83 / 100 / 2 ^ 51)
+    (hreal0 : |k * Real.log 2 - Real.log r + Real.log (1 + val v) + val d1 - ℓ| ≤
+      1 / 2 ^ 101 + κ / 2 ^ 53 * (val v * val v))
+    (hY0 : 1 / 2 ^ 27 ≤ |Y|) (hY : |ℓ - Y| ≤ |Y| / 2 ^ 71) : LFPreF (lfG 1) κ v s v (lo + d1) Y :=
+  lfDD_preD h.tail hκ hκ0 fd1 b1 hreal0 hY0 hY
 
 /-- `lfDD_preR` on any `v`, `s`, `lo` and `d1` of the right values: what the end of the fast
 path asks, for `Y` within `2^-71·|Y|` of `log(X + T)`. -/
