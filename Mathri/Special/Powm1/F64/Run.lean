@@ -22,15 +22,15 @@ local notation "pool" => (fun w => ExecFloat.Binary.ofNatBits w : Nat → Binary
 
 attribute [local irreducible] ExecFloat.Binary.ofNatBits scaled mulDd XLog.near nearS pdEK pdMA pdTP l64KerN pdMagW dkP prodE
 
-private theorem logIR_eval (nf : Bool) (L : L64Words) {Γ : List Ty} (ax : BitVec 64) (ρ : Env Γ) :
+theorem logIR_eval (nf : Bool) (L : L64Words) {Γ : List Ty} (ax : BitVec 64) (ρ : Env Γ) :
     (logIR nf L).evalP pool (.cons ax ρ) = ((logP nf L ax).1, (logP nf L ax).2, ()) := by
   simp only [logIR, logP, Exp.evalP, Env.get, Env.pushT, List.reverseAux, l64KerNIR_eval]
 
-private theorem midIR_eval (nf : Bool) (E : E64Words) {Γ : List Ty} (D th tl : Binary64) (ρ : Env Γ) :
+theorem midIR_eval (nf : Bool) (E : E64Words) {Γ : List Ty} (D th tl : Binary64) (ρ : Env Γ) :
     (midIR nf E).evalP pool (.cons tl (.cons th (.cons D ρ))) = mid nf E D th tl := by
   simp only [midIR, mid, t2s, Exp.evalP, Env.get, Env.pushT, List.reverseAux, pdEKIR_eval, pdMAIR_eval]
 
-private theorem nearCIR_eval (nf : Bool) {Γ : List Ty} (th tl : Binary64) (ρ : Env Γ) :
+theorem nearCIR_eval (nf : Bool) {Γ : List Ty} (th tl : Binary64) (ρ : Env Γ) :
     (nearCIR nf).evalP pool (.cons tl (.cons th ρ)) = near nf th tl := by
   simp only [nearCIR, near, expPair, Exp.evalP, Env.get, pdTPIR_eval, nearIR_eval]
 
@@ -82,7 +82,7 @@ private theorem coldC_eval {Γ : List Ty} (x y : Exp Γ .f64) (ρ : Env Γ) :
     (coldC x y).evalP pool ρ = cold (x.evalP pool ρ) (y.evalP pool ρ) := by
   rw [← coldIR_eval]; rfl
 
-private theorem slowIR_eval (nf : Bool) (L : L64Words) (E : E64Words) (x y : Binary64) :
+theorem slowIR_eval (nf : Bool) (L : L64Words) (E : E64Words) (x y : Binary64) :
     (slowIR nf L E).evalP pool (.cons y (.cons x .nil)) = slow nf L E x y := by
   simp only [slowIR, slow, pwIR, pw, Exp.evalP, Env.get, coreC_eval, farC_eval, coldC_eval, yNotIntDIR_eval, yOddDIR_eval]
 
