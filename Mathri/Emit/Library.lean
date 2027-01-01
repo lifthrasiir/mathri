@@ -1002,6 +1002,8 @@ structure Alt64Ref where
   vcode : Nat → Code
   dom : AltOn
   theorem_ : String
+  /-- The SPMD versions run a program of their own (`Mathri.TrySplit`). -/
+  split : Bool := false
 
 def Alt64Ref.of (any : String → String) (a : AltMode64) : Alt64Ref :=
   let n := a.F.progs.name a.impl.fn
@@ -1028,7 +1030,11 @@ def Alt64Ref.ofSplit (any : String → String) (a : TrySplit) : Alt64Ref :=
   let r := ofTry any a.scalar
   let k := a.scalar.F.progs
   let v := rename k a.spmd r.altName
-  { r with vcode := printVec k v, fma := r.fma || k.hasFma v }
+  { r with vcode := printVec k v, fma := r.fma || k.hasFma v, split := true }
+
+/-- The program and its theorem, for the comment of the C; tools/checklib.py (`apart`) reads that it is split. -/
+def Alt64Ref.told (a : Alt64Ref) : String × String :=
+  (implName a.altName ++ (if a.split then " (another program in the SPMD versions)" else ""), a.theorem_)
 
 def alt64Refs : List Alt64Ref :=
   reg.altModes64.map (.of anyName) ++ reg.windows64.map .ofWindow ++
@@ -1217,7 +1223,7 @@ def withAlt64 (p : Prog) : Except String Prog := do
       throw s!"{p.name}: the program run outside round-to-nearest is not the one printed"
     q := { q with code := alt64Code p.name a none p.code,
                   vcode := fun L => alt64Code p.name a (some L) (p.vcode L),
-                  alt64 := some (implName a.altName, a.theorem_) }
+                  alt64 := some a.told }
   if let some (o, r) := o? then
     if o.implThm != p.theorem_ || o.acc != p.acc then
       throw s!"{p.name}: the program run outside round-to-nearest is not the one printed"
@@ -1233,13 +1239,13 @@ def withAlt64 (p : Prog) : Except String Prog := do
         throw s!"{p.name}: the FMA-free program run outside round-to-nearest is not the one printed"
       q := { q with code := alt64Code p.name n none p.code,
                     vcode := fun L => alt64Code p.name n (some L) (p.vcode L) (nfUse p.name L),
-                    alt64 := some (implName n.altName, n.theorem_) }
+                    alt64 := some n.told }
     | _, some (c, v, t) =>
       if n.implThm != t then
         throw s!"{p.name}: the FMA-free program run outside round-to-nearest is not the one printed"
       q := { q with nf := some (alt64Code p.name n none c,
                                 fun L => alt64Code p.name n (some L) (v L) (nfUse p.name L), t),
-                    nfAlt64 := some (implName n.altName, n.theorem_) }
+                    nfAlt64 := some n.told }
     | _, none =>
       throw s!"{p.name}: in Registry.altModes64NoFma, but the same program in both ladders"
   return q

@@ -127,7 +127,7 @@ private theorem pairEndIR_evalM (m : Mode) (pool : Nat → Binary32) {Γ : List 
   · simp only [h, ite_false]
     rfl
 
-/-- For scalar-only programs and the scalar FMA-free p0, round on the words for the
+/-- For scalar-only programs and the scalar p0, round on the words for the
 table path (positive absolute error term). Use the Ziv test for small ratios. Programs
 shared with SPMD always use the same test as their vector versions. -/
 def pnEndIR (scalar : Bool) {Γ : List Ty} : Exp (.f64 :: .f64 :: .f64 :: .f64 :: Γ) .f32 :=
@@ -249,7 +249,7 @@ def atan2pifDirNoFma : TryDir :=
 
 /-! ## With FMA -/
 
-def atan2pif_p0 : TryMode := tryAtan2pif false F32.P0.Atan2Row.atan2pif_p0 (by decide) false
+def atan2pif_p0 : TrySplit := tryAtan2pifSplit F32.P0.Atan2Row.atan2pif_p0 (by decide) false
   "mathri_atan2pif_p0_any" "Mathri.Atanpi.F32.Any.atan2pif_p0"
 def atan2pif_p3 : TryMode := tryAtan2pif false F32.P3.Atan2Gen.atan2pif_p3 (by decide) false
   "mathri_atan2pif_p3_any" "Mathri.Atanpi.F32.Any.atan2pif_p3"

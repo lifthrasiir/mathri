@@ -62,8 +62,8 @@ static MATHRI_NOINLINE MATHRI_COLD MATHRI_UNUSED mv_f32x16 mathri_atan2pif_p0_sl
 /* mathri_impl_atan2pif_p0: mathri_atan2pif_p0, within 2^0 ulp.
    Lean: Mathri.Atanpi.F32.P0.Atan2Row.atan2pif_p0
    Without hardware FMA: an FMA-free program, Lean: Mathri.Atanpi.F32.P0.NoFma.Atan2Row.atan2pif_p0
-   In the directed rounding modes (with hardware FMA): mathri_impl_atan2pif_p0_any, without a change of mode, on the inputs it covers, Lean: Mathri.Atanpi.F32.Any.atan2pif_p0
-   Without hardware FMA, in the directed rounding modes: mathri_impl_atan2pif_p0_any, without a change of mode, on the inputs it covers, Lean: Mathri.Atanpi.F32.Any.NoFma.atan2pif_p0 */
+   In the directed rounding modes (with hardware FMA): mathri_impl_atan2pif_p0_any (another program in the SPMD versions), without a change of mode, on the inputs it covers, Lean: Mathri.Atanpi.F32.Any.atan2pif_p0
+   Without hardware FMA, in the directed rounding modes: mathri_impl_atan2pif_p0_any (another program in the SPMD versions), without a change of mode, on the inputs it covers, Lean: Mathri.Atanpi.F32.Any.NoFma.atan2pif_p0 */
 #if MATHRI_FMA
 MATHRI_IMPL_TRY float mathri_impl_atan2pif_p0_any(float x, float y);
 MATHRI_RM_RETRY2(MATHRI_IMPL, float, mathri_impl_atan2pif_p0)
@@ -169,16 +169,20 @@ MATHRI_IMPL_TRY float mathri_impl_atan2pif_p0_any(float x, float y) {
         const double v = kd3 + k;
         const double w = kd2 - k;
         const double t = mathri_seld_pos32(ux, mathri_seld_lt32(ax, ay, u, k), mathri_seld_lt32(ax, ay, v, w)) * kd12;
-        // Next to 1/2 or 1, atan2pi is strictly on the side of rep, and rounds like it.
-        const double d = t * kd1 + e;
-        const double z = (t - rep) * (t - rep);
-        const double l = t - d;
-        const double h = t + d;
-        const float lo = mathri_d2f(mathri_seld_ltd(z, kd0, rep, l) * s);
-        if (mathri_expect(mathri_bits(lo) == mathri_bits(mathri_d2f(mathri_seld_ltd(z, kd0, rep, h) * s)), 1)) {
-          return lo;
+        if (0.0 < e) {
+          return mathri_round_f32_any(t * s);
         } else {
-          return mathri_float(0x7fc00000);
+          // Next to 1/2 or 1, atan2pi is strictly on the side of rep, and rounds like it.
+          const double d = t * kd1 + e;
+          const double z = (t - rep) * (t - rep);
+          const double l = t - d;
+          const double h = t + d;
+          const float lo = mathri_d2f(mathri_seld_ltd(z, kd0, rep, l) * s);
+          if (mathri_expect(mathri_bits(lo) == mathri_bits(mathri_d2f(mathri_seld_ltd(z, kd0, rep, h) * s)), 1)) {
+            return lo;
+          } else {
+            return mathri_float(0x7fc00000);
+          }
         }
       }
     } else {

@@ -8,8 +8,8 @@
 /* mathri_impl_powf_p14_f64: mathri_powf_p14_f64, within 2^14 ulp.
    Lean: Mathri.Pow.F32.ClampInst.powf_p14_f64
    Without hardware FMA: an FMA-free program, Lean: Mathri.Pow.F32.ClampInst.NoFma.powf_p14_f64
-   In the directed rounding modes (with hardware FMA): mathri_impl_powf_p14_f64_any, without a change of mode, on the inputs it covers, Lean: Mathri.Pow.F32.Any.powf_p14_f64
-   Without hardware FMA, in the directed rounding modes: mathri_impl_powf_p14_f64_any, without a change of mode, on the inputs it covers, Lean: Mathri.Pow.F32.Any.NoFma.powf_p14_f64 */
+   In the directed rounding modes (with hardware FMA): mathri_impl_powf_p14_f64_any (another program in the SPMD versions), without a change of mode, on the inputs it covers, Lean: Mathri.Pow.F32.Any.powf_p14_f64
+   Without hardware FMA, in the directed rounding modes: mathri_impl_powf_p14_f64_any (another program in the SPMD versions), without a change of mode, on the inputs it covers, Lean: Mathri.Pow.F32.Any.NoFma.powf_p14_f64 */
 #if MATHRI_FMA
 MATHRI_IMPL_TRY float mathri_impl_powf_p14_f64_any(float x, float y);
 MATHRI_RM_RETRY2(MATHRI_IMPL, float, mathri_impl_powf_p14_f64)

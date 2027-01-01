@@ -1497,7 +1497,7 @@ def atan2pifP0NoFma : Rung Atanpi.atan2pif := progV Atanpi.ofAtan2pif
 the scalar `p3` and `p6`, which are programs of the SPMD versions alone. `p6`, `p3` and the FMA-free
 `p13`, `p2` are the shell of the FMA-free `p0` around a binary32 general case
 (`Mathri.Atanpi.Pn.atan2pfScaled`). In directed modes each `pN` tries a faithful result first. The scalar
-and vector programs of the FMA-free `p0` have their own fast paths. -/
+and vector programs of `p0` have their own fast paths. -/
 def atan2pif : Fam where
   F := Atanpi.atan2pif
   ladder := [
@@ -5509,7 +5509,7 @@ def tryModes : List TryMode :=
     Compoundn.F64.AnyMode.Inst.compoundn_p0, Compoundn.F64.AnyMode.Inst.compoundn_p12,
     Compoundn.F64.AnyMode.Inst.compoundn_p25,
     Compoundn.F32.Any.compoundnf_p0, Compoundn.F32.Any.compoundnf_p7, Compoundn.F32.Any.compoundnf_p14,
-    Compoundn.F32.Any.compoundnf_p14_f64, Atanpi.F32.Any.atan2pif_p0,
+    Compoundn.F32.Any.compoundnf_p14_f64,
     Atanpi.F32.Any.atan2pif_p3, Atanpi.F32.Any.atan2pif_p6, Atanpi.F32.Any.atan2pif_p12,
     Atan2.F64.AnyMode.Inst.p0, Atan2.F64.AnyMode.Inst.p3, Atan2.F64.AnyMode.Inst.p6,
     Atan2.F64.AnyMode.Inst.p12, Atan2.F64.AnyMode.Inst.p27, Atanpi.F64.AnyMode.Atan2Inst.p0,
@@ -5635,7 +5635,8 @@ def mainEntries : Entries where
   tryModesNoFma := tryModesNoFma ++ Registry.AnyNoFma.tryModes
   trySplit :=
     [Pow.F32.Any.powf_p0, Pow.F32.Any.powf_p7, Pow.F32.Any.powf_p14_f64,
-     Pow.F32.Any.powrf_p0, Pow.F32.Any.powrf_p7, Pow.F32.Any.powrf_p14_f64]
+     Pow.F32.Any.powrf_p0, Pow.F32.Any.powrf_p7, Pow.F32.Any.powrf_p14_f64,
+     Atanpi.F32.Any.atan2pif_p0]
   trySplitNoFma :=
     [Pow.F32.Any.NoFma.powf_p0, Pow.F32.Any.NoFma.powf_p7, Pow.F32.Any.NoFma.powf_p14_f64,
      Pow.F32.Any.NoFma.powrf_p0, Pow.F32.Any.NoFma.powrf_p7, Pow.F32.Any.NoFma.powrf_p14_f64]

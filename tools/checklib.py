@@ -843,8 +843,12 @@ def apart(ctext, impl, nofma):
     """The least lanes of the versions that run in the caller's mode, outside round-to-nearest, another program
     than the scalar function `impl` (Mathri.Registry.altModes64On beside altModes64), with results of their
     own; 0 if none does. mathri-emit's comment lists the versions that run the override.
-    The scalar may be in either group. The other group starts a new set of MPFR and splat checks."""
+    The scalar may be in either group. The other group starts a new set of MPFR and splat checks.
+    So do all SPMD versions where the comment says that the program is another one there (Mathri.TrySplit)."""
     m = re.search(r'without a change of mode where it is faster \(([^)]*)\)', ctext)
+    if re.search(('Without hardware FMA, in the directed rounding modes' if nofma else
+                  r'In the directed rounding modes \(with hardware FMA\)') + r': \w+ \(another program in the SPMD', ctext):
+        return 2 if f'double {impl}(' in ctext else 4
     if nofma or m is None:
         return 0
     on = m[1]
@@ -923,7 +927,8 @@ def check2(c, bits, scripts):
         anym = (any_mode(ctext, c.impl(name), c.nofma) or
                 p not in ('cr', 'in') and (try_mode(ctext, c.nofma, c.impl(name)) or
                                            alt_mode(ctext, c.nofma, c.impl(name))))
-        ap = apart(ctext, c.impl(name), c.nofma) if anym else 0
+        # (with `splat` the SPMD versions are tested by themselves already)
+        ap = apart(ctext, c.impl(name), c.nofma) if anym and not c.splat(name, p) else 0
         window = 'tests/compoundn_window.c' if dirm and bits == 32 and family(name) == 'compoundn' else None
         modes = 15 if dirm or anym or p == 'in' else 1
         tab = name.split('_')[1]
