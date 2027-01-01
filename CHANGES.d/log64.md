@@ -143,7 +143,7 @@ Every "before" and "after" is an estimate of `tools/m4est.py` and `tools/zen5est
 
 The emitted C (`emit1.py`) of every changed `pN` in RD, RU, RZ and of the three `cr` in RN against MPFR, each on 10^5 to 10^6 inputs a mode in eight classes (random words, near 1, near the powers of 2 and 10, subnormal, special), and x2, x4, x8 against the scalar function; the first try of the three `cr` in RD, RU, RZ likewise, 4·10^5 inputs a mode, each result rounded right or undecided: no failure. Largest errors: `p0` 0.875 ulp, `p2` 1.011 ulp. The flags of `p0` and `p2` in RD, RU, RZ against those of the old programs, 3·10^5 inputs each: none added, no inexact lost; gone is a spurious inexact at 0, 1, infinities, NaN and negative arguments.
 
-The three families alone were also printed by the library's printer (`Mathri.Emit.Library`, every check of the registry but that of `abi/`), and the public names `_p0`, `_p1`, `_p2`, `_p20`, `_cr` of that C, scalar and x2, x4, x8, tested on x86 in all four modes, 2·10^5 inputs each with FMA and 3·10^4 without: no failure. `Mathri.Registry` builds on the final tree.
+The three families alone were also printed by the library's printer (`Mathri.Emit.Library`, every check of the registry but that of `abi/`), and the public names `_p0`, `_p1`, `_p2`, `_p20`, `_cr` of that C, scalar and x2, x4, x8, tested on x86 in all four modes, 1.8·10^5 inputs each and mode with FMA and 3·10^4 without (`-march=native -DMATHRI_NO_FMA`; its programs are unchanged): no failure. `Mathri.Registry` builds on the final tree.
 
 Not tested: the whole library as `mathri-emit` prints it, `Mathri.lean` as a whole, the flags of `cr`, CORE-MATH's hard cases (no checkout here), AArch64.
 
