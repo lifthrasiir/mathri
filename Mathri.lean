@@ -921,6 +921,7 @@ public import Mathri.Atan2.F64.Spec
 public import Mathri.Atan2.F64.Word
 public import Mathri.Atan2.Promise
 public import Mathri.Atan2.Row.Arg
+public import Mathri.Atan2.Row.Cell32
 public import Mathri.Atan2.Row.End32
 public import Mathri.Atan2.Row.End64
 public import Mathri.Atan2.Row.EndF32

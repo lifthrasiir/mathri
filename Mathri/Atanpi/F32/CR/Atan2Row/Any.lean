@@ -1,5 +1,5 @@
 /-
-`atan2pif` on the rows of `Mathri.Atan2.Row.zivFn`, in the directed rounding modes: NaN, or `atan2(y, x)/π` rounded
+`atan2pif` on the rows of `Mathri.Atan2.Row.cellFn`, in the directed rounding modes: NaN, or `atan2(y, x)/π` rounded
 in the mode (`anyFn_spec`). Where its rounding test fails and outside its range it runs the program on the
 arctangent core (`Mathri.Atan2.Any.crFn`), called as a cold function, which is NaN where it does not decide
 either. Next to `±1/2` and `±1` the operands are moved (`Mathri.Atan2.Row.Moved`): no binary32 lies between
@@ -7,7 +7,7 @@ the two values.
 -/
 module
 
-public import Mathri.Atan2.Row.Ziv32
+public import Mathri.Atan2.Row.Cell32
 public import Mathri.Atanpi.F32.CR.Atan2Row.Rows
 public import Mathri.Atan2.F32.AnyMode.CrFn
 public import Mathri.Atanpi.Atan2Spec
@@ -25,14 +25,14 @@ open Mathri.Atanpi.F32.IN (near_half near_one sameSide_gap)
 
 /-- The program of the caller's mode. -/
 def anyFn (name : String) : Fn2 :=
-  zivFn Data.K true (Mathri.Atan2.Any.crFn false true "mathri_atan2pif_cr_core") "atan2pif_any_slow" name
+  cellFn Data.K true (Mathri.Atan2.Any.crFn false true "mathri_atan2pif_cr_core") "atan2pif_any_slow" name
 
 /-- **In every directed mode** NaN, or the rounding of `atan2(y, x)/π`. -/
 theorem anyFn_spec (name : String) {m : Mode} (hm : m = .down ∨ m = .up ∨ m = .towardZero) (y x : Binary32) :
     ExecFloat.Binary.isNaN ((anyFn name).runM m y x) = true ∨
       F32.Fin32 y ∧ F32.Fin32 x ∧ F32.val y ≠ 0 ∧ F32.val x ≠ 0 ∧
         F32.IsRound m (atan2piR (F32.val y) (F32.val x)) ((anyFn name).runM m y x) := by
-  rcases zivFn_moved m tab (by decide +kernel) (by decide +kernel) (by decide +kernel) true
+  rcases cellFn_moved m tab (by decide +kernel) (by decide +kernel) (by decide +kernel) true
     (Mathri.Atan2.Any.crFn false true "mathri_atan2pif_cr_core") "atan2pif_any_slow" name y x with h |
       ⟨a, b, c, d, y', x', hv, e, -⟩
   · unfold anyFn

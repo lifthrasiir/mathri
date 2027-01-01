@@ -1,5 +1,6 @@
 /-
-The correctly rounded `atan2f` and `atan2pif` with FMA in round-to-nearest (`gateFn`): the shell of
+The correctly rounded `atan2pif` with FMA in round-to-nearest (`gateFn`; `atan2f` needs no such care next to
+a binary32, `Mathri.Atan2.Row.cellFn`): the shell of
 `Mathri.Atan2.Row.rowIR32W`, which takes subnormal operands and any quotient, and for the kernel's `v`
 
     the 29 bits of v below the binary32 result are far from the midpoint, |v| ≥ 2^-126  →  rnd(v)   (`gateN`)
@@ -12,6 +13,7 @@ common when the operands are of every magnitude; the second one decides those.
 module
 
 public import Mathri.Atan2.Row.Ziv32
+import Mathri.Atan2.Row.Cell32
 import Mathri.Real.Atan
 import Mathri.Atan2.F32.CR.Row.Gate
 import Mathri.Atan2.F32.CR.Row.Ker
