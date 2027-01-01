@@ -3,7 +3,7 @@
 (`Mathri.Log1p.l1p32Fn_log1p`): the fast path of `Mathri.Log1p.F32.PnFn` in base `e` on
 `2^-24 ≤ |x| < 2^23`, `-1 < x`, with the data `PE` checked in `Mathri.Log1p.F32.P6.Data`, and
 `mathri_log1pf_p0` elsewhere; `log1pf_p6NoFma`, the same without FMA, around the FMA-free `p0`.
-Outside round-to-nearest both run their `p0` (`log1pf_p6_any`, `log1pf_p6NoFma_any`).
+Outside round-to-nearest both run `mathri_log1pf_cr` (`Mathri.Log1p.F32.CrAlt`).
 -/
 module
 
@@ -31,12 +31,6 @@ def log1pf_p6NoFma : CertifiedLog1pf where
   p := 6
   theorem_ := "Mathri.Log1p.F32.P6.Gen.log1pf_p6NoFma"
   sound := l1pn32Fn_log1p Data.instE P0.Inst.log1pf_p0NoFma.sound _
-
-/-- `mathri_log1pf_p6` keeps its promise in every rounding mode: `mathri_log1pf_p0` outside
-round-to-nearest. -/
-theorem log1pf_p6_any (m : IR.Mode) :
-    Log1pSpec32 (log1pf_p6.fn.runAlt P0.Inst.log1pf_p0.fn m) 6 :=
-  log1pf_alt _ _ P0.Inst.log1pf_p0_any (by decide) m
 
 /-- The FMA-free `mathri_log1pf_p6` keeps its promise in every rounding mode: the FMA-free
 `mathri_log1pf_p0` outside round-to-nearest. -/

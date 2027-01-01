@@ -1,12 +1,14 @@
 /-
 The programs of `Mathri.Log1p.F32.CR.LK.Arms` in MathriIR:
 
-* `armFn`: the correctly rounded function, the same program in every rounding mode (`armFn_runM`);
+* `armFn`: the correctly rounded function, the same program in every rounding mode (`armFn_runM`); for `log1pf`
+  (`tn`) with `Mathri.Log1p.tinyArmIR` in front of its slow program;
 * `armInFn`: the interval version, in every rounding mode too (`armInFn_runM`).
 -/
 module
 
 public import Mathri.Log1p.F32.CR.LK.Arms
+public import Mathri.Log1p.F32.CR.LK.TinyArm
 public import Mathri.IR.Cold
 public import Mathri.IR.ModeIn
 
@@ -56,8 +58,23 @@ theorem armKerIR_evalM (nf : Bool) (m : Mode) (W : Words) (S : SmWords) (x : Bin
 
 /-! ## The correctly rounded program -/
 
+/-- The slow program `f`, called cold, behind the tiny inputs of `log1pf` where `tn`. -/
+def armSlowIR (tn : Bool) (slow : String) (f : Fn1) {Γ : List Ty} (x : Exp Γ .f32) : Exp Γ .f32 :=
+  if tn then Mathri.Log1p.tinyArmIR x (slowIR slow f x) else slowIR slow f x
+
+/-- Its function in the mode `m`. -/
+def armSlow (tn : Bool) (m : Mode) (f : Binary32 → Binary32) : Binary32 → Binary32 :=
+  if tn then Mathri.Log1p.tinyArmF m f else f
+
+theorem armSlowIR_evalM (tn : Bool) (m : Mode) (slow : String) (f : Fn1) {Γ : List Ty} (x : Exp Γ .f32)
+    (ρ : Env Γ) : (armSlowIR tn slow f x).evalM m (fun w => ExecFloat.Binary.ofNatBits w) ρ =
+      armSlow tn m (f.runM m) (x.evalM m (fun w => ExecFloat.Binary.ofNatBits w) ρ) := by
+  cases tn
+  · exact slowIR_evalM m slow f x ρ
+  · exact Mathri.Log1p.tinyArmIR_evalM m rfl (slowIR_evalM m slow f x ρ)
+
 /-- The program around the slow `f`, printed as the cold function `slow`. -/
-def armFn (nf : Bool) (W : Words) (S : SmWords) (f : Fn1) (slow name : String) : Fn1 where
+def armFn (tn nf : Bool) (W : Words) (S : SmWords) (f : Fn1) (slow name : String) : Fn1 where
   name := name
   body := .note (.rem "Both arms around one test, and the slow function where it cannot decide.") <|
     .let_ "ux" (.bits (v# 0)) (.ite (.expect armTestIR true)
@@ -75,8 +92,8 @@ def armFn (nf : Bool) (W : Words) (S : SmWords) (f : Fn1) (slow name : String) :
     (.let_ "A" (.rnd (.ite (armSmallIR (v# 5)) (v# 2) (v# 3)))
     (.let_ "B" (.rnd (.ite (armSmallIR (v# 6)) (v# 2) (v# 1)))
     -- [B, A, b', b, a, k, X, ux, x]
-    (.ite (.expect (.eq (.bits (v# 1)) (.bits (v# 0))) true) (v# 1) (slowIR slow f (v# 8))))))))))
-    (.ite armZeroIR (v# 1) (slowIR slow f (v# 1))))
+    (.ite (.expect (.eq (.bits (v# 1)) (.bits (v# 0))) true) (v# 1) (armSlowIR tn slow f (v# 8))))))))))
+    (.ite armZeroIR (v# 1) (armSlowIR tn slow f (v# 1))))
 
 private theorem bits_eq (y z : Binary32) : (BitVec.ofNat 32 (ExecFloat.Binary.toNatBits y) =
     BitVec.ofNat 32 (ExecFloat.Binary.toNatBits z)) ↔ y = z := by
@@ -91,8 +108,8 @@ private theorem fn1_runM (name : String) (b : Exp [.f32] .f32) (m : Mode) (x : B
     (Fn1.mk name b).runM m x = b.evalM m (fun w => ExecFloat.Binary.ofNatBits w) (.cons x .nil) := rfl
 
 /-- **The program in the mode `m` is the model.** -/
-theorem armFn_runM (nf : Bool) (m : Mode) (W : Words) (S : SmWords) (f : Fn1) (slow name : String) :
-    (armFn nf W S f slow name).runM m = armShell nf m W S (f.runM m) := by
+theorem armFn_runM (tn nf : Bool) (m : Mode) (W : Words) (S : SmWords) (f : Fn1) (slow name : String) :
+    (armFn tn nf W S f slow name).runM m = armShell nf m W S (armSlow tn m (f.runM m)) := by
   funext x
   have hu : BitVec.ofNat 32 (ExecFloat.Binary.toNatBits x) = wordF x := rfl
   have ho : (ExecFloat.Binary.toNatBits x).cast = ExecFloat.Binary.toNatBits x := rfl
@@ -105,11 +122,11 @@ theorem armFn_runM (nf : Bool) (m : Mode) (W : Words) (S : SmWords) (f : Fn1) (s
     have hk := armKerIR_evalM nf m W S x
     unfold extM at hk
     rw [hk]
-    simp only [armSmallIR, slowIR_evalM, Exp.evalM, Env.get, decide_eq_true_eq, bits_eq]
+    simp only [armSmallIR, armSlowIR_evalM, Exp.evalM, Env.get, decide_eq_true_eq, bits_eq]
     unfold armLo armHi armSmall lkHiM rndM add64M f64w
     simp only [decide_eq_true_eq]
   · rw [ite_eq_right ht, ite_eq_right ht]
-    simp only [armZeroIR, slowIR_evalM, Exp.evalM, Env.get, decide_eq_true_eq]
+    simp only [armZeroIR, armSlowIR_evalM, Exp.evalM, Env.get, decide_eq_true_eq]
 
 /-! ## The interval program -/
 

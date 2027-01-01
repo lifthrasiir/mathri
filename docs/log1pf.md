@@ -109,9 +109,7 @@ in binary32 arithmetic, with the part of `1 + x` that `RN(1 + x)` loses kept in 
   the FMA-free degree-6 Horner chain is about 20% longer in latency than `p0`. Their SPMD versions
   run the FMA-free `p6` program, which is faster in throughput.
 * In scalar code, but on the Apple M4, `p6` … `p15` run `mathri_log1pf_p6_h2` (`Mathri.Log1p.F32.P6.GenH2`), the same fast path with `P` by Horner's scheme in `f²`, `g·(g·(g·c6 + (f·c5 + c4)) + (f·c3 + c2)) + (f·c1 + c0)`: one operation more and two dependent steps fewer. Its error is within the bound of the other (`Mathri.Log1p.horn2_spec`, `Mathri/Log1p/F32/PnHorn2.lean`), so the instances are the same. SPMD code keeps Horner's scheme in `f`: the squares of lanes off the fast path can be subnormal, which costs an assist. On the machine of [cr_v](#both-arms-of-the-kernel-cr_v), latency / throughput in TSC cycles: 28.8 / 5.1 before (28.8 / 5.0 for `log2p1f`), 24.8 / 5.2 after, and 36.7 / 7.2 before, 28.3 / 7.0 after without FMA. It was tested on all 2<sup>32</sup> inputs, with FMA and without: at most 22 ulp, and the special values and exception flags of the program before.
-* Outside round-to-nearest both run `mathri_log1pf_p0` (`MATHRI_RM_ALT`; `log1pf_p16_any`,
-  `log1pf_p6_any`, with `Mathri.Log1p.log1pf_alt`). Without FMA they run `mathri_log1pf_cr`, which
-  is faster than the FMA-free `p0` there (`Mathri.Log1p.F32.CrAlt`, on `cr`'s axiom).
+* Outside round-to-nearest they run `mathri_log1pf_cr`, with FMA and without (`MATHRI_RM_ALT`, `Mathri.Log1p.F32.CrAlt`), whose SPMD versions are those of `_cr_v` ([below](#both-arms-of-the-kernel-cr_v)): there, and only there, their promise rests on its axiom.
 
 ### `mathri_log1pf_p0` (FMA) and its FMA-free variant
 
@@ -138,10 +136,13 @@ in binary32 arithmetic, with the part of `1 + x` that `RN(1 + x)` loses kept in 
     2^-7 ≤ |x|, -1 < x < ∞:    k = LK at 1 + x                                 a = k,            b = k + 2^-38
     2^-120 ≤ |x| < 2^-7:       k = x·λ + x²·λ(-1/2 + x/3 - x²/4 + x³/5 - x⁴/6)    a = k - k·2^-41,  b = k + k·2^-41
     rnd(a), if rnd(b) is the same, else the program above, cold
+    (log1pf alone, before that call)  0 < |x| < 2^-25:  rnd(x·(1 ∓ 2^-26))
 
 `±0` give `x`, the other inputs the cold function. The polynomial is within `0.6·2^-41` of `λ·log(1 + x)`, relatively (`smKerM_spec`: Taylor's remainder and the roundings, in any rounding mode), so the ends enclose the result, and equal roundings are its rounding (`armShell_isRound`). An arm runs only for a vector with a lane in it.
 
-`mathri_log1pf_cr_v`, `mathri_log2p1f_cr_v` and `mathri_log10p1f_cr_v` (`Mathri.<Func>.F32.CR.GenV`) are correctly rounded in every mode under the axiom of `_cr`. With FMA the SPMD versions of `_cr` run them, and those of `log2p1f_p0` and `log10p1f_p0` too. On the M4 they are faster than the program above in SPMD code (`log1pf_cr_x4`: 63.6 / 6.7 against 72.4 / 7.6), and slower in scalar code (45.5 / 7.2 against 40.3 / 5.5), which keeps it. On a cloud x86 machine (Intel Xeon at 2.3 GHz with AVX-512, clang, `-O3 -march=native`), in TSC cycles, latency / throughput, on the inputs of [timings.md](timings.md) (smaller arguments, which run the polynomial alone, gain more):
+Outside round-to-nearest most `x` below `2^-25` fail that test in `log1pf`: `log(1 + x)` is so near `x` that the bracket holds it. There the product in the last line, whose value is between `x` and the next number as `log(1 + x)` is, rounds to the result in every mode (`Mathri.Log1p.tinyArmF_spec`), and no lane calls the cold function.
+
+`mathri_log1pf_cr_v`, `mathri_log2p1f_cr_v` and `mathri_log10p1f_cr_v` (`Mathri.<Func>.F32.CR.GenV`) are correctly rounded in every mode under the axiom of `_cr`. With FMA the SPMD versions of `_cr` run them, and those of `log2p1f_p0` and `log10p1f_p0` too. The less accurate programs of the three functions call them on lanes outside round-to-nearest, under the name `_cr` (`GenV.crL`). On the M4 they are faster than the program above in SPMD code (`log1pf_cr_x4`: 63.6 / 6.7 against 72.4 / 7.6), and slower in scalar code (45.5 / 7.2 against 40.3 / 5.5), which keeps it. On a cloud x86 machine (Intel Xeon at 2.3 GHz with AVX-512, clang, `-O3 -march=native`), in TSC cycles, latency / throughput, on the inputs of [timings.md](timings.md) (smaller arguments, which run the polynomial alone, gain more):
 
 | | x4 before | x4 | x8 before | x8 | x16 before | x16 |
 |---|---|---|---|---|---|---|
@@ -207,9 +208,9 @@ The exhaustive test compares the ends to the two directed MPFR roundings
 * `Mathri.Log1p.F32.P0.Inst.log1pf_p0_any m` and `log1pf_p0NoFma_any m`:
   `Log1pSpec32 (….fn.runM m) 0`, with no axiom.
 * `Mathri.Log1p.F32.P16.Gen.log1pf_p16`, `log1pf_p16NoFma`, `Mathri.Log1p.F32.P6.Gen.log1pf_p6`,
-  `log1pf_p6NoFma`: `Log1pSpec32 fn.run N`, with no axiom; `log1pf_p16_any m` and the like:
-  `Log1pSpec32 (fn.runAlt p0.fn m) N`, `p0` outside round-to-nearest (without FMA, `cr`:
-  `Mathri.Log1p.F32.CrAlt.log1pf_p6_nf_any` and the like).
+  `log1pf_p6NoFma`: `Log1pSpec32 fn.run N`, with no axiom; `Mathri.Log1p.F32.CrAlt.log1pf_p16_any m`,
+  without FMA `log1pf_p16_nf_any m`, and the like: `Log1pSpec32 (fn.runAlt cr.fn m) N`, `cr` outside
+  round-to-nearest, on its axiom.
 
 ## Tests
 
@@ -231,7 +232,7 @@ Run in `~/scratch/c23/log1p`, through the printed C (`Mathri.Emit`).
 | `log1pf_cr` | 0/0/0/0 | 0 | 0.5 ulp RN, 1 ulp directed |
 | `log1pf_p0` (FMA) | 0/0/0/0 | 0 | 1.0 ulp (`tools/check_c.py`, at `0x40104cb2`) |
 | `log1pf_p0` (FMA-free) | 0/0/0/0 | 0 | 1.0 ulp (`tools/check_c.py`, at `0x40104cb2`) |
-| `log1pf_p16` (FMA) | 0/0/0/0 | 0 | 42196 ulp RN (at `0xbdf0a570`, bound 65536); 1.0 ulp directed (`p0`) |
+| `log1pf_p16` (FMA) | 0/0/0/0 | 0 | 42196 ulp RN (at `0xbdf0a570`, bound 65536); 1.0 ulp directed (`p0` then, now `cr`) |
 | `log1pf_p16` (FMA-free) | 0/0/0/0 | 0 | 42196 ulp RN (at `0xbdf0a552`); 1.0 ulp directed |
 | `log1pf_p6` (FMA) | 0/0/0/0 | 0 | 20 ulp RN (at `0x3e04170f`, bound 64); 1.0 ulp directed |
 | `log1pf_p6` (FMA-free) | 0/0/0/0 | 0 | 20 ulp RN (at `0x3e0403fa`); 1.0 ulp directed |

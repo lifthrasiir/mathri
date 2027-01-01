@@ -20,7 +20,7 @@ open Mathri.Log.LK
 
 /-- `mathri_log2p1f_cr_v` around the slow program `g`, with FMA or without (`nf`). -/
 def fnOf (nf : Bool) (g : Mathri.IR.Fn1) (slow : String) : Mathri.IR.Fn1 :=
-  armFn nf Mathri.Log2.F32.CR.LK.Data.W smB2 g slow "mathri_log2p1f_cr_v"
+  armFn false nf Mathri.Log2.F32.CR.LK.Data.W smB2 g slow "mathri_log2p1f_cr_v"
 
 /-- `mathri_log2p1f_cr_v` with FMA. -/
 def fn : Mathri.IR.Fn1 := fnOf false Mathri.Log2p1.F32.CR.GenFma.fn "log2p1f_cr_slow"
@@ -29,7 +29,8 @@ def fn : Mathri.IR.Fn1 := fnOf false Mathri.Log2p1.F32.CR.GenFma.fn "log2p1f_cr_
 theorem specOf (nf : Bool) {g : Mathri.IR.Fn1} (hg : ∀ m, Log2p1Spec32RM m (g.runM m)) (slow : String)
     (m : Mathri.IR.Mode) : Log2p1Spec32RM m ((fnOf nf g slow).runM m) := by
   obtain ⟨h1, h2, h3, h4, h5, h6, h7⟩ := hg m
-  rw [show (fnOf nf g slow).runM m = _ from armFn_runM nf m _ _ _ _ _]
+  rw [show (fnOf nf g slow).runM m = armShell nf m Mathri.Log2.F32.CR.LK.Data.W smB2 (g.runM m) from
+    armFn_runM false nf m _ _ _ _ _]
   have e := fun x h => armShell_else nf m Mathri.Log2.F32.CR.LK.Data.W smB2
     (f := g.runM m) (x := x) (h2 x) h
   have hi : ¬ (F32.Fin32 F32.inf32 ∧ -1 < F32.val F32.inf32 ∧ F32.val F32.inf32 ≠ 0) :=
@@ -60,5 +61,17 @@ def cr : CertifiedLog2p1fCR where
   fn := fn
   theorem_ := "Mathri.Log2p1.F32.CR.GenV.cr"
   sound := (funext fn.runM_nearest : fn.runM .nearest = fn.run) ▸ log2p1Spec32CR_of_RM (spec .nearest)
+
+/-- The same program under the name of the scalar one: the SPMD versions of `mathri_log2p1f_cr`, which the
+less accurate programs run outside round-to-nearest. -/
+def fnL : Mathri.IR.Fn1 := { fn with name := "mathri_log2p1f_cr" }
+
+theorem specL (m : Mathri.IR.Mode) : Log2p1Spec32RM m (fnL.runM m) := spec m
+
+/-- `mathri_log2p1f_cr` for lanes, in round-to-nearest. -/
+def crL : CertifiedLog2p1fCR where
+  fn := fnL
+  theorem_ := "Mathri.Log2p1.F32.CR.GenV.crL"
+  sound := cr.sound
 
 end Mathri.Log2p1.F32.CR.GenV
