@@ -1,5 +1,6 @@
 /-
-The registration of `jincpif` and `jincpi` (docs/jincpi.md). Outside round-to-nearest `jincpif` runs its scheme in the caller's mode.
+The registration of `jincpif` and `jincpi` (docs/jincpi.md). Outside round-to-nearest `jincpif` runs its scheme in the caller's mode,
+and `jincpi` tries a program of that mode.
 -/
 module
 
@@ -9,6 +10,7 @@ public import Mathri.Special.Jincpi.F32.P0.Gen
 public import Mathri.Special.Jincpi.F32.P0.Any
 public import Mathri.Special.Jincpi.F64.Promise
 public import Mathri.Special.Jincpi.F64.P0.Gen
+public import Mathri.Special.Jincpi.F64.P0.Any
 
 @[expose] public section
 
@@ -32,6 +34,8 @@ def jincpi : Fam where
 
 def jincpiEntries : Entries where
   fams := [jincpif, jincpi]
+  -- what `jincpi_p0` tries outside round-to-nearest
+  tryModes := [Jincpi.F64.P0.Any.jincpi]
   -- what `jincpif_p0` runs outside round-to-nearest
   anyModes32 := [Jincpi.F32.P0.Any.anyMode true]
   anyModes32NoFma := [Jincpi.F32.P0.Any.anyMode false]

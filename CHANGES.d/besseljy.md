@@ -92,3 +92,25 @@ Before and after by `tools/m4est.py` and `tools/zen5est.py --mode RD` (RU and RZ
 | `y1f_p0:16` | thr | typical | RN | 14.3 | 9.9 | 16.53 | 14.65 | 15.86 / 21.60 |
 | `y1f_p0:16` | thr | log-uniform | RN | 18.9 | 19.6 | 12.63 | 15.09 | 39.24 / 79.68 |
 
+
+## Binary64 `jincpi`
+
+With FMA, `x ≥ 2^55` takes a short path, `-(2/π²)·x^(-3/2)` from one square root and one division, in round-to-nearest too. Outside round-to-nearest the program
+first tries one of the caller's mode, which decides below `2^-28`, from `2^55` to `2^678` and from `2^715` on. The registry module builds.
+**Not tested against MPFR and not estimated** (the session was stopped): run `tools/check_ext.py jincpi` before relying on it. Typical arguments in the directed modes
+still change the mode, after a try that gives NaN, so they may be a little slower than before.
+
+| file | |
+|---|---|
+| `Mathri/Special/Jincpi/F64/{BigK,Big,BigIR,P0/Any}.lean` | new: the short path in every mode, and the program of the directed modes |
+| `Mathri/Special/Jincpi/F64/{Range,Fn}.lean`, `Mathri/Registry/Special/Jincpi.lean`, `docs/jincpi.md` | its use |
+| `Mathri/Special/BesselJ/F64/{KerM,RowM,TabM,FnM}.lean` | new: the table rows of the binary64 `J` in the directed modes; only lemmas of `FnM` are used so far |
+
+## Gaps left
+
+* `j0`, `j1`, directed: programs of the caller's mode below 44 were written, proved and tested (`ext_besselj64`, 0 bad; RD throughput on M4 estimated at 166 before,
+  10 after), but **are not here**: they move the centre of the row 7 of the `j0` table, and the certificate `BesselN/F64/Cert/PairJ00` of `jn` fails on the new row.
+  It needs a bound of its own for that row in `tools/gen_bessel_n64_rows.py`, or the centre another shift. `j1` does not need the move.
+* `y0`, `y1`, directed: the same rows from `1/2` on, tried first, made the SPMD and log-uniform cases slower by the estimates. They need rows below `1/2`.
+* `jincpi`, directed, typical: no rows of the caller's mode.
+* `j0f`, `y0f`, `y1f`, `jincpif`: latency on typical arguments (the last rounding on the words); `jincpif` log-uniform throughput, 1 and 4 lanes.
