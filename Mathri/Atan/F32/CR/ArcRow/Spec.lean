@@ -1,6 +1,6 @@
 /-
 The rounding of `Mathri.Atan.ArcRow.model` on `2^-6 ≤ |x| < 1` (`asin_isRound`, `acos_isRound`), from
-the checks of the rows and an axiom on the 25-bit grid: an input that the axiom lists is checked by
+the checks of the rows and an axiom on the 25-bit grid, in every rounding mode: an input that the axiom lists is checked by
 evaluation (`nearAsin`, `nearAcos`), and any other has room for the error in its cell.
 -/
 module
@@ -30,14 +30,14 @@ open Mathri.Atan.Row (abs32 mag64 word_ext)
 def word64Of (u : ℕ) : BitVec 64 :=
   BitVec.ofNat 64 (mag64 (u % 2 ^ 31) + if u < 2 ^ 31 then 0 else 2 ^ 63)
 
-def nearAsin (T : List (BitVec 64)) (near : List (ℕ × ℕ)) : Bool :=
+def nearAsin (m : Mode) (T : List (BitVec 64)) (near : List (ℕ × ℕ)) : Bool :=
   near.all fun p => decide (p.1 < 0x3c800000) || decide (0x3f800000 ≤ p.1) ||
     [p.1, p.1 + 2 ^ 31].all fun u =>
-      cpInCellS (decide (2 ^ 31 ≤ u)) p.2 (ker T none (BitVec.ofNat 32 p.1) (word64Of u))
+      cpInCellS (decide (2 ^ 31 ≤ u)) p.2 (kerM m T none (BitVec.ofNat 32 p.1) (word64Of u))
 
-def nearAcos (T : List (BitVec 64)) (H : ℕ) (near : List (ℕ × ℕ)) : Bool :=
+def nearAcos (m : Mode) (T : List (BitVec 64)) (H : ℕ) (near : List (ℕ × ℕ)) : Bool :=
   near.all fun p => decide (p.1 % 2 ^ 31 < 0x3c800000) || decide (0x3f800000 ≤ p.1 % 2 ^ 31) ||
-    cpInCell p.2 (ker T (some H) (BitVec.ofNat 32 (p.1 % 2 ^ 31)) (word64Of p.1))
+    cpInCell p.2 (kerM m T (some H) (BitVec.ofNat 32 (p.1 % 2 ^ 31)) (word64Of p.1))
 
 /-- The magnitude `w` as a binary32. -/
 theorem abs32_word {w : ℕ} (hw0 : 0x3c800000 ≤ w) (hw1 : w < 0x3f800000) :
@@ -56,10 +56,10 @@ theorem abs32_word {w : ℕ} (hw0 : 0x3c800000 ≤ w) (hw1 : w < 0x3f800000) :
 theorem range_iff (aw : BitVec 32) : (aw - 0x3c800000#32).toNat < (0x03000000#32).toNat ↔
     0x3c800000 ≤ aw.toNat ∧ aw.toNat < 0x3f800000 := by bv_omega
 
-/-- Off the range of the fast path the result is the slow path's. -/
-theorem model_slow (T : List (BitVec 64)) (H : Option ℕ) (slow : Binary32 → Binary32) {x : Binary32}
+/-- Off the range of the rows the result is that of the rest. -/
+theorem model_rest (m : Mode) (T : List (BitVec 64)) (H : Option ℕ) (slow : Binary32 → Binary32) {x : Binary32}
     (h : ¬ (0x3c800000 ≤ ExecFloat.Binary.toNatBits x % 2 ^ 31 ∧
-      ExecFloat.Binary.toNatBits x % 2 ^ 31 < 0x3f800000)) : model T H slow x = slow x := by
+      ExecFloat.Binary.toNatBits x % 2 ^ 31 < 0x3f800000)) : model m T H slow x = slow x := by
   unfold model
   dsimp only
   rw [ite_eq_right (fun hc => h (by have := (range_iff _).1 hc; rwa [F32.ax_toNat] at this))]
@@ -84,11 +84,11 @@ theorem fast_word {x : Binary32} (hx : F32.Fin32 x)
   · have := mt hs.1 h; omega
 
 /-- An input of the fast path: its result, and the values it stands for. -/
-theorem fast_spec {x : Binary32} (hx : F32.Fin32 x)
+theorem fast_spec (m : Mode) {x : Binary32} (hx : F32.Fin32 x)
     (hw0 : 0x3c800000 ≤ ExecFloat.Binary.toNatBits x % 2 ^ 31)
     (hw1 : ExecFloat.Binary.toNatBits x % 2 ^ 31 < 0x3f800000) (T : List (BitVec 64)) (H : Option ℕ)
     (slow : Binary32 → Binary32) :
-    model T H slow x = rndF (ker T H (BitVec.ofNat 32 (ExecFloat.Binary.toNatBits x % 2 ^ 31))
+    model m T H slow x = rndM m (kerM m T H (BitVec.ofNat 32 (ExecFloat.Binary.toNatBits x % 2 ^ 31))
         (word64Of (ExecFloat.Binary.toNatBits x))) ∧
       (word64Of (ExecFloat.Binary.toNatBits x)).toNat % 2 ^ 63 =
         mag64 (ExecFloat.Binary.toNatBits x % 2 ^ 31) ∧
@@ -112,7 +112,7 @@ theorem fast_spec {x : Binary32} (hx : F32.Fin32 x)
   refine ⟨?_, by rw [e]; split_ifs <;> omega, ?_⟩
   · unfold model
     dsimp only
-    rw [ite_eq_left ((range_iff _).2 (by rw [F32.ax_toNat, hu]; exact ⟨hw0, hw1⟩)), haw, eW]
+    rw [ite_eq_left ((range_iff _).2 (by rw [F32.ax_toNat, hu]; exact ⟨hw0, hw1⟩)), haw, extM_eq m hx, eW]
   · by_cases h : u < 2 ^ 31
     · have c : (word64Of u).toNat < 2 ^ 63 := by rw [e, ite_eq_left h, Nat.add_zero]; exact hml
       have h0 := hsx.1 h
@@ -123,11 +123,11 @@ theorem fast_spec {x : Binary32} (hx : F32.Fin32 x)
       rw [ite_eq_right c, ← hv, neg_one_mul]; exact (neg_eq_iff_eq_neg.2 (abs_of_nonpos h0)).symm
 
 /-- A result near a value of an ordinary size rounds as it does, when both are in one cell. -/
-private theorem isRound_of_near {M : ℕ} (hM : 1 ≤ M) {y : Binary64} (fy : Fin64 y) {F : ℝ}
+theorem isRound_of_near (m : Mode) {M : ℕ} (hM : 1 ≤ M) {y : Binary64} (fy : Fin64 y) {F : ℝ}
     (hF : F ≠ 0) (hF4 : |F| ≤ 4) (hy : |val y - F| ≤ 1 / 2 ^ M * |F|)
     (hc : (∃ n : ℕ, F32.g25 n < |val y| ∧ |val y| < F32.g25 (n + 1) ∧ F32.g25 n < |F| ∧ |F| < F32.g25 (n + 1)) ∨
       ∃ n : ℕ, F32.g25 n < |F| - 1 / 2 ^ M * |F| ∧ |F| + 1 / 2 ^ M * |F| < F32.g25 (n + 1)) :
-    F32.IsRound .nearest F (rndF y) := by
+    F32.IsRound m F (rndM m y) := by
   have h0 := abs_pos.2 hF
   have g : (1 : ℝ) / 2 ^ M ≤ 1 / 2 := by
     apply one_div_le_one_div_of_le (by norm_num)
@@ -150,10 +150,9 @@ private theorem isRound_of_near {M : ℕ} (hM : 1 ≤ M) {y : Binary64} (fy : Fi
   have hmax : |val y| ≤ F32.maxR := by
     have : (8 : ℝ) ≤ F32.maxR := by rw [F32.maxR, F32.posMax_eq]; norm_num
     linarith only [t1, hy, g', hF4, this]
-  change F32.IsRound .nearest _ (rndM .nearest _)
   rcases hc with ⟨n, y1, y2, a1, a2⟩ | ⟨n, a1, a2⟩
-  · exact F32.isRound_of_cell_signed .nearest n fy hy0 hs hmax y1 y2 a1 a2
-  · exact F32.isRound_of_cell_signed .nearest n fy hy0 hs hmax (by linarith only [t2, hy, a1])
+  · exact F32.isRound_of_cell_signed m n fy hy0 hs hmax y1 y2 a1 a2
+  · exact F32.isRound_of_cell_signed m n fy hy0 hs hmax (by linarith only [t2, hy, a1])
       (by linarith only [t1, hy, a2]) (by linarith only [a1, gp]) (by linarith only [a2, gp])
 
 /-- What a cell axiom says of `F` at a word. -/
@@ -172,17 +171,17 @@ variable {φ : Fam} {κ : ℝ} (hφ : φ.OK κ) (hκ : 0 < κ) (hM : 1 ≤ φ.M)
 include hφ hκ hM h hx hw0 hw1
 
 /-- **The arcsine.** -/
-theorem asin_isRound (hN : nearAsin T near = true)
+theorem asin_isRound (m : Mode) (hN : nearAsin m T near = true)
     (hax : AxCell φ.M near (ExecFloat.Binary.toNatBits x % 2 ^ 31)
       (κ * arcsin (abs32 (ExecFloat.Binary.toNatBits x % 2 ^ 31)))) :
-    F32.IsRound .nearest (κ * arcsin (F32.val x)) (model T none slow x) := by
-  obtain ⟨hr, hm, hv⟩ := fast_spec hx hw0 hw1 T none slow
+    F32.IsRound m (κ * arcsin (F32.val x)) (model m T none slow x) := by
+  obtain ⟨hr, hm, hv⟩ := fast_spec m hx hw0 hw1 T none slow
   rw [hr]
   obtain ⟨u, hu⟩ : ∃ u, ExecFloat.Binary.toNatBits x = u := ⟨_, rfl⟩
   have hu32 : u < 2 ^ 32 := hu ▸ F32.bits32_lt x
   rw [hu] at hw0 hw1 hm hv hax ⊢
   have ew : (BitVec.ofNat 32 (u % 2 ^ 31)).toNat = u % 2 ^ 31 := by rw [BitVec.toNat_ofNat]; omega
-  obtain ⟨⟨fy, hy⟩, -⟩ := ker_acc hφ h (aw := BitVec.ofNat 32 (u % 2 ^ 31)) (by rw [ew]; exact hw0)
+  obtain ⟨⟨fy, hy⟩, -⟩ := ker_accM m hφ h (aw := BitVec.ofNat 32 (u % 2 ^ 31)) (by rw [ew]; exact hw0)
     (by rw [ew]; exact hw1) (W := word64Of u) (by rw [ew]; exact hm) (X := F32.val x) (by rw [ew]; exact hv)
   obtain ⟨-, -, -, -, -, hl, -⟩ := arg_spec hw0 hw1
   have hA : 0 < arcsin (abs32 (u % 2 ^ 31)) := Real.arcsin_pos.2 (lt_of_lt_of_le (by norm_num) hl)
@@ -195,7 +194,7 @@ theorem asin_isRound (hN : nearAsin T near = true)
     have h2 : π / 2 ≤ 2 := by have := Real.pi_le_four; linarith only [this]
     calc _ ≤ 1 * 2 := mul_le_mul hφ.le_one ((Real.arcsin_le_pi_div_two _).trans h2) hA.le zero_le_one
       _ ≤ 4 := by norm_num
-  refine isRound_of_near hM fy (abs_pos.1 (by rw [hF]; exact mul_pos hκ hA)) (by rw [hF]; exact hF4) hy ?_
+  refine isRound_of_near m hM fy (abs_pos.1 (by rw [hF]; exact mul_pos hκ hA)) (by rw [hF]; exact hF4) hy ?_
   rw [hF]
   unfold AxCell at hax
   cases hl : near.lookup (u % 2 ^ 31) with
@@ -211,15 +210,15 @@ theorem asin_isRound (hN : nearAsin T near = true)
     exact ⟨n, h3.2.2.1, h3.2.2.2.1, hax.1, hax.2⟩
 
 /-- **The arccosine.** -/
-theorem acos_isRound (hN : nearAcos T φ.H near = true)
+theorem acos_isRound (m : Mode) (hN : nearAcos m T φ.H near = true)
     (hax : AxCell φ.M near (ExecFloat.Binary.toNatBits x) (κ * arccos (F32.val x))) :
-    F32.IsRound .nearest (κ * arccos (F32.val x)) (model T (some φ.H) slow x) := by
-  obtain ⟨hr, hm, hv⟩ := fast_spec hx hw0 hw1 T (some φ.H) slow
+    F32.IsRound m (κ * arccos (F32.val x)) (model m T (some φ.H) slow x) := by
+  obtain ⟨hr, hm, hv⟩ := fast_spec m hx hw0 hw1 T (some φ.H) slow
   rw [hr]
   obtain ⟨u, hu⟩ : ∃ u, ExecFloat.Binary.toNatBits x = u := ⟨_, rfl⟩
   rw [hu] at hw0 hw1 hm hv hax ⊢
   have ew : (BitVec.ofNat 32 (u % 2 ^ 31)).toNat = u % 2 ^ 31 := by rw [BitVec.toNat_ofNat]; omega
-  obtain ⟨-, fy, hy⟩ := ker_acc hφ h (aw := BitVec.ofNat 32 (u % 2 ^ 31)) (by rw [ew]; exact hw0)
+  obtain ⟨-, fy, hy⟩ := ker_accM m hφ h (aw := BitVec.ofNat 32 (u % 2 ^ 31)) (by rw [ew]; exact hw0)
     (by rw [ew]; exact hw1) (W := word64Of u) (by rw [ew]; exact hm) (X := F32.val x) (by rw [ew]; exact hv)
   obtain ⟨-, -, -, -, -, hl, hl1⟩ := arg_spec hw0 hw1
   have hx1 : F32.val x < 1 := by
@@ -233,7 +232,7 @@ theorem acos_isRound (hN : nearAcos T φ.H near = true)
     calc _ ≤ 1 * 4 := mul_le_mul hφ.le_one ((Real.arccos_le_pi _).trans Real.pi_le_four)
           (Real.arccos_nonneg _) zero_le_one
       _ = 4 := one_mul _
-  refine isRound_of_near hM fy hA.ne' (by rw [abs_of_pos hA]; exact hF4) hy ?_
+  refine isRound_of_near m hM fy hA.ne' (by rw [abs_of_pos hA]; exact hF4) hy ?_
   rw [abs_of_pos hA]
   unfold AxCell at hax
   cases hl : near.lookup u with
@@ -244,7 +243,7 @@ theorem acos_isRound (hN : nearAcos T φ.H near = true)
     have h1 := List.all_eq_true.1 hN _ (mem_of_lookup hl)
     simp only [Bool.or_eq_true, decide_eq_true_eq] at h1
     have h3 := cpInCell_spec (h1.resolve_left (by omega))
-    have h0 : 0 < val (ker T (some φ.H) (BitVec.ofNat 32 (u % 2 ^ 31)) (word64Of u)) :=
+    have h0 : 0 < val (kerM m T (some φ.H) (BitVec.ofNat 32 (u % 2 ^ 31)) (word64Of u)) :=
       (g25_nonneg n).trans_lt h3.2.1
     exact ⟨n, by rw [abs_of_pos h0]; exact h3.2.1, by rw [abs_of_pos h0]; exact h3.2.2.1, hax.1, hax.2⟩
 

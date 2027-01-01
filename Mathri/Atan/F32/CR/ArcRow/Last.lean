@@ -8,6 +8,7 @@ public import Mathri.Atan.F32.CR.ArcRow.Approx
 public import Mathri.IR.SL.Exact
 import Mathlib.Analysis.Real.Pi.Bounds
 import Mathri.IR.SL.Sound
+import Mathri.F64.ModeDD
 
 @[expose] public section
 
@@ -17,14 +18,14 @@ open Mathri.IR Mathri.F64 FloatLib.Floats _root_.Real
 
 set_option exponentiation.threshold 2000
 
-/-- **The last operation**: `RN(c + u·p)` is within `2^-M` of `F` relatively, when `c + ũ·p̃` is
+/-- **The last operation** in any mode: `c + u·p`, rounded, is within `2^-M` of `F` relatively, when `c + ũ·p̃` is
 within `ec` of `F`. -/
-theorem lastOK_spec {M : ℕ} {U P : SL.AV} {ec m l : ℕ} (h : lastOK M U P ec m l = true) {ρ : ℝ}
+theorem lastOK_spec (m0 : Mode) {M : ℕ} {U P : SL.AV} {ec m l : ℕ} (h : lastOK M U P ec m l = true) {ρ : ℝ}
     (hρ : cfg.Ok ρ) {u p c : Binary64} {ut pt F : ℝ} (hu : U.Good ρ u ut) (hp : P.Good ρ p pt)
     (hc : Fin64 c) (he : |val c + ut * pt - F| * SL.S ≤ ec * ρ ^ U.p)
     (hm : |F| * SL.S ≤ m * ρ ^ U.p) (hl : l * ρ ^ U.p ≤ |F| * SL.S) :
-    Fin64 (ExecFloat.Binary.fma u p c) ∧
-      |val (ExecFloat.Binary.fma u p c) - F| ≤ 1 / 2 ^ M * |F| := by
+    Fin64 (ExecFloat.Binary.fma u p c m0) ∧
+      |val (ExecFloat.Binary.fma u p c m0) - F| ≤ 1 / 2 ^ M * |F| := by
   unfold lastOK at h
   simp only [Bool.and_eq_true, beq_iff_eq] at h
   obtain ⟨hp0, h⟩ := h
@@ -48,17 +49,18 @@ theorem lastOK_spec {M : ℕ} {U P : SL.AV} {ec m l : ℕ} (h : lastOK M U P ec 
     have := mul_le_mul_of_nonneg_right tri hS.le
     push_cast
     linarith only [this, e1, he]
-  obtain ⟨hz1, hh, hrp', -, hrl, -⟩ := SL.rnd_holds hρ hz hr
-  have hfin := fma_fin hu.1 hp.1 hc (hz1.trans (zpow_le_zpow_right₀ (by norm_num) (by norm_num)))
+  obtain ⟨hz1, hh, hrp', -, hrl, -⟩ := SL.rndM_holds m0 hρ hz hr
+  obtain ⟨hfin, hval⟩ := fmaM_val m0 hu.1 hp.1 hc
+    (hz1.trans (zpow_le_zpow_right₀ (by norm_num) (by norm_num)))
   refine ⟨hfin, ?_⟩
-  rw [fma_val hfin]
+  rw [hval]
   have e2 := hh.e
   have hrp'' : r.p = U.p := hrp'
   rw [hrp''] at e2
   have hrl' : r.l = l := hrl
   have h3 : (r.e : ℝ) * 2 ^ M ≤ l := by rw [← hrl']; exact_mod_cast h2
   have hM : (0 : ℝ) < 2 ^ M := by positivity
-  have h4 : |Formats.BinaryInterchange.Model.roundAt fmt (val u * val p + val c) - F| * SL.S * 2 ^ M ≤
+  have h4 : |Formats.BinaryInterchange.Model.roundAt fmt (val u * val p + val c) m0 - F| * SL.S * 2 ^ M ≤
       |F| * SL.S := by
     calc _ ≤ r.e * ρ ^ U.p * 2 ^ M := mul_le_mul_of_nonneg_right e2 hM.le
       _ = r.e * 2 ^ M * ρ ^ U.p := by ring

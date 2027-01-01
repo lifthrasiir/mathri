@@ -1,12 +1,13 @@
 /-
-A row that passes `Mathri.Atan.ArcRow.rowOK`, on the values of the program (`last_asin`,
-`last_acos`): the result is within `2^-M` relatively of `κ·arcsin x` and `κ·arccos x`.
+A row that passes `Mathri.Atan.ArcRow.rowOK`, on the values of the program in any mode
+(`last1_spec`, `last2_spec`): the result is within `2^-M` relatively of `κ·arcsin x` and `κ·arccos x`.
 -/
 module
 
 public import Mathri.Atan.F32.CR.ArcRow.Last
 import Mathri.IR.SL.Sound
 import Mathri.F64.Bits
+import Mathri.F64.Mode
 import Mathlib.Analysis.Real.Pi.Bounds
 
 @[expose] public section
@@ -14,7 +15,7 @@ import Mathlib.Analysis.Real.Pi.Bounds
 namespace Mathri.Atan.ArcRow
 
 open Mathri.IR Mathri.F64 FloatLib.Floats _root_.Real
-open Mathri.Atan.Row (cellH cellC coefP coefOK coefP_val forceWs_eq forceAVs_eq absRunF_eq)
+open Mathri.Atan.Row (cellH cellC coefP coefOK coefP_val forceWs_eq forceAVs_eq)
 
 set_option exponentiation.threshold 2000
 
@@ -59,20 +60,20 @@ theorem valW_val {w : ℕ} (h : valOK w = true) :
   · rw [ite_eq_right hw]
     exact coef_val (by simpa [hw] using h)
 
-private theorem ideal_eq (c0 c1 c2 c3 c4 c5 r : Binary64) (R : ℝ) :
-    (SL.irun ops [r, c5, c4, c3, c2, c1, c0] [R, val c5, val c4, val c3, val c2, val c1, val c0]).getD 0 0 =
+private theorem ideal_eq (m : Mode) (c0 c1 c2 c3 c4 c5 r : Binary64) (R : ℝ) :
+    (SL.irunM m ops [r, c5, c4, c3, c2, c1, c0] [R, val c5, val c4, val c3, val c2, val c1, val c0]).getD 0 0 =
       val c0 + R * (val c1 + R * (val c2 + R * (val c3 + R * (val c4 + R * val c5)))) := by
-  simp only [ops, SL.irun, SL.Op.ideal, SL.Arg.ideal, List.cons_append, List.nil_append,
+  simp only [ops, SL.irunM, SL.Op.idealM, SL.Arg.ideal, List.cons_append, List.nil_append,
     List.getD_cons_zero, List.getD_cons_succ]
   ring
 
 /-- **The computed polynomial.** -/
-theorem polyAV_good {C H : ℕ} {ws : List ℕ} {P : SL.AV} (h : polyAV C H ws = some P) {ρ : ℝ}
+theorem polyAV_good (m : Mode) {C H : ℕ} {ws : List ℕ} {P : SL.AV} (h : polyAV C H ws = some P) {ρ : ℝ}
     (hρ : cfg.Ok ρ) {a : Binary64} (fa : Fin64 a) (ha : |val a| * 2048 ≤ C + H) {n : ℤ}
     (hn : val a * 2 ^ 29 = n) :
-    P.Good ρ ((SL.run ops (a :: ([5, 4, 3, 2, 1, 0].map fun k => SL.word (ws.getD k 0)))).getD 0 (SL.word 0))
+    P.Good ρ ((SL.runM m ops (a :: ([5, 4, 3, 2, 1, 0].map fun k => SL.word (ws.getD k 0)))).getD 0 (SL.word 0))
       (polyR ws (val a)) := by
-  simp only [polyAV, Option.bind_eq_bind, Option.bind_eq_some_iff, forceAVs_eq, absRunF_eq] at h
+  simp only [polyAV, Option.bind_eq_bind, Option.bind_eq_some_iff, forceAVs_eq, absRunMF_eq] at h
   obtain ⟨ts, hts, rs, hrun, hhd⟩ := h
   simp only [List.mapM_cons, List.mapM_nil, Option.pure_def, Option.bind_eq_bind,
     Option.bind_eq_some_iff, Option.some.injEq] at hts
@@ -97,7 +98,7 @@ theorem polyAV_good {C H : ℕ} {ws : List ℕ} {P : SL.AV} (h : polyAV C H ws =
           val (SL.word (ws.getD 2 0)), val (SL.word (ws.getD 1 0)), val (SL.word (ws.getD 0 0))] :=
       ⟨hA, SL.cst_good _ g5, SL.cst_good _ g4, SL.cst_good _ g3, SL.cst_good _ g2, SL.cst_good _ g1,
         SL.cst_good _ g0, trivial⟩
-    have := SL.absRun_last hρ G hrun
+    have := SL.goods_get (SL.absRunM_good m hρ ops G hrun) (i := 0) rfl
     rw [ideal_eq] at this
     exact this
 
@@ -145,16 +146,16 @@ private theorem abs_mulS (z : ℝ) : |z| * SL.S = |z * SL.S| := by
   rw [abs_mul, abs_of_pos SL.S_pos]
 
 /-- **The first form**: `u = s·a`, `d = ±0`. -/
-theorem last1_spec {φ : Fam} {κ : ℝ} (hφ : φ.OK κ) {H C E Lo Hi : ℕ} {P : SL.AV}
+theorem last1_spec (m : Mode) {φ : Fam} {κ : ℝ} (hφ : φ.OK κ) {H C E Lo Hi : ℕ} {P : SL.AV}
     (h : last1 φ H C P E Lo Hi = true) {a s q : ℝ} (hs : s = 1 ∨ s = -1) (ha0 : 0 ≤ a)
     (ha1 : a ≤ 1 - 1 / 2 ^ 24) (haC : a * 2048 ≤ C + H)
     (hq : |a * q + κ * arcsin a| * SL.S ≤ E + slack1 φ)
     (hr : (Lo : ℝ) ≤ κ * arcsin a * SL.S ∧ κ * arcsin a * SL.S ≤ Hi) {u p d : Binary64}
     (hp : P.Good (√(1 - a)) p q) (fu : Fin64 u) (vu : val u = s * a) (fd : Fin64 d) (vd : val d = 0) :
-    (Fin64 (ExecFloat.Binary.fma (-u) p d) ∧
-      |val (ExecFloat.Binary.fma (-u) p d) - κ * arcsin (s * a)| ≤ 1 / 2 ^ φ.M * |κ * arcsin (s * a)|) ∧
-    (Fin64 (ExecFloat.Binary.fma u p (SL.word φ.H - d)) ∧
-      |val (ExecFloat.Binary.fma u p (SL.word φ.H - d)) - κ * arccos (s * a)| ≤
+    (Fin64 (ExecFloat.Binary.fma (-u) p d m) ∧
+      |val (ExecFloat.Binary.fma (-u) p d m) - κ * arcsin (s * a)| ≤ 1 / 2 ^ φ.M * |κ * arcsin (s * a)|) ∧
+    (Fin64 (ExecFloat.Binary.fma u p (ExecFloat.Binary.sub (SL.word φ.H) d m) m) ∧
+      |val (ExecFloat.Binary.fma u p (ExecFloat.Binary.sub (SL.word φ.H) d m) m) - κ * arccos (s * a)| ≤
         1 / 2 ^ φ.M * |κ * arccos (s * a)|) := by
   simp only [last1, Bool.and_eq_true] at h
   obtain ⟨h1, h2⟩ := h
@@ -177,20 +178,20 @@ theorem last1_spec {φ : Fam} {κ : ℝ} (hφ : φ.OK κ) {H C E Lo Hi : ℕ} {P
   have hq' : |s * (a * q + κ * arcsin a)| * SL.S ≤ E + slack1 φ := by
     rw [abs_mul, ss, one_mul]; exact hq
   constructor
-  · refine lastOK_spec h1 hc ⟨neg_fin hU.1, by rw [val_neg hU.1]; exact hU.2.neg⟩ hp fd ?_ ?_ ?_
+  · refine lastOK_spec m h1 hc ⟨neg_fin hU.1, by rw [val_neg hU.1]; exact hU.2.neg⟩ hp fd ?_ ?_ ?_
     · rw [pow_zero, mul_one, vd, hsin, zero_add, show -(s * a) * q - κ * (s * arcsin a) =
         -(s * (a * q + κ * arcsin a)) by ring, abs_neg]
       push_cast; exact hq'
     · rw [abF, pow_zero, mul_one]; exact hr.2
     · rw [abF, pow_zero, mul_one]; exact hr.1
-  · have hHd : Fin64 (SL.word φ.H - d) ∧ val (SL.word φ.H - d) = val (SL.word φ.H) := by
+  · have hHd : Fin64 (ExecFloat.Binary.sub (SL.word φ.H) d m) ∧ val (ExecFloat.Binary.sub (SL.word φ.H) d m) = val (SL.word φ.H) := by
       have hg : OnGrid (val (SL.word φ.H) - val d) := by rw [vd, sub_zero]; exact onGrid_val fH
       have hb : |val (SL.word φ.H) - val d| ≤ 2 ^ (1023 : ℤ) := by
         rw [vd, sub_zero]
         have h2 : (2 : ℝ) ^ (1 : ℤ) ≤ 2 ^ (1023 : ℤ) := zpow_le_zpow_right₀ (by norm_num) (by norm_num)
         exact hφ.H2.trans ((zpow_one (2 : ℝ)).ge.trans h2)
-      have f := sub_fin fH fd hb
-      exact ⟨f, by rw [sub_exact f hg, vd, sub_zero]⟩
+      obtain ⟨f, v⟩ := subM_exact m fH fd hb hg
+      exact ⟨f, by rw [v, vd, sub_zero]⟩
     have hac : κ * arccos (s * a) = κ * (π / 2) - s * (κ * arcsin a) := by
       rw [Real.arccos, hsin]; ring
     have h2' : |s * (κ * arcsin a)| = κ * arcsin a := by rw [abs_mul, ss, one_mul, abs_of_nonneg hA0]
@@ -199,7 +200,7 @@ theorem last1_spec {φ : Fam} {κ : ℝ} (hφ : φ.OK κ) {H C E Lo Hi : ℕ} {P
     have hge : 0 ≤ κ * arccos (s * a) := mul_nonneg hφ.nonneg (Real.arccos_nonneg _)
     have g1' := mul_le_mul_of_nonneg_right g1 hS.le
     have g2' := mul_le_mul_of_nonneg_right g2 hS.le
-    refine lastOK_spec h2 hc hU hp hHd.1 ?_ ?_ ?_
+    refine lastOK_spec m h2 hc hU hp hHd.1 ?_ ?_ ?_
     · rw [pow_zero, mul_one, hHd.2, hac]
       push_cast
       have e : val (SL.word φ.H) + s * a * q - (κ * (π / 2) - s * (κ * arcsin a)) =
@@ -223,19 +224,19 @@ theorem last1_spec {φ : Fam} {κ : ℝ} (hφ : φ.OK κ) {H C E Lo Hi : ℕ} {P
       · rw [Nat.sub_eq_zero_of_le (by omega), Nat.cast_zero, ← hac]; exact mul_nonneg hge hS.le
 
 /-- `RN(√(1 - a))` with the bounds of `r`, the rounding of bounds `b` of `√(1 - a)`. -/
-private theorem root_good {b r : SL.AV} (hr : b.rnd cfg = some r) {a s : ℝ} (hs : s = 1 ∨ s = -1)
+private theorem root_good (m : Mode) {b r : SL.AV} (hr : b.rndM cfg = some r) {a s : ℝ} (hs : s = 1 ∨ s = -1)
     (hc : cfg.Ok (√(1 - a))) (hb : b.Holds (√(1 - a)) (√(1 - a)) (√(1 - a))) {u f : Binary64}
     (fu : Fin64 u) (vu : val u = s * val f)
-    (vf : val f = Formats.BinaryInterchange.Model.roundAt fmt (√(1 - a))) :
+    (vf : val f = Formats.BinaryInterchange.Model.roundAt fmt (√(1 - a)) m) :
     r.Good (√(1 - a)) u (s * √(1 - a)) ∧ r.p = b.p := by
-  obtain ⟨-, h, hp, -⟩ := SL.rnd_holds hc hb hr
+  obtain ⟨-, h, hp, -⟩ := SL.rndM_holds m hc hb hr
   refine ⟨⟨fu, ?_⟩, hp⟩
   rw [vu, vf]
   rcases hs with rfl | rfl
   · simpa using h
   · simpa using h.neg
 
-/-- The word of `H - D` and what it stands for. -/
+/-- The word of `H - D` and what it stands for, in round-to-nearest. -/
 private theorem subW_val {H d : ℕ} (h : valOK (subW H d) = true) :
     Fin64 (SL.word H - SL.word d) ∧
       ((valW (subW H d) : ℤ) : ℝ) = val (SL.word H - SL.word d) * SL.S := by
@@ -243,6 +244,23 @@ private theorem subW_val {H d : ℕ} (h : valOK (subW H d) = true) :
     unfold SL.word subW; exact ExecFloat.Binary.ofNatBits_toNatBits _
   have := valW_val h
   rwa [e] at this
+
+/-- `H - d` in any mode, when it is exact in round-to-nearest. -/
+private theorem subW_valM (m : Mode) {H d : ℕ} (hH : Fin64 (SL.word H)) (hd : Fin64 (SL.word d))
+    (h2 : |val (SL.word H)| ≤ 2) (h4 : |val (SL.word d)| ≤ 4) (h : valOK (subW H d) = true)
+    (he : ((valW (subW H d) : ℤ) : ℝ) = (val (SL.word H) - val (SL.word d)) * SL.S) :
+    Fin64 (ExecFloat.Binary.sub (SL.word H) (SL.word d) m) ∧
+      ((valW (subW H d) : ℤ) : ℝ) = val (ExecFloat.Binary.sub (SL.word H) (SL.word d) m) * SL.S := by
+  obtain ⟨f, v⟩ := subW_val h
+  have e : val (SL.word H - SL.word d) = val (SL.word H) - val (SL.word d) :=
+    mul_right_cancel₀ SL.S_pos.ne' (v.symm.trans he)
+  have hb : |val (SL.word H) - val (SL.word d)| ≤ 2 ^ (1023 : ℤ) := by
+    have h3 : (2 : ℝ) ^ (3 : ℤ) ≤ 2 ^ (1023 : ℤ) := zpow_le_zpow_right₀ (by norm_num) (by norm_num)
+    have t := abs_sub (val (SL.word H)) (val (SL.word d))
+    norm_num at h3 ⊢
+    linarith only [t, h2, h4, h3]
+  obtain ⟨f', v'⟩ := subM_exact m hH hd hb (e ▸ onGrid_val f)
+  exact ⟨f', by rw [v', he]⟩
 
 private theorem sm_ge {H C : ℕ} {sm : ℕ} (h : (2048 + H - C) * 2 ^ 512 ≤ sm * sm * 2048) (hC : C ≤ 2048)
     {a : ℝ} (ha : (C : ℝ) - H ≤ a * 2048) : √(1 - a) * SL.S ≤ sm := by
@@ -264,9 +282,9 @@ private theorem sm_ge {H C : ℕ} {sm : ℕ} (h : (2048 + H - C) * 2 ^ 512 ≤ s
 theorem last2_facts {φ : Fam} {H C E Lo Hi D : ℕ} {X : Cert} {ds : ℤ} {P : SL.AV}
     (h : last2 φ H C X P E Lo Hi D ds = true) : ∃ (sm : ℕ) (U0 U1 : SL.AV),
       (2048 + H - C) * 2 ^ 512 ≤ sm * sm * 2048 ∧ valOK (subW φ.H D) = true ∧
-      valOK (subW φ.H (D + 2 ^ 63)) = true ∧ coefOK 0 D = true ∧
-      ({ m := sm, l := 0, e := 0, p := 0, g := 1074 } : SL.AV).rnd cfg = some U0 ∧
-      ({ m := 2 ^ 256, l := 2 ^ 256, e := 0, p := 1, g := 1074 } : SL.AV).rnd cfg = some U1 ∧
+      valOK (subW φ.H (D + 2 ^ 63)) = true ∧ coefOK 0 D = true ∧ exactOK φ.H D = true ∧
+      ({ m := sm, l := 0, e := 0, p := 0, g := 1074 } : SL.AV).rndM cfg = some U0 ∧
+      ({ m := 2 ^ 256, l := 2 ^ 256, e := 0, p := 1, g := 1074 } : SL.AV).rndM cfg = some U1 ∧
       lastOK φ.M U0 P (SL.up (E * sm) 256 + slack2 φ + (coefP 1 0 D - ds).natAbs) Hi Lo = true ∧
       lastOK φ.M U0 P (SL.up (E * sm) 256 + slack2 φ +
         (valW (subW φ.H (D + 2 ^ 63)) - (φ.hp + ds)).natAbs + φ.eh) (φ.hp + φ.eh + Hi) (φ.hp + Lo - φ.eh) = true ∧
@@ -276,6 +294,7 @@ theorem last2_facts {φ : Fam} {H C E Lo Hi D : ℕ} {X : Cert} {ds : ℤ} {P : 
       else lastOK φ.M U0 P (SL.up (E * sm) 256 + slack2 φ + (valW (subW φ.H D) - (φ.hp - ds)).natAbs + φ.eh)
         (φ.hp + φ.eh) (φ.hp - (φ.eh + Hi))) = true := by
   obtain ⟨h, h'⟩ := Bool.and_eq_true_iff.1 h
+  obtain ⟨h, hex⟩ := Bool.and_eq_true_iff.1 h
   obtain ⟨h, hcD⟩ := Bool.and_eq_true_iff.1 h
   obtain ⟨h, hcn⟩ := Bool.and_eq_true_iff.1 h
   obtain ⟨hsm, hcp⟩ := Bool.and_eq_true_iff.1 h
@@ -284,24 +303,24 @@ theorem last2_facts {φ : Fam} {H C E Lo Hi D : ℕ} {X : Cert} {ds : ℤ} {P : 
   rename_i U0 U1 hU0 hU1
   obtain ⟨h1, h3⟩ := Bool.and_eq_true_iff.1 h'
   obtain ⟨h1, h2⟩ := Bool.and_eq_true_iff.1 h1
-  exact ⟨_, U0, U1, of_decide_eq_true hsm, hcp, hcn, hcD, hU0, hU1, h1, h2, h3⟩
+  exact ⟨_, U0, U1, of_decide_eq_true hsm, hcp, hcn, hcD, hex, hU0, hU1, h1, h2, h3⟩
 
 /-- **The second form**: `u = ±RN(√(1 - a))`, `d = ±D`. -/
-theorem last2_spec {φ : Fam} {κ : ℝ} (hφ : φ.OK κ) {H C E Lo Hi D : ℕ} {X : Cert} {ds : ℤ} {P : SL.AV}
+theorem last2_spec (m : Mode) {φ : Fam} {κ : ℝ} (hφ : φ.OK κ) {H C E Lo Hi D : ℕ} {X : Cert} {ds : ℤ} {P : SL.AV}
     (h : last2 φ H C X P E Lo Hi D ds = true) {a s q : ℝ} (hs : s = 1 ∨ s = -1) (ha0 : 0 ≤ a)
     (ha1 : a ≤ 1 - 1 / 2 ^ 24) (hC : C ≤ 2048) (haC : (C : ℝ) - H ≤ a * 2048)
     (hq : |√(1 - a) * (SL.S * q) - (ds - κ * (SL.S * arcsin a))| ≤ √(1 - a) * E + slack2 φ)
     (hr : (Lo : ℝ) ≤ κ * arcsin a * SL.S ∧ κ * arcsin a * SL.S ≤ Hi) {u p d f : Binary64}
     (hp : P.Good (√(1 - a)) p q) (fu : Fin64 u) (vu : val u = s * val f)
-    (vf : val f = Formats.BinaryInterchange.Model.roundAt fmt (√(1 - a)))
+    (vf : val f = Formats.BinaryInterchange.Model.roundAt fmt (√(1 - a)) m)
     (hd : (s = 1 → d = SL.word D) ∧ (s = -1 → d = SL.word (D + 2 ^ 63))) (fd : Fin64 d)
     (vd : val d = s * val (SL.word D)) :
-    (Fin64 (ExecFloat.Binary.fma (-u) p d) ∧
-      |val (ExecFloat.Binary.fma (-u) p d) - κ * arcsin (s * a)| ≤ 1 / 2 ^ φ.M * |κ * arcsin (s * a)|) ∧
-    (Fin64 (ExecFloat.Binary.fma u p (SL.word φ.H - d)) ∧
-      |val (ExecFloat.Binary.fma u p (SL.word φ.H - d)) - κ * arccos (s * a)| ≤
+    (Fin64 (ExecFloat.Binary.fma (-u) p d m) ∧
+      |val (ExecFloat.Binary.fma (-u) p d m) - κ * arcsin (s * a)| ≤ 1 / 2 ^ φ.M * |κ * arcsin (s * a)|) ∧
+    (Fin64 (ExecFloat.Binary.fma u p (ExecFloat.Binary.sub (SL.word φ.H) d m) m) ∧
+      |val (ExecFloat.Binary.fma u p (ExecFloat.Binary.sub (SL.word φ.H) d m) m) - κ * arccos (s * a)| ≤
         1 / 2 ^ φ.M * |κ * arccos (s * a)|) := by
-  obtain ⟨sm, U0, U1, hsm, hcp, hcn, hcD, hU0, hU1, h1, h2, h3⟩ := last2_facts h
+  obtain ⟨sm, U0, U1, hsm, hcp, hcn, hcD, hex, hU0, hU1, h1, h2, h3⟩ := last2_facts h
   clear h
   have hsm := sm_ge hsm hC haC
   have hS := SL.S_pos
@@ -309,7 +328,7 @@ theorem last2_spec {φ : Fam} {κ : ℝ} (hφ : φ.OK κ) {H C E Lo Hi D : ℕ} 
   set R := √(1 - a) with hR
   have hR0 : 0 ≤ R := Real.sqrt_nonneg _
   have ss : |s| = 1 := by rcases hs with rfl | rfl <;> norm_num
-  obtain ⟨G0, p0⟩ := root_good hU0 hs hc
+  obtain ⟨G0, p0⟩ := root_good m hU0 hs hc
     ⟨by rw [abs_of_nonneg hR0, pow_zero, mul_one]; exact hsm,
       by simp only [Nat.cast_zero, zero_mul]; exact mul_nonneg (abs_nonneg _) hS.le,
       by simp, fun hg => absurd hg (by norm_num)⟩ fu vu vf
@@ -330,12 +349,20 @@ theorem last2_spec {φ : Fam} {κ : ℝ} (hφ : φ.OK κ) {H C E Lo Hi D : ℕ} 
   have abF : |κ * arcsin (s * a)| = κ * arcsin a := by
     rw [hsin, show κ * (s * arcsin a) = s * (κ * arcsin a) by ring, abs_mul, ss, one_mul, abs_of_nonneg hA0]
   obtain ⟨fD, vD⟩ := coef_val hcD
+  obtain ⟨fH, vH⟩ := coef_val hφ.H
+  simp only [exactOK, Bool.and_eq_true, decide_eq_true_eq] at hex
+  obtain ⟨⟨hD4, hex1⟩, hex2⟩ := hex
+  have hD4 : |val (SL.word D)| ≤ 4 := by
+    have h1 := (Nat.cast_le (α := ℝ)).2 hD4
+    rw [natAbs_cast, vD, ← abs_mulS, Nat.cast_pow, Nat.cast_ofNat] at h1
+    refine le_of_mul_le_mul_right (h1.trans (le_of_eq ?_)) hS
+    rw [SL.S_eq]; norm_num
   obtain ⟨p1, p2⟩ := hp_bounds hφ
   have hhp := hφ.hp
   rw [← SL.S_eq] at hhp
   constructor
   · -- the arcsine
-    refine lastOK_spec h1 hc ⟨neg_fin G0.1, by rw [val_neg G0.1]; exact G0.2.neg⟩ hp fd ?_ ?_ ?_
+    refine lastOK_spec m h1 hc ⟨neg_fin G0.1, by rw [val_neg G0.1]; exact G0.2.neg⟩ hp fd ?_ ?_ ?_
     · rw [p0, pow_zero, mul_one, vd, hsin, abs_mulS]
       have e : (s * val (SL.word D) + -(s * R) * q - κ * (s * arcsin a)) * SL.S =
           s * ((((coefP 1 0 D : ℤ) : ℝ) - ds) - Δ) := by rw [vD, hΔ]; ring
@@ -350,14 +377,15 @@ theorem last2_spec {φ : Fam} {κ : ℝ} (hφ : φ.OK κ) {H C E Lo Hi D : ℕ} 
     rcases hs with rfl | rfl
     · -- `arccos x`, `x > 0`
       have ed := hd.1 rfl
-      obtain ⟨fcp, vcp⟩ := subW_val hcp
+      obtain ⟨fcp, vcp⟩ := subW_valM m fH fD hφ.H2 hD4 hcp
+        (by rw [hex1, Int.cast_sub, vH, vD, sub_mul])
       rw [← ed] at fcp vcp
       have hac : κ * arccos (1 * a) = κ * (π / 2) - κ * arcsin a := by rw [one_mul, Real.arccos]; ring
       by_cases hz : subW φ.H D = 0 ∧ ds = φ.hp
       · rw [ite_eq_left hz] at h3
         have hRS : R * SL.S = ((2 ^ 256 : ℕ) : ℝ) * R := by
           rw [SL.S_eq, Nat.cast_pow, Nat.cast_ofNat, mul_comm]
-        obtain ⟨G1, q1⟩ := root_good hU1 (.inl rfl) hc
+        obtain ⟨G1, q1⟩ := root_good m hU1 (.inl rfl) hc
           ⟨by rw [abs_of_nonneg hR0, pow_one, ← hRS],
             by rw [abs_of_nonneg hR0, pow_one, ← hRS],
             by simp, fun hg => absurd hg (by norm_num)⟩ fu vu vf
@@ -369,9 +397,9 @@ theorem last2_spec {φ : Fam} {κ : ℝ} (hφ : φ.OK κ) {H C E Lo Hi D : ℕ} 
         have m1 := hup.m
         have l1 := hup.l
         rw [hupp, pow_one, one_mul] at m1 l1
-        have v0 : val (SL.word φ.H - d) = 0 := by
+        have v0 : val (ExecFloat.Binary.sub (SL.word φ.H) d m) = 0 := by
           rw [hz.1] at vcp
-          have : val (SL.word φ.H - d) * SL.S = 0 := by rw [← vcp]; simp [valW]
+          have : val (ExecFloat.Binary.sub (SL.word φ.H) d m) * SL.S = 0 := by rw [← vcp]; simp [valW]
           exact (mul_eq_zero.1 this).resolve_right hS.ne'
         have hR1 : 1 ≤ 2 ^ 12 * R := by
           have := hc.low
@@ -391,7 +419,7 @@ theorem last2_spec {φ : Fam} {κ : ℝ} (hφ : φ.OK κ) {H C E Lo Hi D : ℕ} 
           have t2 := mul_le_mul_of_nonneg_left hR1 b0
           push_cast
           linarith only [t, t2, hq, hhp]
-        refine lastOK_spec h3 hc G1 hp fcp ?_ ?_ ?_
+        refine lastOK_spec m h3 hc G1 hp fcp ?_ ?_ ?_
         · rw [q1, pow_one, v0, zero_add, one_mul, abs_mulS, sub_mul]
           exact herr
         · rw [q1, pow_one, abs_mulS, Nat.cast_add, add_mul]
@@ -405,9 +433,9 @@ theorem last2_spec {φ : Fam} {κ : ℝ} (hφ : φ.OK κ) {H C E Lo Hi D : ℕ} 
           rw [abs_mulS] at l1
           linarith only [t, l1, herr]
       · rw [ite_eq_right hz] at h3
-        refine lastOK_spec h3 hc G0 hp fcp ?_ ?_ ?_
+        refine lastOK_spec m h3 hc G0 hp fcp ?_ ?_ ?_
         · rw [p0, pow_zero, mul_one, abs_mulS]
-          have e : (val (SL.word φ.H - d) + 1 * R * q - κ * arccos (1 * a)) * SL.S =
+          have e : (val (ExecFloat.Binary.sub (SL.word φ.H) d m) + 1 * R * q - κ * arccos (1 * a)) * SL.S =
               (((valW (subW φ.H D) : ℤ) : ℝ) - (φ.hp - ds)) + Δ + (φ.hp - κ * (π / 2) * SL.S) := by
             rw [vcp, hac, hΔ]; ring
           rw [e]
@@ -426,13 +454,15 @@ theorem last2_spec {φ : Fam} {κ : ℝ} (hφ : φ.OK κ) {H C E Lo Hi D : ℕ} 
           · rw [Nat.sub_eq_zero_of_le (by omega), Nat.cast_zero, ← hac]; exact mul_nonneg hge hS.le
     · -- `arccos x`, `x < 0`
       have ed := hd.2 rfl
-      obtain ⟨fcn, vcn⟩ := subW_val hcn
+      rw [ed] at fd vd
+      obtain ⟨fcn, vcn⟩ := subW_valM m fH fd hφ.H2 (by rw [vd, neg_one_mul, abs_neg]; exact hD4) hcn
+        (by rw [hex2, Int.cast_add, vH, vD, vd]; ring)
       rw [← ed] at fcn vcn
       have hac : κ * arccos (-1 * a) = κ * (π / 2) + κ * arcsin a := by
         rw [Real.arccos, hsin]; ring
-      refine lastOK_spec h2 hc G0 hp fcn ?_ ?_ ?_
+      refine lastOK_spec m h2 hc G0 hp fcn ?_ ?_ ?_
       · rw [p0, pow_zero, mul_one, abs_mulS]
-        have e : (val (SL.word φ.H - d) + -1 * R * q - κ * arccos (-1 * a)) * SL.S =
+        have e : (val (ExecFloat.Binary.sub (SL.word φ.H) d m) + -1 * R * q - κ * arccos (-1 * a)) * SL.S =
             (((valW (subW φ.H (D + 2 ^ 63)) : ℤ) : ℝ) - (φ.hp + ds)) + -Δ + (φ.hp - κ * (π / 2) * SL.S) := by
           rw [vcn, hac, hΔ]; ring
         rw [e]

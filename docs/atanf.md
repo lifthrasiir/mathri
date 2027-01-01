@@ -287,7 +287,7 @@ A binary that already links the arctangent tables may save less.
 
 ### Rows
 
-With FMA, `mathri_atanf_cr`, `mathri_asinf_cr` and `mathri_acosf_cr` in scalar code and in round-to-nearest run one polynomial for each cell of `|x|`, 16 cells to a binade, with no division. The former programs (above) are called as cold functions for the other inputs (NaN, the infinities, small and large arguments) and in the other rounding modes, so the new ones are correctly rounded in every mode as well. The SPMD versions keep the former programs: a row would be eight gathers.
+With FMA, `mathri_atanf_cr`, `mathri_asinf_cr` and `mathri_acosf_cr` in scalar code run one polynomial for each cell of `|x|`, 16 cells to a binade, with no division. `atanf` does so in round-to-nearest; `asinf` and `acosf` in every rounding mode, in the caller's, with no test of it. The former programs (above) are called as cold functions for the other inputs (for `asinf` and `acosf` only `|x| ≥ 1` and NaN), and by `atanf` in the other rounding modes, so the new ones are correctly rounded in every mode as well. The SPMD versions keep the former programs: a row would be eight gathers.
 
 `atanf` ([`Mathri/Atan/F32/CR/Row/Fn.lean`](../Mathri/Atan/F32/CR/Row/Fn.lean)), on 2<sup>-5</sup> ≤ |x| < 4:
 
@@ -301,20 +301,28 @@ With FMA, `mathri_atanf_cr`, `mathri_asinf_cr` and `mathri_acosf_cr` in scalar c
     c0 … c5, D, M = row bits(|x|)/2^19 - 1936 of the table   96 rows
     a = |x|,  f = √(1 - a)                                   1 - a is exact
     u = x where the mask M is all ones, else f with the sign of x
-    p = c0 + c1·a + … + c5·a^5,  d = D with the sign of x
+    p = c0 + a·((c1 + c2·a) + a²·((c3 + c4·a) + a²·c5)),  d = D with the sign of x
     asinf: RN32(d - u·p),   acosf: RN32((RN(π/2) - d) + u·p)
 
-`u·p` stands for `d - arcsin x` in both forms of a row: `D = 0`, `p ≈ -arcsin(a)/a` below about 0.28, and `p ≈ (π/2 - arcsin a)/√(1 - a)` above, a smooth function up to `a = 1`. The root is computed for every input and picked by a mask, so there is no unpredictable branch.
+`u·p` stands for `d - arcsin x` in both forms of a row: `D = 0`, `p ≈ -arcsin(a)/a` below about 0.28, and `p ≈ (π/2 - arcsin a)/√(1 - a)` above, a smooth function up to `a = 1`. The root is computed for every input and picked by a mask, so there is no unpredictable branch. `c0` is added last, so that one rounding, not two, is of a value near 1: the directed modes need that near `a = 0.3`. It costs no latency, as the root takes longer. `1 - a` and `RN(π/2) ∓ D` are exact in every mode.
+
+Below 2<sup>-6</sup> there is a short path for each ([`ArcRow/Small.lean`](../Mathri/Atan/F32/CR/ArcRow/Small.lean), `SmallSpec.lean`), with `s = x²`:
+
+    asinf, |x| < 2^-12:  fma32(x, 2^-25, x)                 x·(1 + 2^-25) lies in the cell of arcsin x
+    asinf, |x| < 2^-6:   RN32(x + x·s·(1/6 + 3/40·s + 15/336·s²))
+    acosf, |x| < 2^-6:   RN32((H - x) - x·s·(a0 + a1·s))
+
+`H` is the binary64 above `RN(π/2)` and `a0 + a1·s` a line through the series at two points: with these every input that the axioms list rounds right in each mode, as [`tools/gen_asinf_small.py`](../tools/gen_asinf_small.py) finds and the kernel checks. `acosf` takes one path for all of them, zeros included, because a second branch would be mispredicted more often than it saves.
 
 There is no new axiom: the axioms of the former programs (`atanf_cell`, `asinf_cell`, `acosf_cell`) leave 2<sup>-50</sup> and 2<sup>-49</sup> of room around every input that they do not list. The proof is mostly computation in Lean's kernel, row by row (`rowOK` in `Row/Check.lean` and `ArcRow/Check.lean`):
 
-* the rounding errors of the polynomial, by an analysis of its operations as data (`Mathri.IR.SL.absRun`);
+* the rounding errors of the polynomial, by an analysis of its operations as data (`Mathri.IR.SL.absRun`; for `asinf` and `acosf` `absRunM`, whose bounds hold in every rounding mode);
 * the polynomial against the function: a Taylor polynomial from the function's differential equation, whose remainder is bounded through its derivative, and the difference of the two polynomials by the sum of its Chebyshev coefficients ([`Mathri/Real/AtanCell.lean`](../Mathri/Real/AtanCell.lean), [`ArcCell.lean`](../Mathri/Real/ArcCell.lean), [`PolyBound.lean`](../Mathri/Real/PolyBound.lean));
 * the listed inputs of the axiom, by evaluating the program (`near`).
 
-The tables come from [`tools/gen_atanf_row.py`](../tools/gen_atanf_row.py) and [`tools/gen_asinf_row.py`](../tools/gen_asinf_row.py): interpolants at Chebyshev nodes, rounded, whose constant coefficients then move by a few units in the last place where a listed input would otherwise round wrong. That is why there is no exception list. In the rows 80 to 83 of `asinf`, `D` is not the rounding of π/2 but is moved until the leading term of the polynomial's error vanishes, which brings the rows under the axiom's margin.
+The tables come from [`tools/gen_atanf_row.py`](../tools/gen_atanf_row.py) and [`tools/gen_asinf_row.py`](../tools/gen_asinf_row.py): interpolants at Chebyshev nodes, rounded, whose constant coefficients then move by a few units in the last place where a listed input would otherwise round wrong. That is why there is no exception list. In the rows 66 to 83 of `asinf`, `D` is not the rounding of π/2 but is moved until the leading term of the polynomial's error vanishes, which brings the rows under the axiom's margin.
 
-Checked against CORE-MATH on all 2<sup>32</sup> words in round-to-nearest, down, up and toward zero: 0 wrong for the three, with the exception flags of the former programs.
+Checked against CORE-MATH on all 2<sup>32</sup> words in round-to-nearest, down, up and toward zero: 0 wrong for the three, with the exception flags of the former programs. (For `asinf` and `acosf` that was the version that ran the former programs in the directed modes and below 2<sup>-6</sup>. The present one was compared with it on every word of `[-1, 1]` in the four modes: 0 differ. Its flags were not compared.)
 
 ### The proof of the axiom
 

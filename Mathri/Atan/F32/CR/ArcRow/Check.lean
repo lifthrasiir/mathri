@@ -1,7 +1,7 @@
 /-
 The accuracy of one row of `Mathri.Atan.ArcRow.ker`, by computation (`rowOK`): the polynomial against
-`κ·arcsin` (`Mathri.ArcCell`), the rounding errors of the polynomial (`Mathri.IR.SL.absRun`), and the
-last operation, whose result is within `2^-M` relatively of `κ·arcsin x` or `κ·arccos x`.
+`κ·arcsin` (`Mathri.ArcCell`), the rounding errors of the polynomial (`Mathri.IR.SL.absRunM`), and the
+last operation, whose result is in every rounding mode within `2^-M` relatively of `κ·arcsin x` or `κ·arccos x`.
 
 Everything is in units of `2^-256`. The certificate of a cell of centre `c` holds
 `θ = ⌊2^110·arcsin c⌋`, `s = ⌊2^110·√(1 - c)⌋` and `w ≈ 2^256/√(1 + c)` (`2^256/√(1 - c²)` for the
@@ -10,6 +10,7 @@ first form).
 module
 
 public import Mathri.Atan.F32.CR.ArcRow.Fn
+public import Mathri.IR.SL.Mode
 public import Mathri.Atan.F32.CR.Row.Check
 public import Mathri.Real.ArcCell
 
@@ -18,7 +19,7 @@ public import Mathri.Real.ArcCell
 namespace Mathri.Atan.ArcRow
 
 open Mathri.IR Mathri.Poly
-open Mathri.Atan.Row (cellH cellC coefP coefOK forceWs forceAVs absRunF)
+open Mathri.Atan.Row (cellH cellC coefP coefOK forceWs forceAVs forceAVs_eq)
 
 structure Cert where
   θ : ℕ
@@ -110,10 +111,10 @@ def slack2 (φ : Fam) : ℕ := 2 ^ 148 + 2 * φ.ek + 2 ^ 12 * (2 ^ 161 + 2 * φ.
 /-- `ρ` is `√(1 - a) ≥ 2^-12` where a bound is relative to it. -/
 def cfg : SL.Cfg := { R := 2 ^ 256, L := 12 }
 
-/-- `RN(c + u·p)` against `F`: `ec` bounds what `c + ũ·p̃` lacks of `F`, `m` and `l` the size of
+/-- `c + u·p`, rounded in any mode, against `F`: `ec` bounds what `c + ũ·p̃` lacks of `F`, `m` and `l` the size of
 `F`, all times `ρ^U.p`. -/
 def lastOK (M : ℕ) (U P : SL.AV) (ec m l : ℕ) : Bool :=
-  P.p == 0 && match ({ m, l, e := (U.mulX P).e + ec, p := U.p, g := 1074 } : SL.AV).rnd cfg with
+  P.p == 0 && match ({ m, l, e := (U.mulX P).e + ec, p := U.p, g := 1074 } : SL.AV).rndM cfg with
   | some r => decide (0 < r.l) && decide (r.e * 2 ^ M ≤ r.l)
   | none => false
 
@@ -145,13 +146,19 @@ def valW (w : ℕ) : ℤ := if w = 0 then 0 else coefP 1 0 w
 
 def valOK (w : ℕ) : Bool := w == 0 || coefOK 0 w
 
+/-- `H - d` is exact for both signs of `D`: it is `H` less or plus `D`, and no rounding changes it. -/
+def exactOK (H D : ℕ) : Bool :=
+  decide ((coefP 1 0 D).natAbs ≤ 2 ^ 258) && decide (valW (subW H D) = coefP 1 0 H - coefP 1 0 D) &&
+    decide (valW (subW H (D + 2 ^ 63)) = coefP 1 0 H + coefP 1 0 D)
+
 def last2 (φ : Fam) (H C : ℕ) (X : Cert) (P : SL.AV) (E Lo Hi D : ℕ) (ds : ℤ) : Bool :=
   let sm := (X.s + 1) * 2 ^ 146 + H * 2 ^ 354 / X.s + 1
   let cp := subW φ.H D
   let cn := subW φ.H (D + 2 ^ 63)
   decide ((2048 + H - C) * 2 ^ 512 ≤ sm * sm * 2048) && valOK cp && valOK cn && coefOK 0 D &&
-  match ({ m := sm, l := 0, e := 0, p := 0, g := 1074 } : SL.AV).rnd cfg,
-      ({ m := 2 ^ 256, l := 2 ^ 256, e := 0, p := 1, g := 1074 } : SL.AV).rnd cfg with
+  exactOK φ.H D &&
+  match ({ m := sm, l := 0, e := 0, p := 0, g := 1074 } : SL.AV).rndM cfg,
+      ({ m := 2 ^ 256, l := 2 ^ 256, e := 0, p := 1, g := 1074 } : SL.AV).rndM cfg with
   | some U0, some U1 =>
     let ec := SL.up (E * sm) 256 + slack2 φ
     -- arcsin
@@ -171,10 +178,21 @@ def last2 (φ : Fam) (H C : ℕ) (X : Cert) (P : SL.AV) (E Lo Hi D : ℕ) (ds : 
 def rowW (T : List (BitVec 64)) (i : ℕ) : List ℕ :=
   [0, 1, 2, 3, 4, 5, 6, 7].map fun k => (T.getD (8 * i + k) 0).toNat
 
+/-- `SL.absRunM`, each step evaluated before the next. -/
+def absRunMF (c : SL.Cfg) : List SL.Op → List SL.AV → Option (List SL.AV)
+  | [], as => some as
+  | o :: os, as => (o.avM c as).bind fun bs => forceAVs (bs ++ as) (absRunMF c os)
+
+theorem absRunMF_eq (c : SL.Cfg) : ∀ (os : List SL.Op) (as : List SL.AV),
+    absRunMF c os as = SL.absRunM c os as
+  | [], _ => rfl
+  | o :: os, as => by
+    simp only [absRunMF, SL.absRunM, forceAVs_eq, absRunMF_eq c os, Option.bind_eq_bind]
+
 /-- The bounds of `p`. -/
 def polyAV (C H : ℕ) (ws : List ℕ) : Option SL.AV := do
   let ts ← [5, 4, 3, 2, 1, 0].mapM fun k => SL.cst (ws.getD k 0)
-  let rs ← forceAVs ({ m := (C + H) * 2 ^ 245, l := 0, e := 0, p := 0, g := 29 } :: ts) (absRunF cfg ops)
+  let rs ← forceAVs ({ m := (C + H) * 2 ^ 245, l := 0, e := 0, p := 0, g := 29 } :: ts) (absRunMF cfg ops)
   rs.head?
 
 def rowOKw (φ : Fam) (H C : ℕ) (X : Cert) (ws : List ℕ) : Bool :=
