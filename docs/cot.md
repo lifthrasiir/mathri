@@ -24,6 +24,8 @@ With FMA, `B = 2^30`: the reductions are those of [`mathri_sin_p0`](sin.md), and
 
 Below `2^-27`, `|1/x - f(x)| ≤ 2^-55·|1/x|` for `cot` and `csc`: less than half an ulp, so `RN(1/x)` is within one.
 
+With FMA the SPMD versions of `cot` are a program of their own, `mathri_cot_p0_spmd` (theorem `Mathri.Special.Cot.F64.P0.GenSpmd.certified`, [`Wide.lean`](../Mathri/Special/Cot/F64/P0/Wide.lean)): `cot x = -tan(x + π/2)`, so from `2^-27` up it is the reduction and the kernel of [`tan` in the directed modes](tan.md#directed-rounding-modes), 64 rows on, with one rounding at the end and [Payne–Hanek in binary64](sin.md#paynehanek-in-binary64). The largest error in 1.28 million results against MPFR is 0.583 ulp. Any other input goes to the program above.
+
 ## Tests
 
 `tests/ext_cot.c`, `tests/ext_csc.c` and `tests/ext_sec.c` compare the public names with MPFR (`tools/check_ext.py`).
