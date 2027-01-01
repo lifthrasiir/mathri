@@ -114,6 +114,16 @@ Up to `|x| = 2^20` the times are the same.
 
 On exponents drawn uniformly from the whole range, half of them below 2<sup>-26</sup> and most others above 2<sup>20</sup>, the throughput of the `pN` is up to 10% worse than before in scalar code and 7% in vectors, for the extra comparison; their latencies stay within 4%.
 
+### Payne–Hanek in binary64
+
+The reduction on integers takes some 110 instructions on a vector of two, as it has no 64-bit products. The SPMD versions of `tan` take one in binary64 instead ([`PHVec.lean`](../Mathri/Sin/F64/AnyMode/PHVec.lean), [`PHVecSpec.lean`](../Mathri/Sin/F64/AnyMode/PHVecSpec.lean)). With `j` the exponent's upper seven bits, `|x| = xr·2^(16j - 1008)` and `2^-15 ≤ xr < 2`; `xr` is a multiple of 2<sup>-67</sup>, so only `128/π·2^(16j - 1008)` modulo 2<sup>75</sup> matters modulo 256. The table `sin_inv_pi_rows` has it, plus 2<sup>75</sup>, as four doubles:
+
+* `xr·c0 = p0 + e0`, `xr·c1 = p1 + e1` and `xr·c2 = p2 + e2`, exactly, with one `fma` each. `p0 ≥ 2^60` is a multiple of 256 and drops out;
+* each `c` but the last is one unit short of its truncation, so that the next is never small, and the lowest bits of `p1` and `p2` are known;
+* hence the integers can be taken out of `e0` and `p1`, and the multiples of 2<sup>-51</sup> out of `e1` and `p2`, by adding and subtracting a constant, and every sum is exact: an integer, `h`, a multiple of 2<sup>-51</sup>, and `l`, a multiple of 2<sup>-97</sup>, in any rounding mode (`phfCore_spec`).
+
+`h + l + (e2 + xr·c3)` is within 2<sup>-128</sup> of the fraction of `x·128/π`, against 2<sup>-56</sup> for the smallest it can be. The rows are checked against `⌊2^1162/π⌋` by evaluation (`phfT_ok`).
+
 ## Correct rounding
 
 `mathri_sin_cr` rests on `Mathri.TMD.sin_tmd` in [`Mathri/Sin/F64/CR/TMD.lean`](../Mathri/Sin/F64/CR/TMD.lean). It states that no `sin x`, for finite `|x| ≥ 2^-26`, is within `2^-120·|sin x|` of a rounding boundary. The statement is taken from CORE-MATH's list of hard-to-round inputs, with about 5 bits of margin.

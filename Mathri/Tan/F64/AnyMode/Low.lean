@@ -54,9 +54,9 @@ noncomputable def lowKer (ws : List (BitVec 64)) (m : Mode) (i : BitVec 32) (r :
   ExecFloat.Binary.div (lowRow m s c (lowP m r).1 (lowP m r).2) (lowRow m c (-s) (lowP m r).1 (lowP m r).2) m
 
 /-- The function. -/
-noncomputable def tanLowF (ws : List (BitVec 64)) (m : Mode) (x : Binary64) : Binary64 :=
+noncomputable def tanLowF (vec : Bool) (ws : List (BitVec 64)) (m : Mode) (x : Binary64) : Binary64 :=
   if alt64Cond wAnLo x then x
-  else lowKer ws m (wRedM m x).1 (ExecFloat.Binary.add (wRedM m x).2.1 (wRedM m x).2.2 m)
+  else lowKer ws m (wRedM vec m x).1 (ExecFloat.Binary.add (wRedM vec m x).2.1 (wRedM vec m x).2.2 m)
 
 /-- `lowKer`, in the context `[r, i]`. -/
 def lowKerIR (ws : List (BitVec 64)) : Exp [.f64, .u32] .f64 :=
@@ -77,16 +77,16 @@ theorem lowKerIR_evalM (ws : List (BitVec 64)) (m : Mode) (i : BitVec 32) (r : B
   simp only [lowKerIR, Exp.evalM, Env.get, lowKer, lowRow, lowP]
 
 /-- The program. -/
-def tanLowFn (ws : List (BitVec 64)) (name : String) : Fn1D :=
+def tanLowFn (vec : Bool) (ws : List (BitVec 64)) (name : String) : Fn1D :=
   tanWShell name (.unpack (ts := [.u32, .f64, .f64]) (names := ["i", "rh", "rl"])
-    (.call (ps := [.f64, .u64, .u64]) (params := ["x", "ux", "ax"]) "trig64_any_wide_red" .hot wRedIR
+    (.call (ps := [.f64, .u64, .u64]) (params := ["x", "ux", "ax"]) (wRedName vec) .hot (wRedIR vec)
       (.tcons (v# 2) (.tcons (v# 1) (.tcons (v# 0) .tnil))))
     (.call (ps := [.u32, .f64]) (params := ["i", "r"]) "tan64_any_low_kernel" .hot (lowKerIR ws)
       (.tcons (v# 2) (.tcons (.add64 (v# 1) (v# 0)) .tnil))))
 
-theorem tanLowFn_runM (ws : List (BitVec 64)) (name : String) (m : Mode) (x : Binary64) :
-    (tanLowFn ws name).runM m x = tanLowF ws m x := by
-  have h := wRedIR_evalM m x
+theorem tanLowFn_runM (vec : Bool) (ws : List (BitVec 64)) (name : String) (m : Mode) (x : Binary64) :
+    (tanLowFn vec ws name).runM m x = tanLowF vec ws m x := by
+  have h := wRedIR_evalM vec m x
   unfold tanLowFn tanWShell Fn1D.runM tanLowF alt64Cond wAnLo
   simp only [Exp.evalM, Env.get, Env.pushT, List.reverseAux, decide_eq_true_eq]
   split_ifs with h1
@@ -384,17 +384,17 @@ theorem lowKer_near {T : D1Tab} (hok : T.ok = true)
   linarith only [eq', bq, hq, tp]
 
 /-- **Within `2^10` ulps in any mode**; `x` itself at `±0`. -/
-theorem tanLowF_spec {T : D1Tab} (hok : T.ok = true)
+theorem tanLowF_spec (vec : Bool) {T : D1Tab} (hok : T.ok = true)
     (hcr : d1TabCR T.qs Mathri.Sin.F64.CR.AccTableData.c64T = true) (hw : tabRot T.ws = true) (m : Mode)
     {x : Binary64} (hx : Fin64 x) :
-    Fin64 (tanLowF T.ws m x) ∧
-      |val (tanLowF T.ws m x) - Real.tan (val x)| ≤ 2 ^ (10 : ℤ) * ulp (Real.tan (val x)) ∧
-      (val x = 0 → tanLowF T.ws m x = x) := by
+    Fin64 (tanLowF vec T.ws m x) ∧
+      |val (tanLowF vec T.ws m x) - Real.tan (val x)| ≤ 2 ^ (10 : ℤ) * ulp (Real.tan (val x)) ∧
+      (val x = 0 → tanLowF vec T.ws m x = x) := by
   unfold tanLowF
   split_ifs with h
   · exact ⟨hx, (tw_tiny hx h).trans (ulp_le_zpow_mul (by norm_num) _), fun _ => rfl⟩
   have hlo := (anLo_cond hx).2 h
-  obtain ⟨K, H⟩ := wRedM_ok m hx hlo
+  obtain ⟨K, H⟩ := wRedM_ok vec m hx hlo
   have rel := tw_rel (onGrid_val hx) hlo
   obtain ⟨f, e⟩ := lowKer_near hok hcr hw m H (tnSin_low hx hlo)
     (Mathri.Cos.d1_cos_lower (onGrid_val hx) (abs_val_lt_1024 hx)) (fun h => (rel h).1) (fun h => (rel h).2)
@@ -406,13 +406,13 @@ theorem tanLowF_spec {T : D1Tab} (hok : T.ok = true)
 
 /-- A program of `tan` within `2^p` ulp, `p ≥ 10`, run outside round-to-nearest as `tanLowFn` on every finite `x`
 (`Mathri.AltMode64`). -/
-theorem tanLow_alt64_spec {f : Fn1D} {p : ℤ} (hp : 10 ≤ p) (hf : TanSpec64 f.run p) {T : D1Tab}
+theorem tanLow_alt64_spec (vec : Bool) {f : Fn1D} {p : ℤ} (hp : 10 ≤ p) (hf : TanSpec64 f.run p) {T : D1Tab}
     (hok : T.ok = true) (hcr : d1TabCR T.qs Mathri.Sin.F64.CR.AccTableData.c64T = true)
     (hw : tabRot T.ws = true) (name : String) (m : Mode) (hm : m.InC) :
-    TanSpec64 (f.runAlt64 (tanLowFn T.ws name) wAnInf m) p :=
+    TanSpec64 (f.runAlt64 (tanLowFn vec T.ws name) wAnInf m) p :=
   tan_alt64_of hf m hm fun _ x hx => by
     rw [tanLowFn_runM]
-    obtain ⟨g1, g2, g3⟩ := tanLowF_spec hok hcr hw m hx
+    obtain ⟨g1, g2, g3⟩ := tanLowF_spec vec hok hcr hw m hx
     exact ⟨g1, g2.trans (mul_le_mul_of_nonneg_right (zpow_le_zpow_right₀ (by norm_num) hp)
       ((mul_nonneg (by positivity) (abs_nonneg _)).trans (ulp_ge _))), g3⟩
 

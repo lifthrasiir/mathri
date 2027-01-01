@@ -51,21 +51,26 @@ private theorem tw_apx {A S ρ r s P : ℝ} (hA : |A - P| ≤ 5 / 10 ^ 11 * |ρ|
   refine (abs_add_le _ _).trans ?_
   linarith only [hA, hP, hS, hge, hred, hlow, h1]
 
-/-- **The kernel in any mode**, for a reduction `R` near `X - Kπ/128`. -/
-theorem tqKerM_near {T : D1Tab} (hok : T.ok = true)
+/-- From the bounds of the reduction: **The kernel in any mode**, for a reduction `R` near `X - Kπ/128`. -/
+theorem tqKerM_near_of {T : D1Tab} (hok : T.ok = true)
     (hcr : d1TabCR T.qs Mathri.Sin.F64.CR.AccTableData.c64T = true) (hw : tabRot T.ws = true) (m : Mode)
-    {R : BitVec 32 × Binary64 × Binary64} {X : ℝ} {K : ℤ} (H : WRed R X K)
+    {R : BitVec 32 × Binary64 × Binary64} {X : ℝ} {K : ℤ} (hidx : (R.1.toNat : ℤ) % 256 = K % 256)
+    (frh : Fin64 R.2.1) (frl : Fin64 R.2.2) (hr : |X - K * Real.pi / 128| ≤ Real.pi / 256 * (1 + 1 / 2 ^ 10))
+    (hh : |val R.2.1| ≤ 1 / 80) (hrh0 : val R.2.1 = 0 ∨ 1 / 2 ^ 200 ≤ |val R.2.1|)
+    (hρ1 : |val R.2.1 + val R.2.2| ≤ 1 / 81)
     (hs1 : 1 / 2 ^ 61 ≤ |Real.sin X|) (hc1 : 1 / 2 ^ 61 ≤ |Real.cos X|)
-    (hs2 : |X| < 2 ^ 29 → |X| ≤ 2 ^ 84 * |Real.sin X|) (hc2 : |X| < 2 ^ 29 → |X| ≤ 2 ^ 84 * |Real.cos X|) :
+    (sR : |val R.2.1 + val R.2.2 - (X - K * Real.pi / 128)| ≤ 8 / 2 ^ 69 * |Real.sin X|)
+    (sL : |val R.2.2| ≤ 1 / 2 ^ 15 * |Real.sin X|)
+    (cR : |val R.2.1 + val R.2.2 - (X - K * Real.pi / 128)| ≤ 8 / 2 ^ 69 * |Real.cos X|)
+    (cL : |val R.2.2| ≤ 1 / 2 ^ 15 * |Real.cos X|) :
     let q := tqKerM T.ws m R.1 R.2.1 R.2.2 (ExecFloat.Binary.add R.2.1 R.2.2 m)
     Fin64 q.1 ∧ Fin64 (ExecFloat.Binary.mul q.2.1 q.2.2 m) ∧
       |val q.1 + val (ExecFloat.Binary.mul q.2.1 q.2.2 m) - Real.tan X| ≤ 832 / 2 ^ 69 * |Real.tan X| ∧
       |val (ExecFloat.Binary.mul q.2.1 q.2.2 m)| ≤ 1 / 2 ^ 32 * |Real.tan X| ∧ Fin64 q.2.1 ∧ Fin64 q.2.2 ∧
       |val q.1 + val q.2.1 * val q.2.2 - Real.tan X| ≤ 832 / 2 ^ 69 * |Real.tan X| ∧
       |val q.2.1 * val q.2.2| ≤ 1 / 2 ^ 32 * |Real.tan X| := by
-  obtain ⟨hidx, frh, frl, hr, hh, hrh0, hρ1, hrel⟩ := H
   obtain ⟨i, rh, rl⟩ := R
-  dsimp only at hidx frh frl hh hrh0 hρ1 hrel ⊢
+  dsimp only at hidx frh frl hh hrh0 hρ1 sR sL cR cL ⊢
   set r := X - K * Real.pi / 128 with hrd
   have le70 : (1 : ℝ) / 2 ^ 70 ≤ 1 / 2 ^ 61 := by norm_num
   have eS : Real.sin X = Real.sin (K * Real.pi / 128 + r) := by congr 1; rw [hrd]; ring
@@ -78,8 +83,6 @@ theorem tqKerM_near {T : D1Tab} (hok : T.ok = true)
   rw [← eS] at gS
   have gC := qk_sin_ge (K + 64) hr
   rw [← eC'] at gC
-  obtain ⟨sR, sL⟩ := hrel _ gS (le70.trans hs1) hs2 (fun _ => hs1)
-  obtain ⟨cR, cL⟩ := hrel _ gC (le70.trans hc1) hc2 (fun _ => hc1)
   have hi64 := Mathri.Cos.idx_add64 hidx
   obtain ⟨a1, a2, a3, a4⟩ := anKer_near hok hcr m true hidx frh frl eS hr hh hrh0 hρ1 sR sL (le70.trans hs1)
   obtain ⟨b1, b2, b3, b4⟩ := anKer_near hok hcr m true hi64 frh frl eC' hr hh hrh0 hρ1 cR cL (le70.trans hc1)
@@ -145,6 +148,29 @@ theorem tqKerM_near {T : D1Tab} (hok : T.ok = true)
   rw [w0, w1, w2, w3]
   exact q
 
+/-- **The kernel in any mode**, for a reduction `R` near `X - Kπ/128`. -/
+theorem tqKerM_near {T : D1Tab} (hok : T.ok = true)
+    (hcr : d1TabCR T.qs Mathri.Sin.F64.CR.AccTableData.c64T = true) (hw : tabRot T.ws = true) (m : Mode)
+    {R : BitVec 32 × Binary64 × Binary64} {X : ℝ} {K : ℤ} (H : WRed R X K)
+    (hs1 : 1 / 2 ^ 61 ≤ |Real.sin X|) (hc1 : 1 / 2 ^ 61 ≤ |Real.cos X|)
+    (hs2 : |X| < 2 ^ 29 → |X| ≤ 2 ^ 84 * |Real.sin X|) (hc2 : |X| < 2 ^ 29 → |X| ≤ 2 ^ 84 * |Real.cos X|) :
+    let q := tqKerM T.ws m R.1 R.2.1 R.2.2 (ExecFloat.Binary.add R.2.1 R.2.2 m)
+    Fin64 q.1 ∧ Fin64 (ExecFloat.Binary.mul q.2.1 q.2.2 m) ∧
+      |val q.1 + val (ExecFloat.Binary.mul q.2.1 q.2.2 m) - Real.tan X| ≤ 832 / 2 ^ 69 * |Real.tan X| ∧
+      |val (ExecFloat.Binary.mul q.2.1 q.2.2 m)| ≤ 1 / 2 ^ 32 * |Real.tan X| ∧ Fin64 q.2.1 ∧ Fin64 q.2.2 ∧
+      |val q.1 + val q.2.1 * val q.2.2 - Real.tan X| ≤ 832 / 2 ^ 69 * |Real.tan X| ∧
+      |val q.2.1 * val q.2.2| ≤ 1 / 2 ^ 32 * |Real.tan X| := by
+  obtain ⟨hidx, frh, frl, hr, hh, hrh0, hρ1, hrel⟩ := H
+  have le70 : (1 : ℝ) / 2 ^ 70 ≤ 1 / 2 ^ 61 := by norm_num
+  have gS := qk_sin_ge K hr
+  rw [show K * Real.pi / 128 + (X - K * Real.pi / 128) = X by ring] at gS
+  have gC := qk_sin_ge (K + 64) hr
+  rw [show ((K + 64 : ℤ) : ℝ) * Real.pi / 128 + (X - K * Real.pi / 128) = X + Real.pi / 2 by push_cast; ring,
+    Real.sin_add_pi_div_two] at gC
+  obtain ⟨sR, sL⟩ := hrel _ gS (le70.trans hs1) hs2 (fun _ => hs1)
+  obtain ⟨cR, cL⟩ := hrel _ gC (le70.trans hc1) hc2 (fun _ => hc1)
+  exact tqKerM_near_of hok hcr hw m hidx frh frl hr hh hrh0 hρ1 hs1 hc1 sR sL cR cL
+
 private theorem wTanWE_val : Fin64 (ExecFloat.Binary.ofNatBits wTanWE : Binary64) ∧
     val (ExecFloat.Binary.ofNatBits wTanWE : Binary64) = 896 / 2 ^ 69 := by
   have := of_decodes (w := wTanWE) (q := 896 / 2 ^ 69) (by decide +kernel)
@@ -156,12 +182,12 @@ theorem tw_rel {x : ℝ} (hg : OnGrid x) (hlo : 1 / 2 ^ 27 ≤ |x|) (hhi : |x| <
   ⟨(sc_low hg hlo hhi).1.2, (sc_low hg hlo hhi).2.2⟩
 
 /-- **`q0 + t` in any mode**, against `tan x`. -/
-theorem tanW_near {T : D1Tab} (hok : T.ok = true)
+theorem tanW_near (vec : Bool) {T : D1Tab} (hok : T.ok = true)
     (hcr : d1TabCR T.qs Mathri.Sin.F64.CR.AccTableData.c64T = true) (hw : tabRot T.ws = true) (m : Mode)
     {x : Binary64} (hx : Fin64 x) (hlo : 1 / 2 ^ 27 ≤ |val x|) :
-    NearDD (ExecFloat.Binary.ofNatBits wTanWE) (tanWQT T.ws m x).1 (tanWQT T.ws m x).2
+    NearDD (ExecFloat.Binary.ofNatBits wTanWE) (tanWQT vec T.ws m x).1 (tanWQT vec T.ws m x).2
       (Real.tan (val x)) (896 / 2 ^ 69) (832 / 2 ^ 69) := by
-  obtain ⟨K, H⟩ := wRedM_ok m hx hlo
+  obtain ⟨K, H⟩ := wRedM_ok vec m hx hlo
   have s1 := tnSin_low hx hlo
   have c1 := Mathri.Cos.d1_cos_lower (onGrid_val hx) (abs_val_lt_1024 hx)
   have rel := tw_rel (onGrid_val hx) hlo
@@ -193,42 +219,42 @@ theorem tw_tiny {x : Binary64} (hx : Fin64 x) (h : alt64Cond wAnLo x) :
     linarith only [t2]
 
 /-- **Faithful in the directed modes**; `x` itself at `±0`. -/
-theorem tanWF_spec {T : D1Tab} (hok : T.ok = true)
+theorem tanWF_spec (vec : Bool) {T : D1Tab} (hok : T.ok = true)
     (hcr : d1TabCR T.qs Mathri.Sin.F64.CR.AccTableData.c64T = true) (hw : tabRot T.ws = true) {m : Mode}
     (hm : m = .down ∨ m = .up ∨ m = .towardZero) {x : Binary64} (hx : Fin64 x) :
-    Fin64 (tanWF T.ws m x) ∧
-      |val (tanWF T.ws m x) - Real.tan (val x)| ≤ ulp (Real.tan (val x)) ∧
-      (val x = 0 → tanWF T.ws m x = x) := by
+    Fin64 (tanWF vec T.ws m x) ∧
+      |val (tanWF vec T.ws m x) - Real.tan (val x)| ≤ ulp (Real.tan (val x)) ∧
+      (val x = 0 → tanWF vec T.ws m x = x) := by
   unfold tanWF
   split_ifs with h
   · exact ⟨hx, tw_tiny hx h, fun _ => rfl⟩
   · have hlo := (anLo_cond hx).2 h
-    obtain ⟨h1, h2⟩ := (tanW_near hok hcr hw m hx hlo).faithful (by norm_num) hm
+    obtain ⟨h1, h2⟩ := (tanW_near vec hok hcr hw m hx hlo).faithful (by norm_num) hm
     refine ⟨h1, h2, fun h0 => ?_⟩
     rw [h0, abs_zero] at hlo; norm_num at hlo
 
 /-- **Within four ulps in any mode**; `x` itself at `±0`. -/
-theorem tanWNear_spec {T : D1Tab} (hok : T.ok = true)
+theorem tanWNear_spec (vec : Bool) {T : D1Tab} (hok : T.ok = true)
     (hcr : d1TabCR T.qs Mathri.Sin.F64.CR.AccTableData.c64T = true) (hw : tabRot T.ws = true) (m : Mode)
     {x : Binary64} (hx : Fin64 x) :
-    Fin64 (tanWNear T.ws m x) ∧
-      |val (tanWNear T.ws m x) - Real.tan (val x)| ≤ 2 ^ (2 : ℤ) * ulp (Real.tan (val x)) ∧
-      (val x = 0 → tanWNear T.ws m x = x) := by
+    Fin64 (tanWNear vec T.ws m x) ∧
+      |val (tanWNear vec T.ws m x) - Real.tan (val x)| ≤ 2 ^ (2 : ℤ) * ulp (Real.tan (val x)) ∧
+      (val x = 0 → tanWNear vec T.ws m x = x) := by
   unfold tanWNear
   have hu : ulp (Real.tan (val x)) ≤ 2 ^ (2 : ℤ) * ulp (Real.tan (val x)) :=
     le_mul_of_one_le_left ((mul_nonneg (by positivity) (abs_nonneg _)).trans (ulp_ge _)) (by norm_num)
   split_ifs with h
   · exact ⟨hx, (tw_tiny hx h).trans hu, fun _ => rfl⟩
   have hlo := (anLo_cond hx).2 h
-  obtain ⟨K, H⟩ := wRedM_ok m hx hlo
+  obtain ⟨K, H⟩ := wRedM_ok vec m hx hlo
   have c1 := Mathri.Cos.d1_cos_lower (onGrid_val hx) (abs_val_lt_1024 hx)
   have rel := tw_rel (onGrid_val hx) hlo
   obtain ⟨fq, -, -, -, fr, fi, e1, e2⟩ :=
     tqKerM_near hok hcr hw m H (tnSin_low hx hlo) c1 (fun h => (rel h).1) (fun h => (rel h).2)
   obtain ⟨y1, y2⟩ := tnTan_range hx hlo
   unfold tanWQ
-  generalize tqKerM T.ws m (wRedM m x).1 (wRedM m x).2.1 (wRedM m x).2.2
-    (ExecFloat.Binary.add (wRedM m x).2.1 (wRedM m x).2.2 m) = q at fq fr fi e1 e2 ⊢
+  generalize tqKerM T.ws m (wRedM vec m x).1 (wRedM vec m x).2.1 (wRedM vec m x).2.2
+    (ExecFloat.Binary.add (wRedM vec m x).2.1 (wRedM vec m x).2.2 m) = q at fq fr fi e1 e2 ⊢
   have big : (2 : ℝ) ^ 64 ≤ 2 ^ (1023 : ℤ) := two64_le
   have hy0 := abs_nonneg (Real.tan (val x))
   have b := abs_le_of_sub e1
@@ -248,12 +274,12 @@ theorem tanWNear_spec {T : D1Tab} (hok : T.ok = true)
   · rw [h0, abs_zero] at hlo; norm_num at hlo
 
 /-- **`tan` in the directed modes**, rounded in the mode or NaN, from `2^-1020`. -/
-theorem tanWCR_spec {T : D1Tab} (hok : T.ok = true)
+theorem tanWCR_spec (vec : Bool) {T : D1Tab} (hok : T.ok = true)
     (hcr : d1TabCR T.qs Mathri.Sin.F64.CR.AccTableData.c64T = true) (hw : tabRot T.ws = true) {m : Mode}
     (hm : m = .down ∨ m = .up ∨ m = .towardZero) {x : Binary64} (hx : Fin64 x)
     (hl : ¬ alt64Cond wTanNfLo x) :
-    tanWCR T.ws m x = ExecFloat.Binary.ofNatBits (0x7ff8000000000000#64).toNat ∨
-      IsRound m (Real.tan (val x)) (tanWCR T.ws m x) := by
+    tanWCR vec T.ws m x = ExecFloat.Binary.ofNatBits (0x7ff8000000000000#64).toNat ∨
+      IsRound m (Real.tan (val x)) (tanWCR vec T.ws m x) := by
   unfold tanWCR
   split_ifs with h
   · obtain ⟨h1, h2, h3, h4⟩ := tnTiny_step hx hl h
@@ -261,35 +287,35 @@ theorem tanWCR_spec {T : D1Tab} (hok : T.ok = true)
   · have hlo := (anLo_cond hx).2 h
     have e : tanNfArg x = x := by unfold tanNfArg; exact ite_eq_right h
     rw [e]
-    have H := tanW_near hok hcr hw m hx hlo
+    have H := tanW_near vec hok hcr hw m hx hlo
     exact zivDD_spec m H.fh H.fl H.fE H.hE H.he1 H.hB0 (by norm_num) H.hv H.hl H.h1 H.h2
 
 /-- A program of `tan` within `2^p` ulp, `p ≥ 0`, run outside round-to-nearest as `tanWFn` on every finite `x`
 (`Mathri.AltMode64`). -/
-theorem tanW_alt64_spec {f : Fn1D} {p : ℤ} (hp : 0 ≤ p) (hf : TanSpec64 f.run p) {T : D1Tab}
+theorem tanW_alt64_spec (vec : Bool) {f : Fn1D} {p : ℤ} (hp : 0 ≤ p) (hf : TanSpec64 f.run p) {T : D1Tab}
     (hok : T.ok = true) (hcr : d1TabCR T.qs Mathri.Sin.F64.CR.AccTableData.c64T = true)
     (hw : tabRot T.ws = true) (name : String) (m : Mode) (hm : m.InC) :
-    TanSpec64 (f.runAlt64 (tanWFn T.ws name) wAnInf m) p :=
+    TanSpec64 (f.runAlt64 (tanWFn vec T.ws name) wAnInf m) p :=
   tan_alt64_of hf m hm fun hd x hx => by
     rw [tanWFn_runM]
-    obtain ⟨g1, g2, g3⟩ := tanWF_spec hok hcr hw hd hx
+    obtain ⟨g1, g2, g3⟩ := tanWF_spec vec hok hcr hw hd hx
     exact ⟨g1, g2.trans (ulp_le_zpow_mul hp _), g3⟩
 
 /-- The same with `tanWNearFn`, for `p ≥ 2`. -/
-theorem tanWNear_alt64_spec {f : Fn1D} {p : ℤ} (hp : 2 ≤ p) (hf : TanSpec64 f.run p) {T : D1Tab}
+theorem tanWNear_alt64_spec (vec : Bool) {f : Fn1D} {p : ℤ} (hp : 2 ≤ p) (hf : TanSpec64 f.run p) {T : D1Tab}
     (hok : T.ok = true) (hcr : d1TabCR T.qs Mathri.Sin.F64.CR.AccTableData.c64T = true)
     (hw : tabRot T.ws = true) (name : String) (m : Mode) (hm : m.InC) :
-    TanSpec64 (f.runAlt64 (tanWNearFn T.ws name) wAnInf m) p :=
+    TanSpec64 (f.runAlt64 (tanWNearFn vec T.ws name) wAnInf m) p :=
   tan_alt64_of hf m hm fun _ x hx => by
     rw [tanWNearFn_runM]
-    obtain ⟨g1, g2, g3⟩ := tanWNear_spec hok hcr hw m hx
+    obtain ⟨g1, g2, g3⟩ := tanWNear_spec vec hok hcr hw m hx
     exact ⟨g1, g2.trans (mul_le_mul_of_nonneg_right (zpow_le_zpow_right₀ (by norm_num) hp)
       ((mul_nonneg (by positivity) (abs_nonneg _)).trans (ulp_ge _))), g3⟩
 
 /-- **`tan_in` in every mode with FMA** (axiom `Mathri.TMD.tan_in_tmd`). -/
-theorem tanWIn_spec {T : D1Tab} (hok : T.ok = true)
+theorem tanWIn_spec (vec : Bool) {T : D1Tab} (hok : T.ok = true)
     (hcr : d1TabCR T.qs Mathri.Sin.F64.CR.AccTableData.c64T = true) (hw : tabRot T.ws = true) (name : String)
-    (m : Mode) : TanSpec64In ((tanInFnM (tanWQTIR T.ws) wTanWE name).runM m) :=
-  tanInFnM_spec (tanWQTIR_evalM T.ws m) (tanW_near hok hcr hw m) name
+    (m : Mode) : TanSpec64In ((tanInFnM (tanWQTIR vec T.ws) wTanWE name).runM m) :=
+  tanInFnM_spec (tanWQTIR_evalM vec T.ws m) (tanW_near vec hok hcr hw m) name
 
 end Mathri.Tan

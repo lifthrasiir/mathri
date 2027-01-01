@@ -34,7 +34,7 @@ noncomputable def siWF (ws : List (BitVec 64)) (m : Mode) (x : Binary64) : Binar
   if (BitVec.ofNat 64 (ExecFloat.Binary.toNatBits x) &&& 0x7fffffffffffffff#64).toNat < wLo.toNat then
     ExecFloat.Binary.ofNatBits wOne
   else
-    ExecFloat.Binary.mul (qxF m (anWHL ws m 0#32 x).1 (anWHL ws m 0#32 x).2
+    ExecFloat.Binary.mul (qxF m (anWHL false ws m 0#32 x).1 (anWHL false ws m 0#32 x).2
       (ExecFloat.Binary.mul x (sincK x) m)) (sincK x) m
 
 /-- The program. -/
@@ -46,12 +46,12 @@ def siWFn (ws : List (BitVec 64)) (name : String) : Fn1D := ⟨name,
       (.let_ "k" (.ite (.ult (v# 0) (.word wMid)) (.f64 wOne) (.f64 wDown))
         (.unpack (ts := [.f64, .f64]) (names := ["h", "l"])
           (.call (ps := [.f64, .u64, .u64]) (params := ["x", "ux", "ax"]) "sin_any_wide_hl" .hot
-            (anWHLIR ws 0#32) (.tcons (v# 3) (.tcons (v# 2) (.tcons (v# 1) .tnil))))
+            (anWHLIR false ws 0#32) (.tcons (v# 3) (.tcons (v# 2) (.tcons (v# 1) .tnil))))
           (.mul64 (.let_ "D" (.mul64 (v# 5) (v# 2)) qxIR) (v# 2))))))⟩
 
 theorem siWFn_runM (ws : List (BitVec 64)) (name : String) (m : Mode) (x : Binary64) :
     (siWFn ws name).runM m x = siWF ws m x := by
-  have h := anWHLIR_evalM ws 0#32 m x
+  have h := anWHLIR_evalM false ws 0#32 m x
   unfold env3 at h
   simp only [siWFn, Fn1D.runM, siWF, sincK, Exp.evalM, Env.get, Env.pushT, List.reverseAux, decide_eq_true_eq]
   simp only [h, qxIR_evalM]
@@ -60,7 +60,7 @@ theorem siWFn_runM (ws : List (BitVec 64)) (name : String) (m : Mode) (x : Binar
 private theorem main_arm {m : Mode} (hm : m = .down ∨ m = .up ∨ m = .towardZero) {x : Binary64}
     (hx : Fin64 x) (hlo : 1 / 2 ^ 27 ≤ |val x|) (hhi : |val x| < 2 ^ (900 : ℤ)) :
     let y := ExecFloat.Binary.mul
-      (qxF m (anWHL T.ws m 0#32 x).1 (anWHL T.ws m 0#32 x).2 (ExecFloat.Binary.mul x (sincK x) m)) (sincK x) m
+      (qxF m (anWHL false T.ws m 0#32 x).1 (anWHL false T.ws m 0#32 x).2 (ExecFloat.Binary.mul x (sincK x) m)) (sincK x) m
     Fin64 y ∧ |val y - Real.sinc (val x)| ≤ ulp (Real.sinc (val x)) := by
   intro y'
   obtain ⟨k, hk, fK, vK, xlo, xhi⟩ := scale hx hlo hhi
@@ -70,7 +70,7 @@ private theorem main_arm {m : Mode} (hm : m = .down ∨ m = .up ∨ m = .towardZ
   have h0 : val x ≠ 0 := abs_pos.1 ax
   have sl := sin_low hx hlo
   have e0 : val x + (0#32).toNat * Real.pi / 128 = val x := by simp
-  have H := anWHL_near T_ok d1TabCR_ok m 0#32 hx hlo (by rw [e0]; exact sl)
+  have H := anWHL_near false T_ok d1TabCR_ok m 0#32 hx hlo (by rw [e0]; exact sl)
     (by rw [e0]; exact fun h => (Mathri.Tan.sc_low (onGrid_val hx) hlo h).1.2)
   rw [e0] at H
   have s1 := Real.abs_sin_le_one (val x)
@@ -111,12 +111,12 @@ private theorem main_arm {m : Mode} (hm : m = .down ∨ m = .up ∨ m = .towardZ
   have as : 0 < |Real.sin (val x)| := lt_of_lt_of_le (by positivity) sl
   have hv := H.hv
   have hl := H.hl
-  have hh : 999 / 1000 * |Real.sin (val x)| ≤ |val (anWHL T.ws m 0#32 x).1| ∧
-      |val (anWHL T.ws m 0#32 x).1| ≤ 1001 / 1000 * |Real.sin (val x)| := by
-    have a := abs_sub_abs_le_abs_sub (Real.sin (val x)) (val (anWHL T.ws m 0#32 x).1 + val (anWHL T.ws m 0#32 x).2)
+  have hh : 999 / 1000 * |Real.sin (val x)| ≤ |val (anWHL false T.ws m 0#32 x).1| ∧
+      |val (anWHL false T.ws m 0#32 x).1| ≤ 1001 / 1000 * |Real.sin (val x)| := by
+    have a := abs_sub_abs_le_abs_sub (Real.sin (val x)) (val (anWHL false T.ws m 0#32 x).1 + val (anWHL false T.ws m 0#32 x).2)
     rw [abs_sub_comm] at a
-    have b := abs_add_le (val (anWHL T.ws m 0#32 x).1) (val (anWHL T.ws m 0#32 x).2)
-    have c := abs_sub (val (anWHL T.ws m 0#32 x).1 + val (anWHL T.ws m 0#32 x).2) (val (anWHL T.ws m 0#32 x).2)
+    have b := abs_add_le (val (anWHL false T.ws m 0#32 x).1) (val (anWHL false T.ws m 0#32 x).2)
+    have c := abs_sub (val (anWHL false T.ws m 0#32 x).1 + val (anWHL false T.ws m 0#32 x).2) (val (anWHL false T.ws m 0#32 x).2)
     rw [add_sub_cancel_right] at c
     have d := abs_le_of_sub hv
     constructor <;> linarith only [a, b, c, d, hv, hl, as]
@@ -134,7 +134,7 @@ private theorem main_arm {m : Mode} (hm : m = .down ∨ m = .up ∨ m = .towardZ
     (v := w) (by
       rw [vD, ew]
       exact hv.trans (mul_le_mul_of_nonneg_right (by norm_num) as.le))
-  generalize hq : qxF m (anWHL T.ws m 0#32 x).1 (anWHL T.ws m 0#32 x).2
+  generalize hq : qxF m (anWHL false T.ws m 0#32 x).1 (anWHL false T.ws m 0#32 x).2
     (ExecFloat.Binary.mul x (sincK x) m) = q at fy ey
   have ey' : y' = ExecFloat.Binary.mul q (sincK x) m := by rw [← hq]
   have m1022 : (2 : ℝ) ^ (-1022 : ℤ) ≤ 2 ^ (-961 : ℤ) := zpow_le_zpow_right₀ (by norm_num) (by norm_num)
