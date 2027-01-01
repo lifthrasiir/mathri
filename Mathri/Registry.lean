@@ -1991,11 +1991,12 @@ def tgamma : Fam where
 /-- `cr` with FMA is a table of cells (`Estrin.Gen`) in round-to-nearest, before the program for
 every input (`Gen`), which has no FMA and is the work version `cr_all`; `p0` runs it as well. The
 `p0` programs before are work versions: `GenFast`, and the first one (`Mathri.Lgamma.F32.P0.Gen`, under the
-same axiom), which has fewer exceptions than `cr`. Without FMA `p0` and `cr` are the same cells in every rounding mode
+same axiom), which has fewer exceptions than `cr`. Scalar `cr` has a path for the ends (`Estrin.RimFn`), which the lanes
+out of the cells run one by one. Without FMA `p0` and `cr` are the same cells in every rounding mode
 (`Estrin.NoFma`), before the program of `Gen`. -/
 def lgammaf : Fam where
   F := Lgamma.lgammaf
-  ladder := [prog Lgamma.ofLgammafCR Lgamma.F32.CR.Estrin.GenDual.cr]
+  ladder := [progV Lgamma.ofLgammafCR Lgamma.F32.CR.Estrin.GenDual.cr Lgamma.F32.CR.Estrin.GenDual.lanes]
   ladderNoFma := [prog Lgamma.ofLgammafCR Lgamma.F32.CR.Estrin.NoFma.cr]
   work := [prog Lgamma.ofLgammafCR Lgamma.F32.CR.GenAll.cr,
     prog Lgamma.ofLgammaf Lgamma.F32.P0.GenFast.fast,
@@ -3805,6 +3806,11 @@ def crModes32Spmd : List CRMode32 :=
      fun {m} _ x hx _ _ => by
        rw [Erased.out_mk]; exact Erfc.isRound_of_spec (Erfc.F32.CR.Estrin.Gen.lanesSpec m) x hx,
      "Mathri.Erfc.F32.CR.Estrin.Gen.lanesSpec"⟩,
+   ⟨Lgamma.lgammaf, .mk Lgamma.lgam, Tgamma.Reg, Lgamma.ofLgammafCR Lgamma.F32.CR.Estrin.GenDual.lanes,
+     rfl,
+     fun {m} hm x hx hd _ => by
+       rw [Erased.out_mk]; exact (Lgamma.F32.CR.Estrin.GenDual.lanesSpec m (Or.inr hm)).1 x hx hd,
+     "Mathri.Lgamma.F32.CR.Estrin.GenDual.lanesSpec"⟩,
    ⟨Log.logf, .mk fun x => Real.log x, fun x => 0 < x, Log.ofLogfCR Log.F32.CR.LK.Gen.crV,
      rfl, fun {m} _ x hx hd _ => by rw [Erased.out_mk]; exact (Log.F32.CR.LK.Gen.specV m).1 x hx hd,
      "Mathri.Log.F32.CR.LK.Gen.specV"⟩,

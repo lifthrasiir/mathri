@@ -1951,6 +1951,8 @@ public import Mathri.Lgamma.F32.CR.Estrin.Check
 public import Mathri.Lgamma.F32.CR.Estrin.Data
 public import Mathri.Lgamma.F32.CR.Estrin.Fn
 public import Mathri.Lgamma.F32.CR.Estrin.Gen
+public import Mathri.Lgamma.F32.CR.Estrin.GenDual
+public import Mathri.Lgamma.F32.CR.Estrin.LanesFn
 public import Mathri.Lgamma.F32.CR.Estrin.Log
 public import Mathri.Lgamma.F32.CR.Estrin.LogErr
 public import Mathri.Lgamma.F32.CR.Estrin.NoFma
@@ -1993,6 +1995,9 @@ public import Mathri.Lgamma.F32.CR.Estrin.NoFma.Cert.Scheme3
 public import Mathri.Lgamma.F32.CR.Estrin.NoFma.Err
 public import Mathri.Lgamma.F32.CR.Estrin.NoFma.Fn
 public import Mathri.Lgamma.F32.CR.Estrin.NoFma.Spec
+public import Mathri.Lgamma.F32.CR.Estrin.RimFn
+public import Mathri.Lgamma.F32.CR.Estrin.RimSpec
+public import Mathri.Lgamma.F32.CR.Estrin.RimStir
 public import Mathri.Lgamma.F32.CR.Estrin.Spec
 public import Mathri.Lgamma.F32.CR.Estrin.W
 public import Mathri.Lgamma.F32.CR.Exc
