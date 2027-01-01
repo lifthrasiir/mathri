@@ -10,6 +10,7 @@ public import Mathri.Special.Sinc.F32.P0.NoFma
 public import Mathri.Special.Sinc.F32.P0.Any
 public import Mathri.Special.Sinc.F64.P0.Gen
 public import Mathri.Special.Sinc.F64.AnyMode.NoFma
+public import Mathri.Special.Sinc.F64.AnyMode.Fma
 
 @[expose] public section
 
