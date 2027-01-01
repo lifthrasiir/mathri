@@ -369,7 +369,7 @@ MATHRI_IMPL double mathri_impl_cosh_p2_any(double x) {
   // cosh x = (e^a + e^-a)/2, a = |x|.
   const double a = mathri_fabs(x);
   // One unsigned test for 2^-26 <= a < 690.
-  if (mathri_expect(mathri_bits64(a) - UINT64_C(0x3e50000000000000) < UINT64_C(0x235900000000000), 1)) {
+  if (mathri_expect(mathri_abits64(x) - UINT64_C(0x3e50000000000000) < UINT64_C(0x235900000000000), 1)) {
     const struct mathri_cosh_any_nf_exp_r res = mathri_cosh_any_nf_exp(a);
     const double t1 = res.r0;
     const double q1 = res.r1;
@@ -393,7 +393,7 @@ MATHRI_IMPL double mathri_impl_cosh_p2_any(double x) {
     return mathri_seld_lt64(mathri_bits64(y), UINT64_C(0x3ff0000000000000), 0x1p0, y);
   } else {
     // Use the scaled square from 690 up to the overflow threshold.
-    if (mathri_bits64(a) - UINT64_C(0x4085900000000000) < UINT64_C(0xa3ce8fb9f87e)) {
+    if (mathri_abits64(x) - UINT64_C(0x4085900000000000) < UINT64_C(0xa3ce8fb9f87e)) {
       const double h = a * 0x1p-1;
       const struct mathri_exp_any_nf_kernel_r res_2 = mathri_exp_any_nf_kernel(h);
       const double th = res_2.r0;
@@ -413,7 +413,7 @@ MATHRI_IMPL double mathri_impl_cosh_p2_any(double x) {
       return y_2 * two * (two * 0x1p-1);
     } else {
       // Below 2^-26, 1 <= cosh x < 1 + 2^-52. On overflow raise the flag and give +inf.
-      const double b = mathri_seld_lt64(mathri_bits64(a), UINT64_C(0x3e50000000000000), 0x1p0, kd0);
+      const double b = mathri_seld_lt64(mathri_abits64(x), UINT64_C(0x3e50000000000000), 0x1p0, kd0);
       const double z = b * b;
       return mathri_seld_lt64(UINT64_C(0x7feffffffffffffe), mathri_bits64(z), mathri_double(UINT64_C(0x7ff0000000000000)), z);
     }
