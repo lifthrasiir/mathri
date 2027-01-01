@@ -4,7 +4,7 @@
 #include "../../inline/sin_p9_nfs_kernel_x8.h"
 #include "../../inline/sin_p9_nf_kernel_x8.h"
 
-static MATHRI_UNUSED mv_f64x8 mathri_cos_p9_nf_full_x8(mv_f64x8 x, mv_mx8 act) {
+static MATHRI_NOINLINE MATHRI_UNUSED mv_f64x8 mathri_cos_p9_nf_full_x8(mv_f64x8 x, mv_mx8 act) {
   static const mk_u64x8 mv_u64x8_k[6] MATHRI_POOL_ALIGN(6 * sizeof(mk_u64x8)) = {MK_K_u64x8(UINT64_C(0x7ff0000000000000)), MK_K_u64x8(UINT64_C(0x3e40000000000000)), MK_K_u64x8(UINT64_C(0x4050000000000000)), MK_K_u64x8(UINT64_C(0x8000000000000000)), MK_K_u64x8(UINT64_C(0x7ff8000000000000)), MK_K_u64x8(UINT64_C(0x7fffffffffffffff))};
   const mk_u64x8 *k_u64x8 = mv_u64x8_k;
   MATHRI_OPAQUE(k_u64x8);

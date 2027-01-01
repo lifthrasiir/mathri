@@ -205,11 +205,17 @@ def chain {Γ : List Ty} {t : Ty} : Exp Γ t → List (Exp Γ .bool × Exp Γ t)
 /-- The `cold` functions that are vector functions in the SPMD versions, out of line, and not called on the
 lanes one by one: the program for the rest of the domain, or for the inputs that a short first stage leaves,
 of a function whose inputs may well be there. One lane is seldom there alone, and the vector function costs
-about what two or three calls do. Keep the full p9 cosine out of line too.
-This shortens the fast path on arm64 with the vector Payne–Hanek reduction. -/
+about what two or three calls do. -/
 def vecRest : List String :=
   ["erff_cr_slow", "erfcf_cr_slow", "lgammaf_cr_slow", "log2f_cr_slow", "atan_rest", "atanpi_rest",
-    "asinpi_rest", "acospi_rest", "cos_p9_full"]
+    "asinpi_rest", "acospi_rest"]
+
+/-- Whether a vector function is never to be inlined, by its name: `sin_pN_full`, `cos_pN_full` and `tan_pN_full`,
+FMA-free (`…_nf_full`) or not, the program for the arguments that the short reduction leaves. Payne–Hanek in it
+takes every register: inlined, it makes the compiler spill the input on the common path too (`sin_p26_x4`'s throughput
+on the M4: 4.0 cycles, against 3.4). On two lanes, which leave registers free, the call only costs. -/
+def isTrigFull (L : Nat) (name : String) : Bool :=
+  4 ≤ L && name.endsWith "_full" && ["sin_p", "cos_p", "tan_p"].any (·.isPrefixOf name)
 
 /-- The least number of levels of a chain that is flattened. -/
 def chainMin : Nat := 8
@@ -760,7 +766,7 @@ partial def expr (L : Nat) (act : Option String) {Γ : List Ty} {t : Ty} :
         else pure s!"return {← one r'.toList};"
       let body' := pool st'.vk ++ voids ++ lines.push ret
       let f : Fun := {
-               name := vname, hint, struct_, noinline := isFramed name || vecRest.contains name,
+               name := vname, hint, struct_, noinline := isFramed name || vecRest.contains name || isTrigFull L name,
                proto := s!"{rty} {cname}({", ".intercalate params.toList})",
                body := " {\n" ++ "\n".intercalate (indent body').toList ++ "\n}\n",
                fma := st'.fma, refs := st'.refs, fails := st'.fails, key }

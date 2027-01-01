@@ -4,7 +4,7 @@
 #include "../inline/sin_p9_nf_kernel_x16.h"
 #include "../inline/trig64_ph_nofma_x16.h"
 
-static MATHRI_UNUSED mv_f64x16 mathri_sin_p9_nf_full_x16(mv_f64x16 x, mv_mx16 act) {
+static MATHRI_NOINLINE MATHRI_UNUSED mv_f64x16 mathri_sin_p9_nf_full_x16(mv_f64x16 x, mv_mx16 act) {
   static const mk_u64x16 mv_u64x16_k[6] MATHRI_POOL_ALIGN(6 * sizeof(mk_u64x16)) = {MK_K_u64x16(UINT64_C(0x7ff0000000000000)), MK_K_u64x16(UINT64_C(0x3e50000000000000)), MK_K_u64x16(UINT64_C(0x4050000000000000)), MK_K_u64x16(UINT64_C(0x8000000000000000)), MK_K_u64x16(UINT64_C(0x7ff8000000000000)), MK_K_u64x16(UINT64_C(0x7fffffffffffffff))};
   const mk_u64x16 *k_u64x16 = mv_u64x16_k;
   MATHRI_OPAQUE(k_u64x16);
