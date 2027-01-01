@@ -1,7 +1,7 @@
 /-
 `artanh` against a polynomial, for the half-angle kernel (`Mathri.Asinh.HalfReal`): the series to degree 33
 (`artanh_series`), and an error of a fit from the Chebyshev coefficients of its difference with the series
-(`artanh_fit`), which the kernel of Lean sums (`Mathri.Asinh.Tab.zsmall`). `tools/synth_half.py` writes the
+(`artanh_fit`), which the kernel of Lean sums (`Mathri.Asinh.Tab.zsmall`). `tools/gen/hyp/synth_half.py` writes the
 data.
 -/
 module

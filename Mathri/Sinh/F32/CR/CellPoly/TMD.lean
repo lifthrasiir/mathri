@@ -1,7 +1,7 @@
 /-
 The axioms of the CellPoly programs of `sinhf`, `coshf` and `tanhf` (docs/sinhf.md): the
 table-maker's dilemma on the 25-bit grid (binary32's values and their midpoints,
-`Mathri.F32.g25`), decided for every binary32 input by `tools/tmd_sinhf_cell.c <f> 1 48` with MPFR.
+`Mathri.F32.g25`), decided for every binary32 input by `tools/tmd/tmd_sinhf_cell.c <f> 1 48` with MPFR.
 
 The functions are odd or even and the programs use the cell of `|F(x)|`, so the axioms cover the
 words of positive `x`, from `2^-12` (`0x39800000`; below, the programs have their own path) to the
@@ -12,7 +12,7 @@ either `x` is listed with the cell `n` that holds `F(x)`, or that cell holds eve
 
 Audit: the lists between the markers are the tool's output, byte for byte,
 
-    cc -O2 -o tmd_sinhf_cell tools/tmd_sinhf_cell.c -lmpfr -lgmp -lpthread
+    cc -O2 -o tmd_sinhf_cell tools/tmd/tmd_sinhf_cell.c -lmpfr -lgmp -lpthread
     for f in sinh cosh tanh; do
       ./tmd_sinhf_cell $f 1 48 | diff - <(sed -n "/^-- BEGIN ${f}fCellNear/,/^-- END ${f}fCellNear/p" \
         Mathri/Sinh/F32/CR/CellPoly/TMD.lean)
@@ -74,7 +74,7 @@ def sinhfCellNear : List (Nat × Nat) := [
 -- END sinhfCellNear
 ]
 
-/-- **The axiom of `sinhf`**, decided by `tools/tmd_sinhf_cell.c sinh 1 48`. -/
+/-- **The axiom of `sinhf`**, decided by `tools/tmd/tmd_sinhf_cell.c sinh 1 48`. -/
 axiom sinhf_cell : HypCell Real.sinh 0x39800000 0x42b2d4fd sinhfCellNear
 
 /-- The inputs whose `cosh` lies within `2^-48·cosh x` of the 25-bit grid, with its cell. -/
@@ -111,7 +111,7 @@ def coshfCellNear : List (Nat × Nat) := [
 -- END coshfCellNear
 ]
 
-/-- **The axiom of `coshf`**, decided by `tools/tmd_sinhf_cell.c cosh 1 48`. -/
+/-- **The axiom of `coshf`**, decided by `tools/tmd/tmd_sinhf_cell.c cosh 1 48`. -/
 axiom coshf_cell : HypCell Real.cosh 0x39800000 0x42b2d4fd coshfCellNear
 
 /-- The inputs whose `tanh` lies within `2^-48·tanh x` of the 25-bit grid, with its cell. -/
@@ -144,7 +144,7 @@ def tanhfCellNear : List (Nat × Nat) := [
 -- END tanhfCellNear
 ]
 
-/-- **The axiom of `tanhf`**, decided by `tools/tmd_sinhf_cell.c tanh 1 48`. -/
+/-- **The axiom of `tanhf`**, decided by `tools/tmd/tmd_sinhf_cell.c tanh 1 48`. -/
 axiom tanhf_cell : HypCell Real.tanh 0x39800000 0x41200000 tanhfCellNear
 
 end Mathri.TMD

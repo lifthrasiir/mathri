@@ -26,7 +26,7 @@ def E : List (ℕ × ℕ) := X ++ [
   (0x3976b694, 0x3fdffec5e8000000),
   (0xbad51373, 0x3fe0043d28000000)]
 
-/-- The perfect hash of the listed words (`tools/exhash.py`). -/
+/-- The perfect hash of the listed words (`tools/gen/common/exhash.py`). -/
 def H : Mathri.IR.ExHash := ⟨0x1ea1fc15#32, 3⟩
 
 set_option maxRecDepth 100000 in

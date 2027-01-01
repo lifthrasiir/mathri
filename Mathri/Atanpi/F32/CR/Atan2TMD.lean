@@ -2,7 +2,7 @@
 The axiom of the correctly rounded binary32 `atan2pi` (`atan2pi(y, x) = atan2(y, x)/π`): the
 table-maker's dilemma on the 25-bit grid (binary32's values and their midpoints,
 `Mathri.F32.g25`), for every rounding mode at once. It was decided exhaustively over every pair of
-finite binary32 by `tools/tmd_atan2pif.c`, the continued-fraction search of `tools/tmd_atan2f.c`
+finite binary32 by `tools/tmd/tmd_atan2pif.c`, the continued-fraction search of `tools/tmd/tmd_atan2f.c`
 (`Mathri.TMD.atan2f_tmd`) applied to `atan2(y, x)/π`.
 
 `atan2pi` is odd in `y`, so take `y > 0`. Up to a common power of two, `y/|x| = (Y/X)·2^d` with
@@ -22,7 +22,7 @@ ones, `y = |x|` (`1/4` for `x > 0`, `3/4` for `x < 0`).
 
 Audit:
 
-    cc -O2 -Wall -o tmd_atan2pif tools/tmd_atan2pif.c -lmpfr -lgmp -lpthread -lm
+    cc -O2 -Wall -o tmd_atan2pif tools/tmd/tmd_atan2pif.c -lmpfr -lgmp -lpthread -lm
     TMD_THREADS=4 ./tmd_atan2pif 80
 
 This prints the two exact ratios (`1 1 0 +1` at `0x3e800000`, `1 1 0 -1` at `0x3f400000`, distance

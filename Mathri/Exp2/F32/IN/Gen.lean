@@ -22,7 +22,7 @@ open Mathri.Exp2 Mathri.CellPoly
 def E : List (ℕ × ℕ) :=
   Mathri.Exp2.F32.CR.Gen.E ++ [(0xb50a7fae, 0x3fefffff38000000), (0xbc768e1a, 0x3fefaafe98000000)]
 
-/-- The perfect hash of the exceptions' words (`tools/exhash.py`). -/
+/-- The perfect hash of the exceptions' words (`tools/gen/common/exhash.py`). -/
 def H : Mathri.IR.ExHash := ⟨0x50217bc7#32, 4⟩
 
 set_option maxRecDepth 100000 in

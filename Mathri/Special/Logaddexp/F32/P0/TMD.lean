@@ -3,7 +3,7 @@ The axiom of `mathri_logaddexpf_p0`: how near 0 `log(e^x + e^y)` comes for binar
 (`logaddexpf_zero`). There the sum of `x` and `log(1 + e^(y - x))` cancels, and the axiom says how
 many digits the program needs.
 
-`tools/tmd_logaddexpf_zero.c` decides it for every pair. For each of the 1,060,205,079 binary32
+`tools/tmd/tmd_logaddexpf_zero.c` decides it for every pair. For each of the 1,060,205,079 binary32
 `x` in `(-log 2, 0)`, `log(e^x + e^y)` increases with `y` through 0 at `y* = log(1 - e^x)`, so only the
 binary32 neighbours of `y*` matter: the tool visits them for every `x`, and evaluates with MPFR at 300
 bits every pair with `|y - y*| < 2^-42` (353 pairs; the others are beyond `2^-43·|x|`). Below

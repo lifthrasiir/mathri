@@ -1,7 +1,7 @@
 /-
 The axiom of `mathri_atanpif_cr` (docs/atanpif.md): the table-maker's dilemma on the 25-bit grid
 (binary32's values and their midpoints, `Mathri.F32.g25`), decided with MPFR by
-`tools/tmd_atanpif.c atanpif 1 49`.
+`tools/tmd/tmd_atanpif.c atanpif 1 49`.
 
 For a finite binary32 `x` with `0 < x < 2^25` and `x ≠ 1`, either `x` is listed in
 `atanpifCellNear` with the cell `n` that holds `atanpi x = arctan(x)/π`, or the cell of
@@ -13,7 +13,7 @@ so the negative inputs need no list of their own; `atanpi 1 = 1/4` is a binary32
 Audit: the list between the markers is the tool's output, byte for byte,
 
     CM=../core-math/src/binary64
-    cc -O2 -o tmd_atanpif tools/tmd_atanpif.c $CM/atanpi/atanpi.c $CM/asinpi/asinpi.c \
+    cc -O2 -o tmd_atanpif tools/tmd/tmd_atanpif.c $CM/atanpi/atanpi.c $CM/asinpi/asinpi.c \
       $CM/acospi/acospi.c -lmpfr -lgmp -lpthread -lm
     ./tmd_atanpif atanpif 1 49 | diff - <(sed -n '/^-- BEGIN atanpifCellNear$/,/^-- END atanpifCellNear$/p' Mathri/Atanpi/F32/CR/TMD.lean)
 -/
@@ -189,7 +189,7 @@ def AtanpifCell (near : List (Nat × Nat)) : Prop :=
     | none => ∃ n : ℕ, g25 n < Real.arctan (val x) / Real.pi - atanpifCellB (val x) ∧
         Real.arctan (val x) / Real.pi + atanpifCellB (val x) < g25 (n + 1)
 
-/-- **The axiom**, decided by `tools/tmd_atanpif.c atanpif 1 49`. -/
+/-- **The axiom**, decided by `tools/tmd/tmd_atanpif.c atanpif 1 49`. -/
 axiom atanpif_cell : AtanpifCell atanpifCellNear
 
 end Mathri.TMD

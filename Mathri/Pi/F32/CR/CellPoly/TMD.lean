@@ -2,7 +2,7 @@
 The axioms of the CellPoly `sinpif`, `cospif` and `tanpif` (`mathri_sinpif_cr`, …; docs/pif.md,
 "CellPoly"): the table-maker's dilemma on the 25-bit grid (binary32's values and their midpoints,
 `Mathri.F32.g25`), decided for every positive binary32 of each domain by
-`tools/tmd_pif_cell.c FN 1 49` (`tanpif`: `tanpif 1 47`) with MPFR.
+`tools/tmd/tmd_pif_cell.c FN 1 49` (`tanpif`: `tanpif 1 47`) with MPFR.
 
 For a positive binary32 `a` of the domain (`sinpif`: `a < 2^22`; `cospif`: `2^-14 ≤ a < 2^22`;
 `tanpif`: `a < 2^21`) where `f(a)` is not exact (`a` no multiple of `1/2`, of `1/4` for `tanpif`),
@@ -16,7 +16,7 @@ own branches.
 
 Audit: each list between its markers is the tool's output, byte for byte,
 
-    cc -O2 -o tmd_pif_cell tools/tmd_pif_cell.c -lmpfr -lgmp -lpthread -lm
+    cc -O2 -o tmd_pif_cell tools/tmd/tmd_pif_cell.c -lmpfr -lgmp -lpthread -lm
     ./tmd_pif_cell sinpif 1 49 | diff - <(sed -n '/^-- BEGIN sinpifCellNear/,/^-- END sinpifCellNear/p' Mathri/Pi/F32/CR/CellPoly/TMD.lean)
 
 and likewise for `cospif` (`cospif 1 49`) and `tanpif` (`tanpif 1 47`).
@@ -588,15 +588,15 @@ def tanpifCellNear : List (Nat × Nat) := [
 -- END tanpifCellNear
 ]
 
-/-- **The axiom of `sinpif`**, decided by `tools/tmd_pif_cell.c sinpif 1 49`. -/
+/-- **The axiom of `sinpif`**, decided by `tools/tmd/tmd_pif_cell.c sinpif 1 49`. -/
 axiom sinpif_cell :
   PifCell (fun v => Real.sin (Real.pi * v)) 0 (2 ^ 22) 2 sinpifCellNear
 
-/-- **The axiom of `cospif`**, decided by `tools/tmd_pif_cell.c cospif 1 49`. -/
+/-- **The axiom of `cospif`**, decided by `tools/tmd/tmd_pif_cell.c cospif 1 49`. -/
 axiom cospif_cell :
   PifCell (fun v => Real.cos (Real.pi * v)) (2 ^ (-14 : ℤ)) (2 ^ 22) 2 cospifCellNear
 
-/-- **The axiom of `tanpif`**, decided by `tools/tmd_pif_cell.c tanpif 1 47`. -/
+/-- **The axiom of `tanpif`**, decided by `tools/tmd/tmd_pif_cell.c tanpif 1 47`. -/
 axiom tanpif_cell :
   PifCellT (fun v => Real.tan (Real.pi * v)) 0 (2 ^ 21) 4 tanpifCellNear
 

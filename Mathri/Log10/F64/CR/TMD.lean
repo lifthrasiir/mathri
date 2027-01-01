@@ -10,14 +10,14 @@ As the axioms of `log` and `log2`, it is not decided here. It rests on the publi
 hard-to-round cases of binary64 `log10`, whose results CORE-MATH lists in
 `src/binary64/log10/log10.wc` (https://gitlab.inria.fr/core-math/core-math) as inputs.
 
-Audit: `tools/tmd_log10.c` (from `tools/tmd_log.c`) recomputes every listed
+Audit: `tools/tmd/tmd_log10.c` (from `tools/tmd/tmd_log.c`) recomputes every listed
 input with MPFR, and the `2^21` inputs around `1` and around `2^-1022`. `log10HardX` is the one
 exception: `log10 x` is within `2^-121.78·|log10 x|` of a midpoint, above it, and the tool checks its
 rounding. Of the others, the closest is `0x1.ed8c87c3bf5cfp-49`, at `2^-115.91·|log10 x|`. The
 bound `2^-119` leaves three bits for inputs the searches might have missed; it is what the accurate
 path reaches (`2^-120 + 2^-180`, `Mathri.Log10.lgT_err`).
 
-    cc -O2 -o tmd_log10 tools/tmd_log10.c -lmpfr -lgmp
+    cc -O2 -o tmd_log10 tools/tmd/tmd_log10.c -lmpfr -lgmp
     ./tmd_log10 core-math/src/binary64/log10/log10.wc      # prints OK and exits with 0
 -/
 module

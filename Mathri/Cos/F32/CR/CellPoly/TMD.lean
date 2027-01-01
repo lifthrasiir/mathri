@@ -1,7 +1,7 @@
 /-
 The axiom of the CellPoly `mathri_cosf_cr` (docs/cellpoly.md, docs/cosf.md): the table-maker's
 dilemma on the 25-bit grid (binary32's values and their midpoints, `Mathri.F32.g25`), decided for
-every positive binary32 input from `2^-12` by `tools/tmd_sinf_cell.c cosf 1 48` with MPFR.
+every positive binary32 input from `2^-12` by `tools/tmd/tmd_sinf_cell.c cosf 1 48` with MPFR.
 
 For a finite binary32 `x ≥ 2^-12`, either `x` is listed in `cosfCellNear` with the cell `n` that
 holds `|cos x|`, or the cell of `|cos x|` holds every real within `b(x) = 2^-48·|cos x|` of it. A
@@ -11,7 +11,7 @@ inputs follow by symmetry, and the program has its own branch below `2^-12`.
 
 Audit: the list between the markers is the tool's output, byte for byte,
 
-    cc -O2 -o tmd_sinf_cell tools/tmd_sinf_cell.c -lmpfr -lgmp -lpthread
+    cc -O2 -o tmd_sinf_cell tools/tmd/tmd_sinf_cell.c -lmpfr -lgmp -lpthread
     ./tmd_sinf_cell cosf 1 48 | diff - <(sed -n '/^-- BEGIN cosfCellNear/,/^-- END cosfCellNear/p' Mathri/Cos/F32/CR/CellPoly/TMD.lean)
 -/
 module
@@ -339,7 +339,7 @@ def CosfCell (near : List (Nat × Nat)) : Prop :=
     | none => ∃ n : ℕ, g25 n < |Real.cos (val x)| - cosfCellB (val x) ∧
         |Real.cos (val x)| + cosfCellB (val x) < g25 (n + 1)
 
-/-- **The axiom**, decided by `tools/tmd_sinf_cell.c cosf 1 48`. -/
+/-- **The axiom**, decided by `tools/tmd/tmd_sinf_cell.c cosf 1 48`. -/
 axiom cosf_cell : CosfCell cosfCellNear
 
 end Mathri.TMD

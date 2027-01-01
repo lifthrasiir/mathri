@@ -8,7 +8,7 @@
 `c_3`, `c_5`, `c_7` are the coefficients of the series, `p_0 + p_1·s` an interpolant. The results are within the
 margin of the axioms (`asinpiSmall_acc`, `acospiSmall_acc`), and the inputs that the axioms list are evaluated:
 `c_1` is off by `2^-57` and `k` by `3·2^-46`, so that every one of them rounds right in every mode
-(`tools/gen_asinf_small.py`).
+(`tools/gen/atrig/gen_asinf_small.py`).
 -/
 module
 

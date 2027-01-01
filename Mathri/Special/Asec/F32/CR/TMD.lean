@@ -1,7 +1,7 @@
 /-
 The axiom of `asecf`, `_cr` and `_in` (docs/asec.md): the table-maker's dilemma on the 25-bit grid
 (binary32's values and their midpoints, `Mathri.F32.g25`), decided for every binary32 `1 < |x| < 2^26`
-of either sign by `tools/tmd_asecf_cell.c` with MPFR.
+of either sign by `tools/tmd/tmd_asecf_cell.c` with MPFR.
 
 For such an `x`, either `x` is listed with the cell `n` that holds `asec x`, or the cell of `asec x`
 holds every real within `2^-50·asec x` of it. A positive real in that cell rounds like `asec x` in
@@ -10,7 +10,7 @@ of `asec x`. At `-1` and from `2^26` up the cell is proved (`Mathri.Special.Asec
 
 Audit: the list between the markers is the tool's output, byte for byte:
 
-    cc -O2 -o tmd_asecf_cell tools/tmd_asecf_cell.c -lmpfr -lgmp -lm -lpthread
+    cc -O2 -o tmd_asecf_cell tools/tmd/tmd_asecf_cell.c -lmpfr -lgmp -lm -lpthread
     ./tmd_asecf_cell 50 | diff - <(sed -n '/^-- BEGIN asecfCellNear/,/^-- END asecfCellNear/p' Mathri/Special/Asec/F32/CR/TMD.lean)
 -/
 module
@@ -62,7 +62,7 @@ def asecfCellNear : List (Nat × Nat) := [
 -- END asecfCellNear
 ]
 
-/-- **The axiom of `asecf`**, decided by `tools/tmd_asecf_cell.c 50`. -/
+/-- **The axiom of `asecf`**, decided by `tools/tmd/tmd_asecf_cell.c 50`. -/
 axiom asecf_cell : AsecCell asecfCellNear
 
 end Mathri.TMD

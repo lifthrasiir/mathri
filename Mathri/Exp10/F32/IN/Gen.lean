@@ -4,7 +4,7 @@
 `mathri_exp10f_cr` (`Mathri.Exp10.F32.CR.GenFma` with FMA, `Mathri.Exp10.F32.CR.Gen` without)
 inside the interval shell `Mathri.Exp10.e10fInFn`, with every input the axiom lists given the
 midpoint of its cell and the integers `1 … 10` their exact `10^x` (`Mathri.Exp10.F32.IN.Data`,
-written by `tools/gen_in_cells.py`; checked here). The
+written by `tools/gen/common/gen_in_cells.py`; checked here). The
 C runs it without the rounding-mode guard (`Mathri.Registry.anyModesIn`). Outside the kernel's range the ends of
 a tiny and a huge `x` come first, by selects (`Mathri.Exp10.exp10OuterFn`).
 -/

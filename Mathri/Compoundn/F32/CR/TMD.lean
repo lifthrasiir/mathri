@@ -38,7 +38,7 @@ The exact cases (118,067 with an odd part above 1, and `x = 2^k - 1`) are not in
 Audit (about 4 minutes):
 
     gh release download compoundnf-wc-68 -R lifthrasiir/mathri-tmd -p compoundnf.wc.xz -O - \
-      | xzcat | python3 tools/wc_compoundnf.py
+      | xzcat | python3 tools/tmd/wc_compoundnf.py
 -/
 module
 

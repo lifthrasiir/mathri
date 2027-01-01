@@ -21,12 +21,12 @@ results CORE-MATH lists in `src/binary64/tgamma/tgamma.wc`
 The list is complete to about `2^-95·|Γ(x)|`: its count per binade of `x` matches an exhaustive
 search, and halves per bit of distance.
 
-Audit: `tools/tmd_gamma64.c` recomputes with MPFR at 640 bits each of the 539,762 listed inputs of
+Audit: `tools/tmd/tmd_gamma64.c` recomputes with MPFR at 640 bits each of the 539,762 listed inputs of
 the domain. The closest are `0x1.50b2beafe185fp-53`, at `2^-113.04·|Γ(x)|` from a midpoint, and
 `-0x1.86624b284baf5p-16`, at `2^-117.19·|Γ(x)|` from a binary64. The bound leaves 3.8 bits for
 inputs the searches might have missed.
 
-    cc -O2 -o tmd_gamma64 tools/tmd_gamma64.c -lmpfr -lgmp -lpthread
+    cc -O2 -o tmd_gamma64 tools/tmd/tmd_gamma64.c -lmpfr -lgmp -lpthread
     ./tmd_gamma64 tgamma core-math/src/binary64/tgamma/tgamma.wc 121   # prints OK, exits with 0
 -/
 module
@@ -52,7 +52,7 @@ def TgammaTMD : Prop :=
     ∀ n : ℕ, |Real.Gamma (val x)| / 2 ^ 121 < abs (g54 n - |Real.Gamma (val x)|)
 
 /-- **The axiom of `tgamma`**, checked against the published hard-to-round cases by
-`tools/tmd_gamma64.c`. -/
+`tools/tmd/tmd_gamma64.c`. -/
 axiom tgamma_tmd : TgammaTMD
 
 end Mathri.TMD

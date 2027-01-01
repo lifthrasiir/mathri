@@ -1,6 +1,6 @@
 /-
 The polynomials of the half-angle kernel in binary64 (`Mathri.Asinh.F64.Half`), in Estrin's scheme, on
-the data of `tools/synth_half.py`:
+the data of `tools/gen/hyp/synth_half.py`:
 
 * `hq9`, degree 8: `s + s³·Q(s²)` within `2^-57·|s|` of `artanh s` (`hq9_ok`);
 * `hq4`, degree 3: within `2^-28·|s|` (`hq4_ok`).

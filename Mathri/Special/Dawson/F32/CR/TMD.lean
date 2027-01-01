@@ -1,7 +1,7 @@
 /-
 The axiom of `mathri_dawsonf_cr` (docs/dawsonf.md): the table-maker's dilemma on the 25-bit grid
 (binary32's values and their midpoints, `Mathri.F32.g25`), decided for every finite binary32
-`x ≥ 2^-13` but the powers of two from `2^24` on by `tools/tmd_dawsonf_cell.c 49` with MPFR:
+`x ≥ 2^-13` but the powers of two from `2^24` on by `tools/tmd/tmd_dawsonf_cell.c 49` with MPFR:
 1182793728 inputs. (At those powers `F(x)` lies above the grid point `1/(2x)` by less than any fixed
 margin; `Mathri.Special.Dawson.cell_pow` settles them.)
 
@@ -12,7 +12,7 @@ within `2^-49·F(x)` of `F(x)`.
 
 Audit: the list between the markers is the tool's output, byte for byte,
 
-    cc -O2 -o tmd_dawsonf_cell tools/tmd_dawsonf_cell.c -lmpfr -lgmp -lpthread -lm
+    cc -O2 -o tmd_dawsonf_cell tools/tmd/tmd_dawsonf_cell.c -lmpfr -lgmp -lpthread -lm
     ./tmd_dawsonf_cell 49 | diff - <(sed -n '/^-- BEGIN dawsonfCellNear/,/^-- END dawsonfCellNear/p' Mathri/Special/Dawson/F32/CR/TMD.lean)
 -/
 module
@@ -70,7 +70,7 @@ def DawsonfCell (near : List (Nat × Nat)) : Prop :=
     | none => ∃ n : ℕ, g25 n < dawsonR (val x) - 1 / 2 ^ 49 * dawsonR (val x) ∧
         dawsonR (val x) + 1 / 2 ^ 49 * dawsonR (val x) < g25 (n + 1)
 
-/-- **The axiom**, decided by `tools/tmd_dawsonf_cell.c 49`. -/
+/-- **The axiom**, decided by `tools/tmd/tmd_dawsonf_cell.c 49`. -/
 axiom dawsonf_cell : DawsonfCell dawsonfCellNear
 
 end Mathri.TMD

@@ -1,6 +1,6 @@
 /-
 The one axiom of the correctly rounded binary32 `cos`: the table-maker's dilemma, decided for every
-binary32 input by `tools/tmd_cosf.c` with MPFR, as `Mathri.Sin.F32.CR.TMD` for `sin`.
+binary32 input by `tools/tmd/tmd_cosf.c` with MPFR, as `Mathri.Sin.F32.CR.TMD` for `sin`.
 
 For a positive finite binary32 `x ≥ 2^-12`, either `x` is listed in `cosfHard` together with the
 word of `RN(cos x)`, or every real within `b(x) = 25·2^-54·|cos x| + h(x)` of `cos x` rounds the
@@ -9,7 +9,7 @@ evenness, and inputs below `2^-12` need no axiom (`Mathri.Cos.roundAt_cos_tiny`)
 
 Audit: the list between the markers is the tool's output, byte for byte,
 
-    cc -O2 -o tmd_cosf tools/tmd_cosf.c -lmpfr -lgmp -lpthread
+    cc -O2 -o tmd_cosf tools/tmd/tmd_cosf.c -lmpfr -lgmp -lpthread
     ./tmd_cosf | diff - <(sed -n '/^-- BEGIN cosfHard/,/^-- END cosfHard/p' Mathri/Cos/F32/CR/TMD.lean)
 -/
 module
@@ -93,7 +93,7 @@ def CosfTMD (hard : List (Nat × Nat)) : Prop :=
     | none => Model.roundAt fmt (Real.cos (val x) - cosfB (val x)) =
         Model.roundAt fmt (Real.cos (val x) + cosfB (val x))
 
-/-- **The axiom**, decided by `tools/tmd_cosf.c`. Its statement is also proved, in the kernel, by
+/-- **The axiom**, decided by `tools/tmd/tmd_cosf.c`. Its statement is also proved, in the kernel, by
 `Mathri.TMD.cosf_tmd_proved` (`Mathri.Cos.F32.CR.TMDProof`, in the optional target `MathriTMD`). -/
 axiom cosf_tmd : CosfTMD cosfHard
 

@@ -1,6 +1,6 @@
 /-
 The axioms of the correctly rounded binary32 `sind`, `cosd` and `tand`: the table-maker's dilemma,
-decided for every binary32 input by `tools/tmd_dif.c` with MPFR.
+decided for every binary32 input by `tools/tmd/tmd_dif.c` with MPFR.
 
 For a finite binary32 `a` with `0 < a < 2^39` where the function is finite and nonzero (`a` not a
 multiple of 180 for `sind`, not 90 more than one for `cosd`, not a multiple of 90 for `tand`), either
@@ -22,7 +22,7 @@ a midpoint, is hard in every binade.
 
 Audit: each list between the markers is the tool's output, byte for byte, e.g.
 
-    cc -O2 -o tmd_dif tools/tmd_dif.c -lmpfr -lgmp -lpthread -lm
+    cc -O2 -o tmd_dif tools/tmd/tmd_dif.c -lmpfr -lgmp -lpthread -lm
     ./tmd_dif > tmd_dif.txt
     diff <(sed -n '/^-- BEGIN sindfHard/,/^-- END sindfHard/p' tmd_dif.txt) \
          <(sed -n '/^-- BEGIN sindfHard/,/^-- END sindfHard/p' Mathri/Special/Deg/F32/CR/TMD.lean)
@@ -345,13 +345,13 @@ def tandfHard : List (Nat × Nat) := [
 -- END tandfHard
 ]
 
-/-- **The axiom of `sind`**, decided by `tools/tmd_dif.c sindf`. -/
+/-- **The axiom of `sind`**, decided by `tools/tmd/tmd_dif.c sindf`. -/
 axiom sindf_tmd : DifTMD .sin sindfHard
 
-/-- **The axiom of `cosd`**, decided by `tools/tmd_dif.c cosdf`. -/
+/-- **The axiom of `cosd`**, decided by `tools/tmd/tmd_dif.c cosdf`. -/
 axiom cosdf_tmd : DifTMD .cos cosdfHard
 
-/-- **The axiom of `tand`**, decided by `tools/tmd_dif.c tandf`. -/
+/-- **The axiom of `tand`**, decided by `tools/tmd/tmd_dif.c tandf`. -/
 axiom tandf_tmd : DifTMD .tan tandfHard
 
 end Mathri.TMD

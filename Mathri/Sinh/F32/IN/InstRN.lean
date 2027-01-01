@@ -44,7 +44,7 @@ theorem sinh_hard : inHardOK true (sinhInF S sinhEx) Mathri.TMD.sinhfInHard = tr
     wHalf, ofW, extF, rndF, f64w, S, Mathri.Exp.F32.Inst.E, Mathri.Exp2.F32.Inst.W, sinhEx, exIn,
     Mathri.TMD.sinhfInHard]
 
-/-- The hash of the exceptions (`tools/exhash.py --list sinhfInHard`). -/
+/-- The hash of the exceptions (`tools/gen/common/exhash.py --list sinhfInHard`). -/
 def sinhH : Mathri.IR.ExHash := ⟨0x17ea3977#32, 4⟩
 
 private theorem sinhH_ok : sinhH.use sinhEx = true :=

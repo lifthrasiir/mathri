@@ -10,11 +10,11 @@ hard-to-round cases of binary64 `log2`, whose results CORE-MATH lists in
 `src/binary64/log2/log2.wc` (https://gitlab.inria.fr/core-math/core-math) as significands: each
 `x0·2^e` is listed with `x0`, since `log2(x0·2^e) = log2 x0 + e`.
 
-Audit: `tools/tmd_log2.c` recomputes every listed significand at every exponent with MPFR, and the
+Audit: `tools/tmd/tmd_log2.c` recomputes every listed significand at every exponent with MPFR, and the
 `2^21` inputs around `1` and around `2^-1022`. The closest is `0x1.1ba39ff28e3eap-8`, at
 `2^-108.75·|log2 x|`. The bound `2^-114` leaves five bits for inputs the searches might have missed.
 
-    cc -O2 -o tmd_log2 tools/tmd_log2.c -lmpfr -lgmp
+    cc -O2 -o tmd_log2 tools/tmd/tmd_log2.c -lmpfr -lgmp
     ./tmd_log2 core-math/src/binary64/log2/log2.wc      # prints OK and exits with 0
 -/
 module
@@ -36,7 +36,7 @@ def Log2TMD : Prop :=
     Model.roundAt fmt (Real.logb 2 (val x) - log2B (val x)) =
       Model.roundAt fmt (Real.logb 2 (val x) + log2B (val x))
 
-/-- **The axiom**, checked against the published hard-to-round cases by `tools/tmd_log2.c`. -/
+/-- **The axiom**, checked against the published hard-to-round cases by `tools/tmd/tmd_log2.c`. -/
 axiom log2_tmd : Log2TMD
 
 end Mathri.TMD

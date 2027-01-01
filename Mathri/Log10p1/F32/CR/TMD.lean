@@ -2,7 +2,7 @@
 The axiom of the CellPoly `mathri_log10p1f_cr` (docs/log10p1f.md; docs/cellpoly.md): the
 table-maker's dilemma on the 25-bit grid (binary32's values and their midpoints,
 `Mathri.F32.g25`), for `F(x) = |log10(1 + x)|`, decided for every finite binary32 `x > -1`, `x ≠ 0`,
-but the seven `x = 10^k - 1` (`k = 1 … 7`, where `F(x) = k`), by `tools/tmd_log10p1f_cell.c 3 50`
+but the seven `x = 10^k - 1` (`k = 1 … 7`, where `F(x) = k`), by `tools/tmd/tmd_log10p1f_cell.c 3 50`
 with MPFR.
 
 For such an `x`, either `x` is listed in `log10p1fCellNear` (keyed on the word of `x`, of either
@@ -13,7 +13,7 @@ that are not listed.
 
 Audit: the list between the markers is the tool's output, byte for byte,
 
-    cc -O2 -o tmd_log10p1f_cell tools/tmd_log10p1f_cell.c -lmpfr -lgmp -lpthread
+    cc -O2 -o tmd_log10p1f_cell tools/tmd/tmd_log10p1f_cell.c -lmpfr -lgmp -lpthread
     ./tmd_log10p1f_cell 3 50 | diff - <(sed -n "/^-- BEGIN log10p1fCellNear/,/^-- END log10p1fCellNear/p" \
       Mathri/Log10p1/F32/CR/TMD.lean)
 -/
@@ -457,7 +457,7 @@ def Log10p1fCell (near : List (Nat × Nat)) : Prop :=
     | none => ∃ n : ℕ, g25 n < |Real.logb 10 (1 + val x)| - asinhfCellB |Real.logb 10 (1 + val x)| ∧
         |Real.logb 10 (1 + val x)| + asinhfCellB |Real.logb 10 (1 + val x)| < g25 (n + 1)
 
-/-- **The axiom of `log10p1f`**, decided by `tools/tmd_log10p1f_cell.c 3 50`. -/
+/-- **The axiom of `log10p1f`**, decided by `tools/tmd/tmd_log10p1f_cell.c 3 50`. -/
 axiom log10p1f_cell : Log10p1fCell log10p1fCellNear
 
 end Mathri.TMD

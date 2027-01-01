@@ -1,14 +1,14 @@
 /-
 The axioms of the correctly rounded binary32 `sinh(x)/x` and of its interval version: the table-maker's
 dilemma, decided for each of the 171,698,926 binary32 `x` from `2^-14` (`0x38800000`) up to the last one below the
-overflow threshold (`0x42bbeaed`) by `tools/tmd_sinhcf.c` with MPFR.
+overflow threshold (`0x42bbeaed`) by `tools/tmd/tmd_sinhcf.c` with MPFR.
 
 Below `2^-14` the result is 1, which needs no axiom, and the function is even. The margin `2·2^-53·|F|`
 bounds the error of a binary64 result within an ulp (`Mathri.Special.Sinhc.F32.CR.ker_close`).
 
 Audit: the lists between the markers are the tool's output, byte for byte,
 
-    cc -O2 -o tmd_sinhcf tools/tmd_sinhcf.c -lmpfr -lgmp -lpthread
+    cc -O2 -o tmd_sinhcf tools/tmd/tmd_sinhcf.c -lmpfr -lgmp -lpthread
     ./tmd_sinhcf sinhc | diff - <(sed -n "/^-- BEGIN/,/^-- END/p" Mathri/Special/Sinhc/F32/CR/TMD.lean)
 -/
 module
@@ -35,7 +35,7 @@ def sinhcfInHard : List (ℕ × ℕ × ℕ) := [
 -- END sinhcfInHard
 ]
 
-/-- **The axiom of `sinhcf`**, decided by `tools/tmd_sinhcf.c sinhc`. -/
+/-- **The axiom of `sinhcf`**, decided by `tools/tmd/tmd_sinhcf.c sinhc`. -/
 axiom sinhcf_tmd :
   WideTMD Mathri.Special.Sinhc.sinhcR (fun w => 0x38800000 ≤ w ∧ w ≤ 0x42bbeaed) sinhcfHard
 

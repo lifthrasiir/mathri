@@ -1,7 +1,7 @@
 /-
 The axiom of `mathri_log2f_cr` (docs/cellpoly.md): the table-maker's dilemma on the 25-bit grid
 (binary32's values and their midpoints, `Mathri.F32.g25`), decided for every positive finite
-binary32 input by `tools/tmd_log2f_cell.c log2f 48 50` with MPFR.
+binary32 input by `tools/tmd/tmd_log2f_cell.c log2f 48 50` with MPFR.
 
 For a finite binary32 `x > 0` that is no power of two, either `x` is listed in `log2fCellNear`
 with the cell `n` that holds `|log2 x|`, or the cell of `|log2 x|` holds every real within
@@ -13,7 +13,7 @@ computes exactly.
 
 Audit: the list between the markers is the tool's output, byte for byte,
 
-    cc -O2 -o tmd_log2f_cell tools/tmd_log2f_cell.c -lmpfr -lgmp -lpthread
+    cc -O2 -o tmd_log2f_cell tools/tmd/tmd_log2f_cell.c -lmpfr -lgmp -lpthread
     ./tmd_log2f_cell log2f 48 50 | diff - <(sed -n '/^-- BEGIN log2fCellNear/,/^-- END log2fCellNear/p' Mathri/Log2/F32/CR/CellPoly/TMD.lean)
 -/
 module
@@ -251,7 +251,7 @@ def Log2fCell (near : List (Nat × Nat)) : Prop :=
     | none => ∃ n : ℕ, g25 n < |Real.logb 2 (val x)| - log2fCellB (val x) ∧
         |Real.logb 2 (val x)| + log2fCellB (val x) < g25 (n + 1)
 
-/-- **The axiom**, decided by `tools/tmd_log2f_cell.c log2f 48 50`. -/
+/-- **The axiom**, decided by `tools/tmd/tmd_log2f_cell.c log2f 48 50`. -/
 axiom log2f_cell : Log2fCell log2fCellNear
 
 end Mathri.TMD

@@ -21,7 +21,7 @@ the domains' bounds no computation is needed: for `0x1.45f306dc9c883p+53 ≤ |x|
 and `1/2`; for `2^-60 ≤ |x| < π·2^-55`, `acospi x` lies at least `2^-61.7` from `1/2` and strictly
 between `1/2 - 2^-55` and `1/2 + 2^-54`.
 
-Audit: `tools/tmd_atanpi64.c in` recomputes the inputs of `tools/tmd_atanpi64.c` in these
+Audit: `tools/tmd/tmd_atanpi64.c in` recomputes the inputs of `tools/tmd/tmd_atanpi64.c` in these
 domains. The closest are `0x1.e1a235bab7461p+42` for `atanpi`, at `2^-112.97·|f x|`,
 `0x1.5cba89af1f855p-52` for `asinpi`, at `2^-111.74·|f x|`, and `0x1.6c6cbc45dc8dep-48` for
 `acospi`, at `2^-114.14·|f x|`. The bounds leave about five bits for inputs the searches might have missed.
@@ -36,7 +36,7 @@ On finite nonzero `y`, `x` with `|y| ≠ |x|` (where `atan2pi` is `±1/4` or `±
 (`min/max ≥ 2^-55`, or `x > 0` and `|y| < |x|`), no finite binary64 lies within
 `2^-224·|atan2pi(y, x)|` of `atan2pi(y, x)`. On the clamp `atan2pi(y, x)` lies within `2^-56.6` of
 `±1/2` or `±1`, and the programs decide by its side. As `atan2pi_tmd`, the axiom is used only to
-prove that no run of the accurate path fails. `tools/tmd_atanpi64.c in atan2pi` checks it on the
+prove that no run of the accurate path fails. `tools/tmd/tmd_atanpi64.c in atan2pi` checks it on the
 same pairs; the closest is
 `atan2pi(0x1.250cc8718b14dp+34, -0x1.ed53d39d579f3p+52)`, at `2^-149.86·|atan2pi(y, x)|`.
 
@@ -54,22 +54,22 @@ namespace Mathri.TMD
 
 open Mathri.F64 FloatLib.Floats Formats.BinaryInterchange Mathri.Real
 
-/-- **The axiom of `atanpi_in`**, checked by `tools/tmd_atanpi64.c in atanpi`. -/
+/-- **The axiom of `atanpi_in`**, checked by `tools/tmd/tmd_atanpi64.c in atanpi`. -/
 axiom atanpi_in_tmd : ∀ x : Binary64, Fin64 x → val x ≠ 0 → |val x| ≠ 1 → |val x| < 2 ^ 60 →
   ∀ y : Binary64, Fin64 y →
     |Real.arctan (val x) / Real.pi| / 2 ^ 118 < |val y - Real.arctan (val x) / Real.pi|
 
-/-- **The axiom of `asinpi_in`**, checked by `tools/tmd_atanpi64.c in asinpi`. -/
+/-- **The axiom of `asinpi_in`**, checked by `tools/tmd/tmd_atanpi64.c in asinpi`. -/
 axiom asinpi_in_tmd : ∀ x : Binary64, Fin64 x → val x ≠ 0 → |val x| < 1 →
   ∀ y : Binary64, Fin64 y →
     |Real.arcsin (val x) / Real.pi| / 2 ^ 117 < |val y - Real.arcsin (val x) / Real.pi|
 
-/-- **The axiom of `acospi_in`**, checked by `tools/tmd_atanpi64.c in acospi`. -/
+/-- **The axiom of `acospi_in`**, checked by `tools/tmd/tmd_atanpi64.c in acospi`. -/
 axiom acospi_in_tmd : ∀ x : Binary64, Fin64 x → 1 / 2 ^ 60 ≤ |val x| → |val x| < 1 →
   ∀ y : Binary64, Fin64 y →
     |Real.arccos (val x) / Real.pi| / 2 ^ 119 < |val y - Real.arccos (val x) / Real.pi|
 
-/-- **The axiom of `atan2pi_in`**, checked by `tools/tmd_atanpi64.c in atan2pi`. -/
+/-- **The axiom of `atan2pi_in`**, checked by `tools/tmd/tmd_atanpi64.c in atan2pi`. -/
 axiom atan2pi_in_tmd : ∀ y x : Binary64, Fin64 y → Fin64 x → val y ≠ 0 → val x ≠ 0 →
   |val y| ≠ |val x| →
   (1 / 2 ^ 55 ≤ min |val y| |val x| / max |val y| |val x| ∨ (0 < val x ∧ |val y| < |val x|)) →

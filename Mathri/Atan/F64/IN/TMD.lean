@@ -13,7 +13,7 @@ cases of binary64 `acos`, whose results CORE-MATH lists in `src/binary64/acos/ac
 (https://gitlab.inria.fr/core-math/core-math). These searches look for inputs near binary64 numbers
 as well as midpoints, for all rounding modes (BaCSeL's `-rnd_mode all`, `doc/bacsel.txt`).
 
-Audit: `tools/tmd_atan64.c in acos` recomputes every listed input, both signs, with MPFR, and the
+Audit: `tools/tmd/tmd_atan64.c in acos` recomputes every listed input, both signs, with MPFR, and the
 `2^21` inputs around each end of the program's branches. The closest is `0x1.fd737be914578p-11`, at
 `2^-115.88·|acos x|`. Below `2^-26`, where the list stops, it bounds each binade at once: there
 `acos x = π/2 ∓ |x| ∓ s(|x|)` with `s(t) = asin t - t` below an ulp of `x`, and `x` lies on the grid
@@ -22,7 +22,7 @@ bound `2^-119` is what the accurate path reaches (`2^-130`) through the truncati
 `mathri_log2_in` (`Mathri.Log2.l64OutTZ_encl`), and leaves three bits for inputs the searches might
 have missed.
 
-    cc -O2 -o tmd_atan64 tools/tmd_atan64.c -lmpfr -lgmp
+    cc -O2 -o tmd_atan64 tools/tmd/tmd_atan64.c -lmpfr -lgmp
     ./tmd_atan64 in acos core-math/src/binary64/acos/acos.wc      # prints OK and exits with 0
 
 ## `atan` and `asin`
@@ -34,7 +34,7 @@ These are the inputs of the programs' main paths. CORE-MATH's lists `atan/atan.w
 them the programs need no axiom (`atan x` lies strictly between `x` and the binary64 before it
 toward zero, `asin x` between `x` and the one after it).
 
-Audit: `tools/tmd_atan64.c in atan` and `in asin` recompute every listed input in these domains,
+Audit: `tools/tmd/tmd_atan64.c in atan` and `in asin` recompute every listed input in these domains,
 both signs, and the `2^21` inputs around each end of the branches. The closest are
 `0x1.e000000000546p-21` for `atan`, at `2^-126.42·|atan x|`, and `0x1.dfffffffff02ep-20` for `asin`,
 at `2^-126.01·|asin x|`. They belong to families near `1.875·2^-k`, where `x - x³/3` (`x + x³/6`)
@@ -61,7 +61,7 @@ def AcosInTMD : Prop :=
   ∀ x : Binary64, Fin64 x → |val x| ≤ 1 → val x ≠ 1 →
     ∀ y : Binary64, Fin64 y → |Real.arccos (val x)| / 2 ^ 119 < |val y - Real.arccos (val x)|
 
-/-- **The axiom**, checked against the published hard-to-round cases by `tools/tmd_atan64.c in`. -/
+/-- **The axiom**, checked against the published hard-to-round cases by `tools/tmd/tmd_atan64.c in`. -/
 axiom acos_in_tmd : AcosInTMD
 
 /-- The statement of the axiom of `atan_in`. -/
@@ -69,7 +69,7 @@ def AtanInTMD : Prop :=
   ∀ x : Binary64, Fin64 x → 1 / 2 ^ 27 ≤ |val x| → |val x| < 2 ^ 54 →
     ∀ y : Binary64, Fin64 y → |Real.arctan (val x)| / 2 ^ 132 < |val y - Real.arctan (val x)|
 
-/-- **The axiom of `atan_in`**, checked by `tools/tmd_atan64.c in atan`. -/
+/-- **The axiom of `atan_in`**, checked by `tools/tmd/tmd_atan64.c in atan`. -/
 axiom atan_in_tmd : AtanInTMD
 
 /-- The statement of the axiom of `asin_in`. -/
@@ -77,7 +77,7 @@ def AsinInTMD : Prop :=
   ∀ x : Binary64, Fin64 x → 1 / 2 ^ 26 ≤ |val x| → |val x| < 1 →
     ∀ y : Binary64, Fin64 y → |Real.arcsin (val x)| / 2 ^ 132 < |val y - Real.arcsin (val x)|
 
-/-- **The axiom of `asin_in`**, checked by `tools/tmd_atan64.c in asin`. -/
+/-- **The axiom of `asin_in`**, checked by `tools/tmd/tmd_atan64.c in asin`. -/
 axiom asin_in_tmd : AsinInTMD
 
 end Mathri.TMD

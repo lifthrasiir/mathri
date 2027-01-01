@@ -1,6 +1,6 @@
 /-
 The axioms of `mathri_sindf_in`, `mathri_cosdf_in` and `mathri_tandf_in`: the strict table-maker's
-dilemma, decided for every binary32 input by `tools/tmd_dif.c` with MPFR (`tools/tmd_in.h`).
+dilemma, decided for every binary32 input by `tools/tmd/tmd_dif.c` with MPFR (`tools/tmd/tmd_in.h`).
 
 For a finite binary32 `a` with `0 < a < 2^39` where `f(a)` is not rational (`Mathri.TMD.difExactPt`),
 and `a ≥ 2^-7` for `cosd`, either `a` is listed together with the words of `RD(f(a))` and `RU(f(a))`,
@@ -87,13 +87,13 @@ def DifInTMD (fn : PiFn) (hard : List (Nat × Nat × Nat)) : Prop :=
     | none => ∀ y : Binary32, Fin32 y →
         difB fn (val x / 180) < |val y - pifR fn (val x / 180)|
 
-/-- **The axiom of `sindf_in`**, decided by `tools/tmd_dif.c`. -/
+/-- **The axiom of `sindf_in`**, decided by `tools/tmd/tmd_dif.c`. -/
 axiom sindf_in_tmd : DifInTMD .sin sindfInHard
 
-/-- **The axiom of `cosdf_in`**, decided by `tools/tmd_dif.c`. -/
+/-- **The axiom of `cosdf_in`**, decided by `tools/tmd/tmd_dif.c`. -/
 axiom cosdf_in_tmd : DifInTMD .cos cosdfInHard
 
-/-- **The axiom of `tandf_in`**, decided by `tools/tmd_dif.c`. -/
+/-- **The axiom of `tandf_in`**, decided by `tools/tmd/tmd_dif.c`. -/
 axiom tandf_in_tmd : DifInTMD .tan tandfInHard
 
 end Mathri.TMD

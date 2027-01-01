@@ -1,6 +1,6 @@
 /-
 The one axiom of `mathri_expf_in`: the strict table-maker's dilemma, decided for every binary32
-input by `tools/tmd_expf.c in` with MPFR (`tools/tmd_in.h`).
+input by `tools/tmd/tmd_expf.c in` with MPFR (`tools/tmd/tmd_in.h`).
 
 For a finite binary32 `x` with `-150·log 2 < x < 128·log 2` and `|x| ≥ 2^-24`, either `x` is
 listed in `expfInHard` together with the words of `RD(e^x)` and `RU(e^x)`, which differ only when
@@ -11,7 +11,7 @@ binary32 values.
 
 Audit: the list between the markers is the tool's output, byte for byte,
 
-    cc -O2 -o tmd_expf tools/tmd_expf.c -lmpfr -lgmp -lpthread
+    cc -O2 -o tmd_expf tools/tmd/tmd_expf.c -lmpfr -lgmp -lpthread
     ./tmd_expf in | diff - <(sed -n '/^-- BEGIN expfInHard/,/^-- END expfInHard/p' Mathri/Exp/F32/IN/TMD.lean)
 -/
 module
@@ -69,7 +69,7 @@ def ExpfInTMD (hard : List (Nat × Nat × Nat)) : Prop :=
         (l ≠ h → ∀ z : Binary32, Fin32 z → val z ≠ Real.exp (val x))
     | none => ∀ y : Binary32, Fin32 y → expfB (val x) < |val y - Real.exp (val x)|
 
-/-- **The axiom**, decided by `tools/tmd_expf.c in`. Its statement is also proved, in the kernel, by
+/-- **The axiom**, decided by `tools/tmd/tmd_expf.c in`. Its statement is also proved, in the kernel, by
 `Mathri.TMD.expf_in_tmd_proved` (`Mathri.Exp.F32.IN.TMDProof`, in the optional target `MathriTMD`). -/
 axiom expf_in_tmd : ExpfInTMD expfInHard
 

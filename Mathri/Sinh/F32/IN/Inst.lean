@@ -93,7 +93,7 @@ def Ein : List (ℕ × ℕ) := [
   (0x3d609528, 0x3ff0062890000001),
   (0xbd609528, 0x3ff0062890000001)]
 
-/-- The perfect hash of `Ein` (`tools/exhash.py`). -/
+/-- The perfect hash of `Ein` (`tools/gen/common/exhash.py`). -/
 def Hin : Mathri.IR.ExHash := ⟨0x070bcaa5#32, 3⟩
 
 theorem hashIn : Ein = [] ∨ cpHashOK Hin Ein = true := Or.inr (by decide +kernel)

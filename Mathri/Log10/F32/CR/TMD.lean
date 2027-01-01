@@ -1,7 +1,7 @@
 /-
 The axiom of `mathri_log10f_cr` (docs/cellpoly.md, docs/log10f.md): the table-maker's dilemma on the
 25-bit grid (binary32's values and their midpoints, `Mathri.F32.g25`), decided for every positive
-finite binary32 input with MPFR by `tools/tmd_log10f_cell.c log10f 48 50` (`tools/tmd_log2f_cell.c`
+finite binary32 input with MPFR by `tools/tmd/tmd_log10f_cell.c log10f 48 50` (`tools/tmd/tmd_log2f_cell.c`
 with `mpfr_log10`), as `Mathri.TMD.logf_cell` for `logf`.
 
 For a finite binary32 `x > 0` other than the powers of ten `10^k` (`k = 0 … 10`, `log10fExact`),
@@ -11,7 +11,7 @@ either `x` is listed in `log10fCellNear` with the cell `n` that holds `|log10 x|
 
 Audit: the list between the markers is the tool's output, byte for byte (92 inputs),
 
-    cc -O2 -o tmd_log10f_cell tools/tmd_log10f_cell.c -lmpfr -lgmp -lpthread
+    cc -O2 -o tmd_log10f_cell tools/tmd/tmd_log10f_cell.c -lmpfr -lgmp -lpthread
     ./tmd_log10f_cell log10f 48 50 | diff - <(sed -n '/^-- BEGIN log10fCellNear/,/^-- END log10fCellNear/p' Mathri/Log10/F32/CR/TMD.lean)
 -/
 module

@@ -1,6 +1,6 @@
 /-
 The polynomial of the half-angle kernel in binary32 (`Mathri.Asinh.F32.Half`), in Estrin's scheme, on the
-data of `tools/synth_half.py`: `hq4`, degree 3: `s + s³·Q(s²)` within `2^-28·|s|` of `artanh s` (`hq4_ok`).
+data of `tools/gen/hyp/synth_half.py`: `hq4`, degree 3: `s + s³·Q(s²)` within `2^-28·|s|` of `artanh s` (`hq4_ok`).
 
 `Ap v x e M`: `v` is within `e` of `x`, `|x| ≤ M`; it follows the errors through the products and FMAs.
 -/

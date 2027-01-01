@@ -44,7 +44,7 @@ interval versions (`Mathri.Pi.F32.IN.Inst`) build on. -/
 theorem ok_p0 (fn : PiFn) : PfOK P W fn [] (some 0) :=
   ⟨inst, sn, cs, zero_ok, rfl, ⟨rfl, rfl⟩⟩
 
-/-- The hashes of the exceptions (`tools/exhash.py --list sinpifHard`, and so on). -/
+/-- The hashes of the exceptions (`tools/gen/common/exhash.py --list sinpifHard`, and so on). -/
 def sinH : Mathri.IR.ExHash := ⟨0x995975b5#32, 3⟩
 def cosH : Mathri.IR.ExHash := ⟨0xf53f8385#32, 4⟩
 def tanH : Mathri.IR.ExHash := ⟨0xc94bdd21#32, 5⟩

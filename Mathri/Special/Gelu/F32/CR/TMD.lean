@@ -7,7 +7,7 @@ the cell `n` of the grid that holds `|gelu x|`: `|gelu x|` lies strictly between
 and `n + 1` (`Mathri.F32.g25`), which decides its rounding in every mode. Elsewhere theorems give
 the cell (`Mathri.Special.Silu.gate_side`).
 
-It is decided by `tools/tmd_gatef_cell.c`, which encloses `gelu x` with MPFR for each of the
+It is decided by `tools/tmd/tmd_gatef_cell.c`, which encloses `gelu x` with MPFR for each of the
 489029632 inputs: 96 are listed, 1395 s on 2 threads of a cloud x86 machine.
 -/
 module
@@ -122,7 +122,7 @@ def gelufCellNear : List (Nat × Nat) := [
 -- END gelufCellNear
 ]
 
-/-- **The axiom**, decided by `tools/tmd_gatef_cell.c gelu 48`: for every binary32 `x` with
+/-- **The axiom**, decided by `tools/tmd/tmd_gatef_cell.c gelu 48`: for every binary32 `x` with
 `2^-26 ≤ |x|, -14.375 < x < 6`, either `x` is listed with the cell of `|gelu x|`, or `|gelu x|` lies in a
 cell with the margin `2^-48·|gelu x|` on both sides (`Mathri.Special.Silu.ActCell`). -/
 axiom geluf_cell : Mathri.Special.Silu.ActCell Mathri.Special.Gelu.gelu (-(115 / 8)) (6) gelufCellNear

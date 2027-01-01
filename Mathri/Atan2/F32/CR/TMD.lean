@@ -1,7 +1,7 @@
 /-
 The axiom of the correctly rounded binary32 `atan2`: the table-maker's dilemma, decided for every
 pair of finite nonzero binary32 `y`, `x` outside the tiny range (`x > 0`, `|y/x| < 2^-27`, proved
-apart in `Mathri.Atan2.F32.Tiny`) by `tools/tmd_atan2f.c` with continued fractions and MPFR.
+apart in `Mathri.Atan2.F32.Tiny`) by `tools/tmd/tmd_atan2f.c` with continued fractions and MPFR.
 
 Up to a common power of two, `|y/x| = (Y/X)·2^d` with integers `2^23 ≤ Y, X < 2^24`. For each
 rounding boundary `m` (a midpoint of consecutive positive binary32) of `2^-27 - 2^-52 ≤ m < π`, a
@@ -17,7 +17,7 @@ tool checks them all. It found two, both at `2^-89.15·m`:
 
 Audit:
 
-    cc -O2 -o tmd_atan2f tools/tmd_atan2f.c -lmpfr -lgmp -lpthread
+    cc -O2 -o tmd_atan2f tools/tmd/tmd_atan2f.c -lmpfr -lgmp -lpthread
     ./tmd_atan2f 80
 
 prints the two ratios and the summary `# midpoints 0x31ffffff..0x40490fda, T = 2^-80: 2 hard

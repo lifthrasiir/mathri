@@ -1,7 +1,7 @@
 /-
 The axiom of `mathri_acospif_cr` (docs/acospif.md): the table-maker's dilemma on the 25-bit grid
 (binary32's values and their midpoints, `Mathri.F32.g25`), decided with MPFR by
-`tools/tmd_atanpif.c acospif 1 48`.
+`tools/tmd/tmd_atanpif.c acospif 1 48`.
 
 For a finite binary32 `x` with `2^-25 ≤ |x| < 1`, either the word of `x` is listed in
 `acospifCellNear` with the cell `n` that holds `acospi x = arccos(x)/π`, or the cell of
@@ -13,7 +13,7 @@ one of the two cells next to `1/2`, where the program needs no axiom; `acospi(±
 Audit: the list between the markers is the tool's output, byte for byte,
 
     CM=../core-math/src/binary64
-    cc -O2 -o tmd_atanpif tools/tmd_atanpif.c $CM/atanpi/atanpi.c $CM/asinpi/asinpi.c \
+    cc -O2 -o tmd_atanpif tools/tmd/tmd_atanpif.c $CM/atanpi/atanpi.c $CM/asinpi/asinpi.c \
       $CM/acospi/acospi.c -lmpfr -lgmp -lpthread -lm
     ./tmd_atanpif acospif 1 48 | diff - <(sed -n '/^-- BEGIN acospifCellNear$/,/^-- END acospifCellNear$/p' Mathri/Atanpi/F32/CR/AcosTMD.lean)
 -/
@@ -123,7 +123,7 @@ def AcospifCell (near : List (Nat × Nat)) : Prop :=
     | none => ∃ n : ℕ, g25 n < Real.arccos (val x) / Real.pi - acospifCellB (val x) ∧
         Real.arccos (val x) / Real.pi + acospifCellB (val x) < g25 (n + 1)
 
-/-- **The axiom**, decided by `tools/tmd_atanpif.c acospif 1 48`. -/
+/-- **The axiom**, decided by `tools/tmd/tmd_atanpif.c acospif 1 48`. -/
 axiom acospif_cell : AcospifCell acospifCellNear
 
 end Mathri.TMD

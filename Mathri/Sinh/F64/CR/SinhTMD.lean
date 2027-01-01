@@ -11,7 +11,7 @@ for hard-to-round cases of binary64 `sinh`, whose results CORE-MATH lists in
 `src/binary64/sinh/sinh.wc` (https://gitlab.inria.fr/core-math/core-math). `sinh` is odd and
 rounding to nearest is symmetric, so the inputs `x ≥ 2^-26` cover all.
 
-Audit: `tools/tmd_hyp64.c` recomputes every listed input with MPFR, and the `2^20` words around
+Audit: `tools/tmd/tmd_hyp64.c` recomputes every listed input with MPFR, and the `2^20` words around
 `2^-26`, `2^-27`, `1/8`, `19`, `26` and below the overflow threshold, both signs. The closest is
 `0x1.897374d74de2ap-13`, at `2^-110.09·|sinh x|`. The bound `2^-118` leaves seven bits for inputs the
 searches might have missed; the accurate paths (`Mathri.Sinh.shAccSPath_spec`, `shAccBPath_spec`)

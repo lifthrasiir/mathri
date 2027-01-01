@@ -7,7 +7,7 @@ binary32 values and their midpoints), each with the cell `n` of the grid that ho
 `erfi x` lies strictly between the grid points `n` and `n + 1` (`Mathri.F32.g25`), which decides its
 rounding in every mode. `erfi` is odd.
 
-It is decided by `tools/tmd_erfif_cell.c`, which computes `erfi x` with MPFR for each of the
+It is decided by `tools/tmd/tmd_erfif_cell.c`, which computes `erfi x` with MPFR for each of the
 1092163287 inputs: 124 are listed, 272 s on 4 threads of a cloud x86 machine.
 -/
 module
@@ -161,7 +161,7 @@ def ErfifCell (near : List (Nat × Nat)) : Prop :=
         g25 n < Mathri.Special.Erfi.erfi (val x) - 1 / 2 ^ 49 * Mathri.Special.Erfi.erfi (val x) ∧
         Mathri.Special.Erfi.erfi (val x) + 1 / 2 ^ 49 * Mathri.Special.Erfi.erfi (val x) < g25 (n + 1)
 
-/-- **The axiom**, decided by `tools/tmd_erfif_cell.c 49`. -/
+/-- **The axiom**, decided by `tools/tmd/tmd_erfif_cell.c 49`. -/
 axiom erfif_cell : ErfifCell erfifCellNear
 
 end Mathri.TMD

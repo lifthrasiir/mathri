@@ -11,12 +11,12 @@ hard-to-round cases of binary64 `exp2`, whose results CORE-MATH lists in
 `src/binary64/exp2/exp2.wc` (https://gitlab.inria.fr/core-math/core-math), inputs of both signs.
 Integers are no hard cases: `2^x` is a binary64 number there.
 
-Audit: `tools/tmd_exp2.c` recomputes every listed input with MPFR, and the `2^21` inputs around each
+Audit: `tools/tmd/tmd_exp2.c` recomputes every listed input with MPFR, and the `2^21` inputs around each
 of the two crossings of tiny inputs with the midpoints `1 - 2^-54` and `1 + 2^-53`. The closest is
 `0x1.e4596526bf94dp-10`, at `2^-112.54·2^x` (CORE-MATH's `exp2.c` returns it from a table). The
 bound `2^-118` leaves five bits for inputs the searches might have missed.
 
-    cc -O2 -o tmd_exp2 tools/tmd_exp2.c -lmpfr -lgmp
+    cc -O2 -o tmd_exp2 tools/tmd/tmd_exp2.c -lmpfr -lgmp
     ./tmd_exp2 core-math/src/binary64/exp2/exp2.wc      # prints OK and exits with 0
 -/
 module
@@ -38,7 +38,7 @@ def Exp2TMD : Prop :=
     Model.roundAt fmt ((2 : ℝ) ^ val x - exp2B (val x)) =
       Model.roundAt fmt ((2 : ℝ) ^ val x + exp2B (val x))
 
-/-- **The axiom**, checked against the published hard-to-round cases by `tools/tmd_exp2.c`. -/
+/-- **The axiom**, checked against the published hard-to-round cases by `tools/tmd/tmd_exp2.c`. -/
 axiom exp2_tmd : Exp2TMD
 
 end Mathri.TMD

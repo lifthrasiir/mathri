@@ -13,7 +13,7 @@ published searches for hard-to-round cases of binary64 `sin`, whose results CORE
 inputs near binary64 numbers as well as midpoints, for all rounding modes (BaCSeL's
 `-rnd_mode all`), and the list holds about as many of each kind. It starts at
 `0x1.7137449123d0bp-26`; below it `sin x` moves monotonically toward a binary64 and stays far from
-it (`tools/tmd_sin.c` checks both ends).
+it (`tools/tmd/tmd_sin.c` checks both ends).
 
 The exceptions, with their distances relative to `|sin x|`:
 
@@ -24,11 +24,11 @@ The exceptions, with their distances relative to `|sin x|`:
     0x1.b951f1572eba5p+23   2^-119.06
     0x1.6ac5b262ca1ffp+849  2^-122.78
 
-Audit: `tools/tmd_sin.c in` recomputes every listed input with MPFR and checks the exceptions' ends.
+Audit: `tools/tmd/tmd_sin.c in` recomputes every listed input with MPFR and checks the exceptions' ends.
 Of the others, the closest is `0x1.504cac51f1eafp+131`, at `2^-118.86·|sin x|`. The bound `2^-124`
 leaves five bits for inputs the searches might have missed.
 
-    cc -O2 -o tmd_sin tools/tmd_sin.c -lmpfr -lgmp
+    cc -O2 -o tmd_sin tools/tmd/tmd_sin.c -lmpfr -lgmp
     ./tmd_sin in core-math/src/binary64/sin/sin.wc   # prints OK and exits with 0
 -/
 module
@@ -65,7 +65,7 @@ def SinInTMD : Prop :=
       Real.sin (val (ExecFloat.Binary.ofNatBits h.1 : Binary64)) <
         val (ExecFloat.Binary.ofNatBits h.2.2 : Binary64)
 
-/-- **The axiom**, checked against the published hard-to-round cases by `tools/tmd_sin.c in`. -/
+/-- **The axiom**, checked against the published hard-to-round cases by `tools/tmd/tmd_sin.c in`. -/
 axiom sin_in_tmd : SinInTMD
 
 end Mathri.TMD

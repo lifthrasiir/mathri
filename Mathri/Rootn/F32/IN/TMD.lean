@@ -8,7 +8,7 @@ For a positive finite binary32 `x` and an integer `0 < |n| < 2^32`, with `v = x^
 often a binary32 (`8^(1/3)`, `x^(1/1)`): the program decides that case with the axiom.
 
 What decides it: `v` lies within `d·v` of a binary32 `y` only if `x = v^n` lies within about `|n|·d`
-of `y^n`. `tools/tmd_rootnf.c in` runs over every positive binary32 `y` (the subnormal ones
+of `y^n`. `tools/tmd/tmd_rootnf.c in` runs over every positive binary32 `y` (the subnormal ones
 included) and both signs of `n`, taking `|n| = 1, 2, …` while `y^n` stays in `[2^-150, 2^128]`, as
 for `rootnf_tmd`. Left out: `n = 1` (`v = x`, a binary32) and `y = 1` (`v = 1` only for `x = 1`;
 for `x ≠ 1`, `|log2 v| ≥ 2^-24/|n|`, so `|v - 1| > 2^-57·v` for `|n| < 2^32`). Below `2^-150` the
@@ -23,7 +23,7 @@ The filter's distances agree with MPFR's within `2^-33.46` relatively on all the
 
 Audit:
 
-    cc -O2 -o tmd_rootnf tools/tmd_rootnf.c -lmpfr -lgmp -lpthread
+    cc -O2 -o tmd_rootnf tools/tmd/tmd_rootnf.c -lmpfr -lgmp -lpthread
     ./tmd_rootnf in 100 10 64     # 10 threads: about 5 min
 -/
 module

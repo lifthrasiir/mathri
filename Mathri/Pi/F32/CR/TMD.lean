@@ -1,6 +1,6 @@
 /-
 The axioms of the correctly rounded binary32 `sinpi`, `cospi` and `tanpi`: the table-maker's
-dilemma, decided for every binary32 input by `tools/tmd_pif.c` with MPFR.
+dilemma, decided for every binary32 input by `tools/tmd/tmd_pif.c` with MPFR.
 
 For a finite binary32 `a` with `0 < a < 2^24` where the function is finite and nonzero (`a` not an
 integer for `sinpi`, not a half-integer for `cospi`, neither for `tanpi`), either `a` is listed
@@ -15,7 +15,7 @@ These are the error bounds of the kernel of `sinf_cr` at the exact reduced argum
 
 Audit: each list between the markers is the tool's output, byte for byte, e.g.
 
-    cc -O2 -o tmd_pif tools/tmd_pif.c -lmpfr -lgmp -lpthread
+    cc -O2 -o tmd_pif tools/tmd/tmd_pif.c -lmpfr -lgmp -lpthread
     ./tmd_pif sinpif | diff - <(sed -n '/^-- BEGIN sinpifHard/,/^-- END sinpifHard/p' Mathri/Pi/F32/CR/TMD.lean)
 -/
 module
@@ -109,17 +109,17 @@ def tanpifHard : List (Nat × Nat) := [
 -- END tanpifHard
 ]
 
-/-- **The axiom of `sinpi`**, decided by `tools/tmd_pif.c sinpif`. Its statement is also proved, in
+/-- **The axiom of `sinpi`**, decided by `tools/tmd/tmd_pif.c sinpif`. Its statement is also proved, in
 the kernel, by `Mathri.TMD.sinpif_tmd_proved` (`Mathri.Pi.F32.CR.TMDPi`, in the optional target
 `MathriTMD`). -/
 axiom sinpif_tmd : PifTMD .sin sinpifHard
 
-/-- **The axiom of `cospi`**, decided by `tools/tmd_pif.c cospif`. Its statement is also proved, in
+/-- **The axiom of `cospi`**, decided by `tools/tmd/tmd_pif.c cospif`. Its statement is also proved, in
 the kernel, by `Mathri.TMD.cospif_tmd_proved` (`Mathri.Pi.F32.CR.TMDPi`, in the optional target
 `MathriTMD`). -/
 axiom cospif_tmd : PifTMD .cos cospifHard
 
-/-- **The axiom of `tanpi`**, decided by `tools/tmd_pif.c tanpif`. Its statement is also proved, in
+/-- **The axiom of `tanpi`**, decided by `tools/tmd/tmd_pif.c tanpif`. Its statement is also proved, in
 the kernel, by `Mathri.TMD.tanpif_tmd_proved` (`Mathri.Pi.F32.CR.TMDTan`, in the optional target
 `MathriTMD`). -/
 axiom tanpif_tmd : PifTMD .tan tanpifHard

@@ -26,7 +26,7 @@ def E : List (ℕ × ℕ) := Mathri.Atan.F32.CR.CellPoly.Gen.E ++ [
   (0x45cc6129, 0x3ff9215af8000000),
   (0x47b8d9fa, 0x3ff921f038000000)]
 
-/-- The perfect hash of the listed words (`tools/exhash.py`). -/
+/-- The perfect hash of the listed words (`tools/gen/common/exhash.py`). -/
 def H : Mathri.IR.ExHash := ⟨0x51c782d3#32, 3⟩
 
 set_option maxRecDepth 100000 in

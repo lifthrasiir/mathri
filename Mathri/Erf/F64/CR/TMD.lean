@@ -16,13 +16,13 @@ numbers, which hold every input within about `2^-95·|erf x|` of a point of the 
 to a relative `x²/3 < 2^-123`, so the hard cases of the binades the list skips are those of
 `[2^-61, 2^-60)` scaled, as its header says; the audit evaluates these in every skipped binade.
 
-Audit: `tools/tmd_erf64.c` recomputes with MPFR at 640 bits every listed input, both signs, the
+Audit: `tools/tmd/tmd_erf64.c` recomputes with MPFR at 640 bits every listed input, both signs, the
 scaled inputs of the skipped binades, the 16 least subnormals and the `2^14` inputs around each end
 of the programs' branches. The closest are `0x1.51f3182edb17ap-36`, at `2^-114.22·|erf x|` from a
 midpoint, and `0x1.8430fefa15ceap-54`, at `2^-110.78·|erf x|` from a binary64. The bound leaves
 4.8 bits for inputs the searches might have missed.
 
-    cc -O2 -o tmd_erf64 tools/tmd_erf64.c -lmpfr -lgmp
+    cc -O2 -o tmd_erf64 tools/tmd/tmd_erf64.c -lmpfr -lgmp
     ./tmd_erf64 core-math/src/binary64/erf/erf.wc       # prints OK and exits with 0
 -/
 module
@@ -43,7 +43,7 @@ def ErfTMD : Prop :=
     ∀ n : ℕ, |FloatLib.Numerics.erf (val x)| / 2 ^ 119 < abs (g54 n - |FloatLib.Numerics.erf (val x)|)
 
 /-- **The axiom of `erf`**, checked against the published hard-to-round cases by
-`tools/tmd_erf64.c`. -/
+`tools/tmd/tmd_erf64.c`. -/
 axiom erf_tmd : ErfTMD
 
 end Mathri.TMD

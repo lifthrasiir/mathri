@@ -27,7 +27,7 @@ theorem hw_ok : hardWords Mathri.TMD.sinfInHard = true := by decide +kernel
 theorem ex_ok : ex.all (fun p => (Mathri.TMD.sinfInHard.lookup p.1.toNat).isSome) = true := by
   decide +kernel
 
-/-- The hash of the exceptions (`tools/exhash.py --list sinfInHard`). -/
+/-- The hash of the exceptions (`tools/gen/common/exhash.py --list sinfInHard`). -/
 def exH : Mathri.IR.ExHash := ⟨0x5bcfd815#32, 8⟩
 
 private theorem exH_ok : exH.use ex = true :=

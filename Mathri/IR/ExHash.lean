@@ -4,7 +4,7 @@ hard cases: a list `ex` of `(key, value)` words, read first match first (`exLook
 keys one after another costs a comparison per key; instead the program reads one slot of a table,
 `(key * mul) >>> (32 - bits)`, and compares the key stored there.
 
-The multiplier and the width (`ExHash`) are found outside Lean (`tools/exhash.py`) for the known
+The multiplier and the width (`ExHash`) are found outside Lean (`tools/gen/common/exhash.py`) for the known
 keys; Lean builds the tables from the list (`ExHash.keys`, `ExHash.vals`) and checks them
 (`ExHash.ok`, by `decide`): every key sits in its own slot, and a slot's stored key either hashes
 elsewhere or is listed with the stored value. Then the table lookup is the list lookup

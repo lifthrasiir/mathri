@@ -18,15 +18,15 @@ numbers, which hold every input within about `2^-95·erfc x` of a point of the g
 comes close: near `0`, `erfc x = 1 ∓ d` with `d ≈ 2|x|/√π` between `2^-54.9` and the first listed
 input, where the midpoint `1 - 2^-54` (`1 + 2^-53`) is reached; below the negative list `erfc x`
 is within `2^-53.9` of `2` and the midpoint `2 - 2^-53` recedes; past the positive list
-`erfc x < 2^-1075` decreases (`tools/tmd_erfc64.c` states each argument).
+`erfc x < 2^-1075` decreases (`tools/tmd/tmd_erfc64.c` states each argument).
 
-Audit: `tools/tmd_erfc64.c` recomputes with MPFR at 640 bits every listed input and the `2^14`
+Audit: `tools/tmd/tmd_erfc64.c` recomputes with MPFR at 640 bits every listed input and the `2^14`
 inputs on each side of the ends of the domain, of the list and of the program's branches. The
 closest are `0x1.32cf39dceda5ap-16`, at `2^-112.93·erfc x` from a midpoint, and
 `0x1.0ca37ce17afa6p+1`, at `2^-111.10·erfc x` from a binary64. The bound leaves 4.9 bits for inputs
 the searches might have missed.
 
-    cc -O2 -o tmd_erfc64 tools/tmd_erfc64.c -lmpfr -lgmp
+    cc -O2 -o tmd_erfc64 tools/tmd/tmd_erfc64.c -lmpfr -lgmp
     ./tmd_erfc64 core-math/src/binary64/erfc/erfc.wc       # prints OK and exits with 0
 -/
 module
@@ -48,7 +48,7 @@ def ErfcTMD : Prop :=
       abs (g54 n - FloatLib.Numerics.erfc (val x))
 
 /-- **The axiom of `erfc`**, checked against the published hard-to-round cases by
-`tools/tmd_erfc64.c`. -/
+`tools/tmd/tmd_erfc64.c`. -/
 axiom erfc_tmd : ErfcTMD
 
 end Mathri.TMD

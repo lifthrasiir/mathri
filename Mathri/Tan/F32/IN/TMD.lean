@@ -1,6 +1,6 @@
 /-
 The one axiom of `mathri_tanf_in`: the strict table-maker's dilemma, decided for every binary32
-input by `tools/tmd_tanf.c in` with MPFR (`tools/tmd_in.h`), as `Mathri.Sin.F32.IN.TMD` for `sin`.
+input by `tools/tmd/tmd_tanf.c in` with MPFR (`tools/tmd/tmd_in.h`), as `Mathri.Sin.F32.IN.TMD` for `sin`.
 
 For a finite binary32 `x ≥ 2^-12`, either `x` is listed in `tanfInHard` together with the
 words of `RD(tan x)` and `RU(tan x)`, which differ only when `tan x` is no binary32, or no binary32
@@ -11,7 +11,7 @@ the program takes its own path.
 
 Audit: the list between the markers is the tool's output, byte for byte,
 
-    cc -O2 -o tmd_tanf tools/tmd_tanf.c -lmpfr -lgmp -lpthread
+    cc -O2 -o tmd_tanf tools/tmd/tmd_tanf.c -lmpfr -lgmp -lpthread
     ./tmd_tanf in | diff - <(sed -n '/^-- BEGIN tanfInHard/,/^-- END tanfInHard/p' Mathri/Tan/F32/IN/TMD.lean)
 -/
 module
@@ -160,7 +160,7 @@ def TanfInTMD (hard : List (Nat × Nat × Nat)) : Prop :=
         (l ≠ h → ∀ z : Binary32, Fin32 z → val z ≠ Real.tan (val x))
     | none => ∀ y : Binary32, Fin32 y → tanfInB (val x) < |val y - Real.tan (val x)|
 
-/-- **The axiom**, decided by `tools/tmd_tanf.c in`. -/
+/-- **The axiom**, decided by `tools/tmd/tmd_tanf.c in`. -/
 axiom tanf_in_tmd : TanfInTMD tanfInHard
 
 end Mathri.TMD

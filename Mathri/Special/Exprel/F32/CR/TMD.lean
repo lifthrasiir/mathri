@@ -1,7 +1,7 @@
 /-
 The axiom of `mathri_log1mexpf_cr` and `_in` (docs/exprel.md): the table-maker's dilemma of
 `-log(1 - e^x)` on the 25-bit grid (binary32's values and their midpoints, `Mathri.F32.g25`), decided
-by `tools/tmd_log1mexpf_cell.c` with MPFR for every binary32 `x` with `-104 < x < 0` (1120927743
+by `tools/tmd/tmd_log1mexpf_cell.c` with MPFR for every binary32 `x` with `-104 < x < 0` (1120927743
 inputs).
 
 Either `x` is listed (by its word) with the cell `n` that holds the value, or that cell holds every
@@ -10,7 +10,7 @@ real within `2^-49` of the value, relatively: the binary64 kernel is within `2^3
 
 Audit: the list between the markers is the tool's output, byte for byte,
 
-    cc -O2 -o tmd_log1mexpf_cell tools/tmd_log1mexpf_cell.c -lmpfr -lgmp -lpthread
+    cc -O2 -o tmd_log1mexpf_cell tools/tmd/tmd_log1mexpf_cell.c -lmpfr -lgmp -lpthread
     ./tmd_log1mexpf_cell 49 | diff - <(sed -n '/^-- BEGIN/,/^-- END/p' Mathri/Special/Exprel/F32/CR/TMD.lean)
 -/
 module
@@ -150,7 +150,7 @@ def log1mexpfCellNear : List (Nat × Nat) := [
 -- END log1mexpfCellNear
 ]
 
-/-- **The axiom of `log1mexp`**, decided by `tools/tmd_log1mexpf_cell.c 49`. -/
+/-- **The axiom of `log1mexp`**, decided by `tools/tmd/tmd_log1mexpf_cell.c 49`. -/
 axiom log1mexpf_cell : LmCell log1mexpfCellNear
 
 end Mathri.TMD

@@ -1,6 +1,6 @@
 /-
 The axiom of the correctly rounded `rootnf`: the table-maker's dilemma, decided by
-`tools/tmd_rootnf.c` (`rootnf_tmd`).
+`tools/tmd/tmd_rootnf.c` (`rootnf_tmd`).
 
 For a positive finite binary32 `x` and an integer `0 < |n| < 2^32`, with `v = x^(1/n)` between
 `2^-151` and `2^128`, everything within `2^-100·v` of `v` rounds one way. No `v` is a midpoint of
@@ -12,7 +12,7 @@ For `|n| ≥ 2^32` no axiom is needed: `|log2 v| ≤ 149/2^32`, so `v` lies in `
 by more than `2^-27`, and rounds to `1`.
 
 What decides it: `v` lies within `d·v` of a midpoint `m` only if `x = v^n` lies within about
-`|n|·d` of `m^n`. `tools/tmd_rootnf.c` runs over every binary32 midpoint `m` (`2^-150`, the
+`|n|·d` of `m^n`. `tools/tmd/tmd_rootnf.c` runs over every binary32 midpoint `m` (`2^-150`, the
 subnormal ones and `0x1.ffffffp127` included) and both signs of `n`, taking `|n| = 1, 2, …` while
 `m^n` stays in `[2^-150, 2^128]`; `m^n` moves away from `1` as `|n|` grows, so the run ends there,
 and it meets every `(x, n)` whose `v` is near a midpoint. The largest `|n|` met is `3488723938`
@@ -25,7 +25,7 @@ relatively on all the checked pairs. 838 s on 3 threads (Apple M4).
 
 Audit:
 
-    cc -O2 -o tmd_rootnf tools/tmd_rootnf.c -lmpfr -lgmp -lpthread
+    cc -O2 -o tmd_rootnf tools/tmd/tmd_rootnf.c -lmpfr -lgmp -lpthread
     ./tmd_rootnf 100 10 64     # 10 threads: about 5 min
 -/
 module

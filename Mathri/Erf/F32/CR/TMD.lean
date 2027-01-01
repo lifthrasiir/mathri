@@ -1,7 +1,7 @@
 /-
 The axiom of `mathri_erff_cr` (docs/erff.md): the table-maker's dilemma on the 25-bit grid
 (binary32's values and their midpoints, `Mathri.F32.g25`), decided for every positive binary32
-below `0x1.f64p1` by `tools/tmd_erff_cell.c 50` with MPFR.
+below `0x1.f64p1` by `tools/tmd/tmd_erff_cell.c 50` with MPFR.
 
 For a finite binary32 `x` with `0 < x < 0x1.f64p1`, either `x` is listed in `erffCellNear` with
 the cell `n` that holds `erf x`, or the cell of `erf x` holds every real within `2^-50·erf x` of
@@ -11,7 +11,7 @@ it. A positive real in that cell rounds like `erf x` in every mode
 
 Audit: the list between the markers is the tool's output, byte for byte,
 
-    cc -O2 -o tmd_erff_cell tools/tmd_erff_cell.c -lmpfr -lgmp -lpthread
+    cc -O2 -o tmd_erff_cell tools/tmd/tmd_erff_cell.c -lmpfr -lgmp -lpthread
     ./tmd_erff_cell 50 | diff - <(sed -n '/^-- BEGIN erffCellNear/,/^-- END erffCellNear/p' Mathri/Erf/F32/CR/TMD.lean)
 -/
 module
@@ -48,7 +48,7 @@ def ErffCell (near : List (Nat × Nat)) : Prop :=
     | none => ∃ n : ℕ, g25 n < FloatLib.Numerics.erf (val x) - 1 / 2 ^ 50 * FloatLib.Numerics.erf (val x) ∧
         FloatLib.Numerics.erf (val x) + 1 / 2 ^ 50 * FloatLib.Numerics.erf (val x) < g25 (n + 1)
 
-/-- **The axiom**, decided by `tools/tmd_erff_cell.c 50`. -/
+/-- **The axiom**, decided by `tools/tmd/tmd_erff_cell.c 50`. -/
 axiom erff_cell : ErffCell erffCellNear
 
 end Mathri.TMD

@@ -12,7 +12,7 @@ published searches for hard-to-round cases of binary64 `cos`, whose results CORE
 inputs near binary64 numbers as well as midpoints, for all rounding modes (BaCSeL's
 `-rnd_mode all`), and the list holds about as many of each kind. It starts at
 `0x1.6a09e667f3a63p-27`; below it `cos x` moves monotonically toward a binary64 and stays far from
-it (`tools/tmd_cos.c` checks both ends).
+it (`tools/tmd/tmd_cos.c` checks both ends).
 
 The exceptions, with their distances relative to `|cos x|`:
 
@@ -26,11 +26,11 @@ The exceptions, with their distances relative to `|cos x|`:
     0x1.6c6cbc45dc8dep+6    2^-119.97
     0x1.6ac5b262ca1ffp+850  2^-120.78
 
-Audit: `tools/tmd_cos.c in` recomputes every listed input with MPFR and checks the exceptions' ends.
+Audit: `tools/tmd/tmd_cos.c in` recomputes every listed input with MPFR and checks the exceptions' ends.
 Of the others, the closest is `0x1.6ac5b262ca1ffp+851`, at `2^-118.78·|cos x|`. The bound `2^-124`
 leaves five bits for inputs the searches might have missed.
 
-    cc -O2 -o tmd_cos tools/tmd_cos.c -lmpfr -lgmp
+    cc -O2 -o tmd_cos tools/tmd/tmd_cos.c -lmpfr -lgmp
     ./tmd_cos in core-math/src/binary64/cos/cos.wc   # prints OK and exits with 0
 -/
 module
@@ -70,7 +70,7 @@ def CosInTMD : Prop :=
       Real.cos (val (ExecFloat.Binary.ofNatBits h.1 : Binary64)) <
         val (ExecFloat.Binary.ofNatBits h.2.2 : Binary64)
 
-/-- **The axiom**, checked against the published hard-to-round cases by `tools/tmd_cos.c in`. -/
+/-- **The axiom**, checked against the published hard-to-round cases by `tools/tmd/tmd_cos.c in`. -/
 axiom cos_in_tmd : CosInTMD
 
 end Mathri.TMD

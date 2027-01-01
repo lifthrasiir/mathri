@@ -1,6 +1,6 @@
 /-
 The one axiom of `mathri_cosf_in`: the strict table-maker's dilemma, decided for every binary32
-input by `tools/tmd_cosf.c in` with MPFR (`tools/tmd_in.h`), as `Mathri.Sin.F32.IN.TMD` for `sin`.
+input by `tools/tmd/tmd_cosf.c in` with MPFR (`tools/tmd/tmd_in.h`), as `Mathri.Sin.F32.IN.TMD` for `sin`.
 
 For a finite binary32 `x ≥ 2^-12`, either `x` is listed in `cosfInHard` together with the
 words of `RD(cos x)` and `RU(cos x)`, which differ only when `cos x` is no binary32, or no binary32
@@ -11,7 +11,7 @@ path.
 
 Audit: the list between the markers is the tool's output, byte for byte,
 
-    cc -O2 -o tmd_cosf tools/tmd_cosf.c -lmpfr -lgmp -lpthread
+    cc -O2 -o tmd_cosf tools/tmd/tmd_cosf.c -lmpfr -lgmp -lpthread
     ./tmd_cosf in | diff - <(sed -n '/^-- BEGIN cosfInHard/,/^-- END cosfInHard/p' Mathri/Cos/F32/IN/TMD.lean)
 -/
 module
@@ -139,7 +139,7 @@ def CosfInTMD (hard : List (Nat × Nat × Nat)) : Prop :=
         (l ≠ h → ∀ z : Binary32, Fin32 z → val z ≠ Real.cos (val x))
     | none => ∀ y : Binary32, Fin32 y → cosfInB (val x) < |val y - Real.cos (val x)|
 
-/-- **The axiom**, decided by `tools/tmd_cosf.c in`. -/
+/-- **The axiom**, decided by `tools/tmd/tmd_cosf.c in`. -/
 axiom cosf_in_tmd : CosfInTMD cosfInHard
 
 end Mathri.TMD

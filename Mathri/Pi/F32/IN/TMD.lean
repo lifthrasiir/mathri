@@ -1,7 +1,7 @@
 /-
 The axioms of `mathri_sinpif_in`, `mathri_cospif_in` and `mathri_tanpif_in`: the strict
-table-maker's dilemma, decided for every binary32 input by `tools/tmd_pif.c FN in` with MPFR
-(`tools/tmd_in.h`).
+table-maker's dilemma, decided for every binary32 input by `tools/tmd/tmd_pif.c FN in` with MPFR
+(`tools/tmd/tmd_in.h`).
 
 For a finite binary32 `a` with `0 < a < 2^24` off the exact points (`2a` an integer, and for `tanpi`
 `4a` an integer, where the program's kernel is exact) and, for `cospi`, `a ≥ 2^-14`, either `a` is
@@ -13,7 +13,7 @@ takes its own path.
 
 Audit: each list between the markers is the tool's output, byte for byte, e.g.
 
-    cc -O2 -o tmd_pif tools/tmd_pif.c -lmpfr -lgmp -lpthread
+    cc -O2 -o tmd_pif tools/tmd/tmd_pif.c -lmpfr -lgmp -lpthread
     ./tmd_pif sinpif in | diff - <(sed -n '/^-- BEGIN sinpifInHard/,/^-- END sinpifInHard/p' Mathri/Pi/F32/IN/TMD.lean)
 -/
 module
@@ -90,13 +90,13 @@ def PifInTMD (fn : PiFn) (hard : List (Nat × Nat × Nat)) : Prop :=
         (pifR fn (val x)) ∧ (l ≠ h → ∀ z : Binary32, Fin32 z → val z ≠ pifR fn (val x))
     | none => ∀ y : Binary32, Fin32 y → pifB fn (val x) < |val y - pifR fn (val x)|
 
-/-- **The axiom of `sinpif_in`**, decided by `tools/tmd_pif.c sinpif in`. -/
+/-- **The axiom of `sinpif_in`**, decided by `tools/tmd/tmd_pif.c sinpif in`. -/
 axiom sinpif_in_tmd : PifInTMD .sin sinpifInHard
 
-/-- **The axiom of `cospif_in`**, decided by `tools/tmd_pif.c cospif in`. -/
+/-- **The axiom of `cospif_in`**, decided by `tools/tmd/tmd_pif.c cospif in`. -/
 axiom cospif_in_tmd : PifInTMD .cos cospifInHard
 
-/-- **The axiom of `tanpif_in`**, decided by `tools/tmd_pif.c tanpif in`. -/
+/-- **The axiom of `tanpif_in`**, decided by `tools/tmd/tmd_pif.c tanpif in`. -/
 axiom tanpif_in_tmd : PifInTMD .tan tanpifInHard
 
 end Mathri.TMD

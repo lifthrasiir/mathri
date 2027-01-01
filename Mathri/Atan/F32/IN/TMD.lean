@@ -1,6 +1,6 @@
 /-
 The axioms of `mathri_asinf_in` and `mathri_acosf_in`: the strict table-maker's dilemma, decided
-for every binary32 input of their domains by `tools/tmd_atanf.c <f> in` with MPFR (`tools/tmd_in.h`).
+for every binary32 input of their domains by `tools/tmd/tmd_atanf.c <f> in` with MPFR (`tools/tmd/tmd_in.h`).
 
 For each enumerated `x`, with `F` the function at `x`, either `x` is listed together with the words
 of `RD(F)` and `RU(F)`, which differ only when `F` is no binary32, or no binary32 at all lies within
@@ -13,7 +13,7 @@ zero). The enumerated words:
 
 Audit: each list between the markers is the tool's output, byte for byte,
 
-    cc -O2 -o tmd_atanf tools/tmd_atanf.c -lmpfr -lgmp -lpthread
+    cc -O2 -o tmd_atanf tools/tmd/tmd_atanf.c -lmpfr -lgmp -lpthread
     for f in asin acos; do
       ./tmd_atanf $f in | diff - <(sed -n "/^-- BEGIN ${f}fInHard/,/^-- END ${f}fInHard/p" \
         Mathri/Atan/F32/IN/TMD.lean)
@@ -76,10 +76,10 @@ def acosfInHard : List (Nat × Nat × Nat) := [
 -- END acosfInHard
 ]
 
-/-- **The axiom of `asinf_in`**, decided by `tools/tmd_atanf.c asin in`. -/
+/-- **The axiom of `asinf_in`**, decided by `tools/tmd/tmd_atanf.c asin in`. -/
 axiom asinf_in_tmd : ArcInTMD Real.arcsin (fun t => 1 / 4096 ≤ t ∧ t ≤ 1) asinfInHard
 
-/-- **The axiom of `acosf_in`**, decided by `tools/tmd_atanf.c acos in`. -/
+/-- **The axiom of `acosf_in`**, decided by `tools/tmd/tmd_atanf.c acos in`. -/
 axiom acosf_in_tmd : ArcInTMD Real.arccos (fun t => |t| ≤ 1 ∧ t ≠ 1) acosfInHard
 
 end Mathri.TMD

@@ -12,7 +12,7 @@ with FMA and in the caller's rounding mode, whatever it is:
 
 `a_0 + a_1·s` interpolates `(arcsin √s/√s - 1)/s` at `s = 0.74·2^-12` and `0.95·2^-12`, and `H` is the
 binary64 above `RN(π/2)`: with these every listed input rounds right in every mode
-(`tools/gen_asinf_small.py`).
+(`tools/gen/atrig/gen_asinf_small.py`).
 -/
 module
 

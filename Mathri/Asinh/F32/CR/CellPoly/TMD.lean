@@ -2,7 +2,7 @@
 The axioms of the one-polynomial `mathri_asinhf_cr`, `mathri_acoshf_cr` and `mathri_atanhf_cr`
 (docs/asinhf.md, "CellPoly"; docs/cellpoly.md): the table-maker's dilemma on the 25-bit grid
 (binary32's values and their midpoints, `Mathri.F32.g25`), decided for every positive binary32 input
-of the polynomial's domain by `tools/tmd_asinhf_cell.c <f> 3 50` with MPFR.
+of the polynomial's domain by `tools/tmd/tmd_asinhf_cell.c <f> 3 50` with MPFR.
 
 For such an `x`, either `x` is listed in `<f>fCellNear` with the cell `n` that holds `F(x)`, or the
 cell of `F(x)` holds every real within `b(x) = 3·2^-50·F(x)` of it. A real in the cell of
@@ -18,7 +18,7 @@ The domains (positive words):
 
 Audit: the lists between the markers are the tool's output, byte for byte,
 
-    cc -O2 -o tmd_asinhf_cell tools/tmd_asinhf_cell.c -lmpfr -lgmp -lpthread
+    cc -O2 -o tmd_asinhf_cell tools/tmd/tmd_asinhf_cell.c -lmpfr -lgmp -lpthread
     for f in asinh acosh atanh; do
       ./tmd_asinhf_cell $f 3 50 | diff - <(sed -n "/^-- BEGIN ${f}fCellNear/,/^-- END ${f}fCellNear/p" \
         Mathri/Asinh/F32/CR/CellPoly/TMD.lean)
@@ -218,7 +218,7 @@ def AsinhfCell (near : List (Nat × Nat)) : Prop :=
     | none => ∃ n : ℕ, g25 n < Real.arsinh (val x) - asinhfCellB (Real.arsinh (val x)) ∧
         Real.arsinh (val x) + asinhfCellB (Real.arsinh (val x)) < g25 (n + 1)
 
-/-- **The axiom of `asinhf`**, decided by `tools/tmd_asinhf_cell.c asinh 3 50`. -/
+/-- **The axiom of `asinhf`**, decided by `tools/tmd/tmd_asinhf_cell.c asinh 3 50`. -/
 axiom asinhf_cell : AsinhfCell asinhfCellNear
 
 /-- The inputs `1 < x` whose `Real.arcosh x` lies within `asinhfCellB` of the 25-bit grid, with the cell
@@ -380,7 +380,7 @@ def AcoshfCell (near : List (Nat × Nat)) : Prop :=
     | none => ∃ n : ℕ, g25 n < Real.arcosh (val x) - asinhfCellB (Real.arcosh (val x)) ∧
         Real.arcosh (val x) + asinhfCellB (Real.arcosh (val x)) < g25 (n + 1)
 
-/-- **The axiom of `acoshf`**, decided by `tools/tmd_asinhf_cell.c acosh 3 50`. -/
+/-- **The axiom of `acoshf`**, decided by `tools/tmd/tmd_asinhf_cell.c acosh 3 50`. -/
 axiom acoshf_cell : AcoshfCell acoshfCellNear
 
 /-- The inputs `2^-12 ≤ x < 1` whose `Real.artanh x` lies within `asinhfCellB` of the 25-bit grid, with the cell
@@ -411,7 +411,7 @@ def AtanhfCell (near : List (Nat × Nat)) : Prop :=
     | none => ∃ n : ℕ, g25 n < Real.artanh (val x) - asinhfCellB (Real.artanh (val x)) ∧
         Real.artanh (val x) + asinhfCellB (Real.artanh (val x)) < g25 (n + 1)
 
-/-- **The axiom of `atanhf`**, decided by `tools/tmd_asinhf_cell.c atanh 3 50`. -/
+/-- **The axiom of `atanhf`**, decided by `tools/tmd/tmd_asinhf_cell.c atanh 3 50`. -/
 axiom atanhf_cell : AtanhfCell atanhfCellNear
 
 end Mathri.TMD

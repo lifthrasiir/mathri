@@ -33,7 +33,7 @@ theorem atanhf_zero : ZeroOK (atanhfF W (exOf Mathri.TMD.atanhfHard)) = true := 
   float_decide [ZeroOK, atanhfG, atanhKerF, lpF, l64Pre, l64nKer, ofW, sgnOr, atExF, exOf, extF,
     rndF, f64w, nan32, W, Mathri.TMD.atanhfHard]
 
-/-- The hash of the exceptions of `asinhf_cr` (`tools/exhash.py --list asinhfHard`). -/
+/-- The hash of the exceptions of `asinhf_cr` (`tools/gen/common/exhash.py --list asinhfHard`). -/
 def asinhfH : Mathri.IR.ExHash := ⟨0x767d8aa5#32, 8⟩
 
 private theorem asinhfH_ok : asinhfH.use (exOf Mathri.TMD.asinhfHard) = true := by decide +kernel
@@ -47,7 +47,7 @@ def asinhf_cr : CertifiedAsinhfCR where
     exact asinhfG_cr (asinhKer_ok Mathri.Log2.F64.Inst.inst Mathri.Log2.F64.Inst.pinst)
       asinhf_hard Mathri.TMD.asinhf_tmd asinhf_zero
 
-/-- The hash of the exceptions of `acoshf_cr` (`tools/exhash.py --list acoshfHard`). -/
+/-- The hash of the exceptions of `acoshf_cr` (`tools/gen/common/exhash.py --list acoshfHard`). -/
 def acoshfH : Mathri.IR.ExHash := ⟨0x9120d259#32, 7⟩
 
 private theorem acoshfH_ok : acoshfH.use (exOf Mathri.TMD.acoshfHard) = true := by decide +kernel

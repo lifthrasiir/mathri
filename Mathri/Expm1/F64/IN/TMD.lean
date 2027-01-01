@@ -20,12 +20,12 @@ cases of binary64 `expm1`, whose results CORE-MATH lists in `src/binary64/expm1/
 as well as midpoints, from `2^-52.5` in magnitude; below, `x²/2` stays between `1/8` and `1/2` ulp
 of `x`.
 
-Audit: `tools/tmd_expm1.c in` recomputes every listed input of both signs with MPFR, the `2^20`
+Audit: `tools/tmd/tmd_expm1.c in` recomputes every listed input of both signs with MPFR, the `2^20`
 words on each side of `±2^-54`, `±2^-53`, `±2^-52.5`, `-53·log 2` (where `e^x - 1` crosses
 `-1 + 2^-53`), the lower end and `1024·log 2`, and the brackets of the `138` inputs. The closest
 of the others is `0x1.4ffffffffedap-38`, at `2^-117.993·|e^x - 1|`.
 
-    cc -O2 -o tmd_expm1 tools/tmd_expm1.c -lmpfr -lgmp -lpthread
+    cc -O2 -o tmd_expm1 tools/tmd/tmd_expm1.c -lmpfr -lgmp -lpthread
     ./tmd_expm1 in core-math/src/binary64/expm1/expm1.wc   # prints OK and exits with 0
 -/
 module
@@ -192,7 +192,7 @@ def Expm1InTMD : Prop :=
       Real.exp (val (ExecFloat.Binary.ofNatBits h.1 : Binary64)) - 1 <
         val (ExecFloat.Binary.ofNatBits h.2.2 : Binary64)
 
-/-- **The axiom**, checked against the published hard-to-round cases by `tools/tmd_expm1.c in`. -/
+/-- **The axiom**, checked against the published hard-to-round cases by `tools/tmd/tmd_expm1.c in`. -/
 axiom expm1_in_tmd : Expm1InTMD
 
 end Mathri.TMD

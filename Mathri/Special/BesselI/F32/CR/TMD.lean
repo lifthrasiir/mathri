@@ -1,7 +1,7 @@
 /-
 The axioms of `i0f` and `i1f`, `_cr` and `_in` (docs/besseli.md): the table-maker's dilemma on the 25-bit
 grid (binary32's values and their midpoints, `Mathri.F32.g25`), decided for every binary32 from `2^-12`
-to the overflow threshold by `tools/tmd_besseli_cell.c` with MPFR.
+to the overflow threshold by `tools/tmd/tmd_besseli_cell.c` with MPFR.
 
 For such an `x` and the function `F`, either `x` is listed with the cell `n` that holds `F x`, or the
 cell of `F x` holds every real within `m·F x` of it, `m = 2^-47` for `x < 8` and `2^-45` from there on: the
@@ -10,7 +10,7 @@ cell of `|x|`. Below `2^-12` the cell is proved (`Mathri.Special.BesselI.F32.CR.
 
 Audit: each list between its markers is the tool's output, byte for byte, e.g.
 
-    cc -O2 -o tmd_besseli_cell tools/tmd_besseli_cell.c -lmpfr -lgmp -lm -lpthread
+    cc -O2 -o tmd_besseli_cell tools/tmd/tmd_besseli_cell.c -lmpfr -lgmp -lm -lpthread
     ./tmd_besseli_cell i0 | diff - <(sed -n '/^-- BEGIN i0fCellNear/,/^-- END i0fCellNear/p' Mathri/Special/BesselI/F32/CR/TMD.lean)
 -/
 module

@@ -9,11 +9,11 @@ As the axioms of `sin` and `log2`, it is not decided here. It rests on the publi
 hard-to-round cases of binary64 `log`, whose results CORE-MATH lists in `src/binary64/log/log.wc`
 (https://gitlab.inria.fr/core-math/core-math) as inputs.
 
-Audit: `tools/tmd_log.c` recomputes every listed input with MPFR, and the `2^21` inputs around `1`
+Audit: `tools/tmd/tmd_log.c` recomputes every listed input with MPFR, and the `2^21` inputs around `1`
 and around `2^-1022`. The closest is `0x1.fd15daa6ce332p+732`, at `2^-115.02·|log x|`. The bound
 `2^-119` leaves four bits for inputs the searches might have missed.
 
-    cc -O2 -o tmd_log tools/tmd_log.c -lmpfr -lgmp
+    cc -O2 -o tmd_log tools/tmd/tmd_log.c -lmpfr -lgmp
     ./tmd_log core-math/src/binary64/log/log.wc      # prints OK and exits with 0
 -/
 module
@@ -35,7 +35,7 @@ def LogTMD : Prop :=
     Model.roundAt fmt (Real.log (val x) - logB (val x)) =
       Model.roundAt fmt (Real.log (val x) + logB (val x))
 
-/-- **The axiom**, checked against the published hard-to-round cases by `tools/tmd_log.c`. -/
+/-- **The axiom**, checked against the published hard-to-round cases by `tools/tmd/tmd_log.c`. -/
 axiom log_tmd : LogTMD
 
 end Mathri.TMD

@@ -9,11 +9,11 @@ As the axiom of `asinh`, it is not decided here. It rests on the published searc
 hard-to-round cases of binary64 `acosh`, whose results CORE-MATH lists in
 `src/binary64/acosh/acosh.wc` (https://gitlab.inria.fr/core-math/core-math).
 
-Audit: `tools/tmd_hyp64.c` recomputes every listed input with MPFR, and the `2^20` inputs above `1`
+Audit: `tools/tmd/tmd_hyp64.c` recomputes every listed input with MPFR, and the `2^20` inputs above `1`
 and around `2^25`. The closest is `0x1.fd15daa6ce332p+731`, at `2^-115.02·acosh x`. The bound
 `2^-118` leaves three bits for inputs the searches might have missed.
 
-    cc -O2 -o tmd_hyp64 tools/tmd_hyp64.c -lmpfr -lgmp
+    cc -O2 -o tmd_hyp64 tools/tmd/tmd_hyp64.c -lmpfr -lgmp
     ./tmd_hyp64 acosh core-math/src/binary64/acosh/acosh.wc 118    # prints OK and exits with 0
 -/
 module
@@ -35,7 +35,7 @@ def AcoshTMD : Prop :=
     Model.roundAt fmt (Real.arcosh (val x) - acoshB (val x)) =
       Model.roundAt fmt (Real.arcosh (val x) + acoshB (val x))
 
-/-- **The axiom**, checked against the published hard-to-round cases by `tools/tmd_hyp64.c`. -/
+/-- **The axiom**, checked against the published hard-to-round cases by `tools/tmd/tmd_hyp64.c`. -/
 axiom acosh_tmd : AcoshTMD
 
 end Mathri.TMD

@@ -27,7 +27,7 @@ def Ex : List (ℕ × ℕ) := Mathri.Log10.F32.CR.Gen.E ++ Mathri.Log10.F32.CR.G
 /-- The listed inputs: `Ex`, then the powers of ten. -/
 def E : List (ℕ × ℕ) := Ex ++ exactE
 
-/-- The perfect hash of the listed words (`tools/exhash.py`). -/
+/-- The perfect hash of the listed words (`tools/gen/common/exhash.py`). -/
 def H : Mathri.IR.ExHash := ⟨0x14529e07#32, 7⟩
 
 set_option maxRecDepth 100000 in

@@ -1,7 +1,7 @@
 /-
 The axioms of `mathri_logisticf_cr`, `mathri_log1pexpf_cr` and `mathri_logitf_cr`
 (docs/logistic.md): the table-maker's dilemma on the 25-bit grid (binary32's values and their
-midpoints, `Mathri.F32.g25`), decided by `tools/tmd_logisticf_cell.c` with MPFR for every binary32 `x` with
+midpoints, `Mathri.F32.g25`), decided by `tools/tmd/tmd_logisticf_cell.c` with MPFR for every binary32 `x` with
 
 * `logistic`: `-104 < x < 18`, `2^-15 ≤ |x|` (341835776 inputs);
 * `log1pexp`: `-104 < x < 24` (every one, those below `2^-30` by monotonicity);
@@ -14,7 +14,7 @@ cell of `F x` holds every real within `2^-50·F x` of it. A positive real in tha
 
 Audit: the lists between the markers are the tool's output, byte for byte,
 
-    cc -O2 -o tmd_logisticf_cell tools/tmd_logisticf_cell.c -lmpfr -lgmp -lpthread
+    cc -O2 -o tmd_logisticf_cell tools/tmd/tmd_logisticf_cell.c -lmpfr -lgmp -lpthread
     for f in logistic log1pexp logit; do
       ./tmd_logisticf_cell $f 50 | diff - <(sed -n "/^-- BEGIN ${f}fCellNear/,/^-- END ${f}fCellNear/p" Mathri/Special/Logistic/F32/CR/TMD.lean)
     done
@@ -161,13 +161,13 @@ def logitfCellNear : List (Nat × Nat) := [
 -- END logitfCellNear
 ]
 
-/-- **The axiom of `logistic`**, decided by `tools/tmd_logisticf_cell.c logistic 50`. -/
+/-- **The axiom of `logistic`**, decided by `tools/tmd/tmd_logisticf_cell.c logistic 50`. -/
 axiom logisticf_cell : FCell LgDom Mathri.Special.Logistic.logistic logisticfCellNear
 
-/-- **The axiom of `log1pexp`**, decided by `tools/tmd_logisticf_cell.c log1pexp 50`. -/
+/-- **The axiom of `log1pexp`**, decided by `tools/tmd/tmd_logisticf_cell.c log1pexp 50`. -/
 axiom log1pexpf_cell : FCell SpDom Mathri.Special.Logistic.log1pexp log1pexpfCellNear
 
-/-- **The axiom of `logit`**, decided by `tools/tmd_logisticf_cell.c logit 50`. -/
+/-- **The axiom of `logit`**, decided by `tools/tmd/tmd_logisticf_cell.c logit 50`. -/
 axiom logitf_cell : FCell LtDom (fun x => |Mathri.Special.Logistic.logit x|) logitfCellNear
 
 end Mathri.TMD

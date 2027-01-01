@@ -51,7 +51,7 @@ theorem tanhf_zero : ZeroOK (tanhfF S (exOf Mathri.TMD.tanhfHard)) = true := by
     e2CoreF, e2PolyF, e2TabF, e2ScaleF, wSH, wBias, wHalf, ofW, sgnOr, atExF, exOf, extF, rndF,
     f64w, nan32, S, Mathri.Exp.F32.Inst.E, Mathri.Exp2.F32.Inst.W, Mathri.TMD.tanhfHard]
 
-/-- The hash of the exceptions of `sinhf_cr` (`tools/exhash.py --list sinhfHard`). -/
+/-- The hash of the exceptions of `sinhf_cr` (`tools/gen/common/exhash.py --list sinhfHard`). -/
 def sinhfH : Mathri.IR.ExHash := ⟨0x6a661d0d#32, 4⟩
 
 private theorem sinhfH_ok : sinhfH.use (exOf Mathri.TMD.sinhfHard) = true := by decide +kernel
@@ -66,7 +66,7 @@ def coshf_cr : CertifiedCoshfCR where
   theorem_ := "Mathri.Sinh.F32.Inst.coshf_cr"
   sound := coshfFn_cr inst.exp _ coshf_hard Mathri.TMD.coshf_tmd
 
-/-- The hash of the exceptions of `tanhf_cr` (`tools/exhash.py --list tanhfHard`). -/
+/-- The hash of the exceptions of `tanhf_cr` (`tools/gen/common/exhash.py --list tanhfHard`). -/
 def tanhfH : Mathri.IR.ExHash := ⟨0xa4fd5d0d#32, 4⟩
 
 private theorem tanhfH_ok : tanhfH.use (exOf Mathri.TMD.tanhfHard) = true := by decide +kernel

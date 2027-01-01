@@ -33,7 +33,7 @@ def cpExc (m : Mode) (E : List (Nat × Nat)) (ux : BitVec 32) (k : Binary32) : B
 /-! ## The exceptions by a perfect hash
 
 The program reads the exceptions from two tables indexed by the slot of the input's word under a
-perfect hash `H` (`Mathri.IR.ExHash`, found by `tools/exhash.py`): the key stored there, and the
+perfect hash `H` (`Mathri.IR.ExHash`, found by `tools/gen/common/exhash.py`): the key stored there, and the
 word of its binary64 `z`. `cpHashOK` checks the tables against the list, as `ExHash.ok` does for
 binary32 values: then the lookup is the list's (`cpHash_look`). -/
 

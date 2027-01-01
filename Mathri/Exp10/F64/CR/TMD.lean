@@ -13,12 +13,12 @@ hard-to-round cases of binary64 `exp10` (Lefèvre's, and BaCSeL's over every bin
 the subnormal ones included), whose results CORE-MATH lists in `src/binary64/exp10/exp10.wc`
 (https://gitlab.inria.fr/core-math/core-math), inputs of both signs.
 
-Audit: `tools/tmd_exp10.c` recomputes every listed input but `23` with MPFR, the integers `1 … 22`, the `2^21` inputs around each
+Audit: `tools/tmd/tmd_exp10.c` recomputes every listed input but `23` with MPFR, the integers `1 … 22`, the `2^21` inputs around each
 of the two crossings of tiny inputs with the midpoints `1 - 2^-54` and `1 + 2^-53`, and those
 around both ends of the range. The closest is `0x1.a83b1cf77989p-26`, at `2^-113.57·10^x`. The
 bound `2^-118` leaves four bits for inputs the searches might have missed.
 
-    cc -O2 -o tmd_exp10 tools/tmd_exp10.c -lmpfr -lgmp -lpthread
+    cc -O2 -o tmd_exp10 tools/tmd/tmd_exp10.c -lmpfr -lgmp -lpthread
     ./tmd_exp10 core-math/src/binary64/exp10/exp10.wc      # prints OK and exits with 0
 -/
 module
@@ -42,7 +42,7 @@ def Exp10TMD : Prop :=
     Model.roundAt fmt ((10 : ℝ) ^ val x - exp10B (val x)) =
       Model.roundAt fmt ((10 : ℝ) ^ val x + exp10B (val x))
 
-/-- **The axiom**, checked against the published hard-to-round cases by `tools/tmd_exp10.c`. -/
+/-- **The axiom**, checked against the published hard-to-round cases by `tools/tmd/tmd_exp10.c`. -/
 axiom exp10_tmd : Exp10TMD
 
 end Mathri.TMD

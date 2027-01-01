@@ -1,6 +1,6 @@
 /-
 What the index `Mathri.Asinh.F32.CR.CellPoly.Cert` states of each region of the certificates of
-`Mathri.TMD.asinhf_cell`, `acoshf_cell` and `atanhf_cell` (tools/gen_asinhf_cell_cert.py): the
+`Mathri.TMD.asinhf_cell`, `acoshf_cell` and `atanhf_cell` (tools/gen/hyp/gen_asinhf_cell_cert.py): the
 regions of the points `g = (2^24 + J)·2^(KB-24)` of the 25-bit grid, one per output binade `2^KB`,
 checked against the binary32 numbers.
 -/

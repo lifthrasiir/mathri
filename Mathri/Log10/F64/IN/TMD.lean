@@ -14,12 +14,12 @@ binary64 `log10`, whose results CORE-MATH lists in `src/binary64/log10/log10.wc`
 (https://gitlab.inria.fr/core-math/core-math); these searches look for inputs near binary64 numbers
 as well as midpoints.
 
-Audit: `tools/tmd_log10.c in` (from `tools/tmd_log.c`) recomputes every
+Audit: `tools/tmd/tmd_log10.c in` (from `tools/tmd/tmd_log.c`) recomputes every
 listed input with MPFR, and the `2^21` inputs around `1` and around `2^-1022`. Of the inputs but the
 exception, the closest is `0x1.27d838f22d0ap-2`, at `2^-118.76·|log10 x|`. The bound `2^-119` is what
 the accurate path of `mathri_log10_cr` reaches (`2^-120 + 2^-180`, `Mathri.Log10.lgT_err`).
 
-    cc -O2 -o tmd_log10 tools/tmd_log10.c -lmpfr -lgmp
+    cc -O2 -o tmd_log10 tools/tmd/tmd_log10.c -lmpfr -lgmp
     ./tmd_log10 in core-math/src/binary64/log10/log10.wc      # prints OK and exits with 0
 -/
 module

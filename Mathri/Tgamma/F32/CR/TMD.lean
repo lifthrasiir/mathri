@@ -1,7 +1,7 @@
 /-
 The axiom of `mathri_tgammaf_cr` (docs/tgamma.md): the table-maker's dilemma on the 25-bit grid
 (binary32's values and their midpoints, `Mathri.F32.g25`), decided for every binary32 of the
-kernel's domain by `tools/tmd_tgammaf_cell.c 50 48 46` with MPFR.
+kernel's domain by `tools/tmd/tmd_tgammaf_cell.c 50 48 46` with MPFR.
 
 For a finite binary32 `x` with `2^-128 < |x|`, `-42.5 ≤ x < 0x1.18522p5`, not a negative integer,
 none of the integers `1 … 14` and none of the powers of two `±2^-k`, `k ≥ 41`: either `x` is
@@ -13,7 +13,7 @@ A real of the sign of `Γ(x)` whose magnitude lies in that cell rounds like `Γ(
 
 Audit: the list between the markers is the tool's output, byte for byte,
 
-    cc -O2 -o tmd_tgammaf_cell tools/tmd_tgammaf_cell.c -lmpfr -lgmp -lpthread
+    cc -O2 -o tmd_tgammaf_cell tools/tmd/tmd_tgammaf_cell.c -lmpfr -lgmp -lpthread
     ./tmd_tgammaf_cell 50 48 46 | diff - <(sed -n '/^-- BEGIN tgammafCellNear/,/^-- END tgammafCellNear/p' Mathri/Tgamma/F32/CR/TMD.lean)
 -/
 module
@@ -187,7 +187,7 @@ def TgammafCell (near : List (Nat × Nat)) : Prop :=
     | none => ∃ n : ℕ, g25 n < |Real.Gamma (val x)| - tgB (val x) * |Real.Gamma (val x)| ∧
         |Real.Gamma (val x)| + tgB (val x) * |Real.Gamma (val x)| < g25 (n + 1)
 
-/-- **The axiom**, decided by `tools/tmd_tgammaf_cell.c 50 48 46`. -/
+/-- **The axiom**, decided by `tools/tmd/tmd_tgammaf_cell.c 50 48 46`. -/
 axiom tgammaf_cell : TgammafCell tgammafCellNear
 
 end Mathri.TMD

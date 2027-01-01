@@ -13,11 +13,11 @@ That file claims to hold every input from `2^-27` on whose `cos` has at least 43
 bits after the round bit, depending on the range, i.e. every input closer than about
 `2^-97·|cos x|` to a rounding boundary.
 
-Audit: `tools/tmd_cos.c` recomputes every listed input with MPFR. The closest to a midpoint is
+Audit: `tools/tmd/tmd_cos.c` recomputes every listed input with MPFR. The closest to a midpoint is
 `0x1.b7fe89bf86037p+917`, at `2^-115.75·|cos x|`; three inputs come within `2^-114`, none within
 `2^-116`. The bound `2^-120` leaves four bits for inputs the search might have missed.
 
-    cc -O2 -o tmd_cos tools/tmd_cos.c -lmpfr -lgmp
+    cc -O2 -o tmd_cos tools/tmd/tmd_cos.c -lmpfr -lgmp
     ./tmd_cos core-math/src/binary64/cos/cos.wc      # prints OK and exits with 0
 -/
 module
@@ -39,7 +39,7 @@ def CosTMD : Prop :=
     Model.roundAt fmt (Real.cos (val x) - cosB (val x)) =
       Model.roundAt fmt (Real.cos (val x) + cosB (val x))
 
-/-- **The axiom**, checked against the published hard-to-round cases by `tools/tmd_cos.c`. -/
+/-- **The axiom**, checked against the published hard-to-round cases by `tools/tmd/tmd_cos.c`. -/
 axiom cos_tmd : CosTMD
 
 end Mathri.TMD

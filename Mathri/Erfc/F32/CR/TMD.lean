@@ -1,7 +1,7 @@
 /-
 The axiom of `mathri_erfcf_cr` (docs/erfcf.md): the table-maker's dilemma on the 25-bit grid
 (binary32's values and their midpoints, `Mathri.F32.g25`), decided for every binary32
-`-0x1.f64p1 < x < 0x1.42p3` with `|x| ≥ 2^-26` by `tools/tmd_erfcf_cell.c 49` with MPFR.
+`-0x1.f64p1 < x < 0x1.42p3` with `|x| ≥ 2^-26` by `tools/tmd/tmd_erfcf_cell.c 49` with MPFR.
 
 For a finite binary32 `x` with `-0x1.f64p1 < x < 0x1.42p3` and `|x| ≥ 2^-26`, either `x` is listed in
 `erfcfCellNear` (by its word, with its sign) with the cell `n` that holds `erfc x`, or the cell of
@@ -11,7 +11,7 @@ For a finite binary32 `x` with `-0x1.f64p1 < x < 0x1.42p3` and `|x| ≥ 2^-26`, 
 
 Audit: the list between the markers is the tool's output, byte for byte,
 
-    cc -O2 -o tmd_erfcf_cell tools/tmd_erfcf_cell.c -lmpfr -lgmp -lpthread
+    cc -O2 -o tmd_erfcf_cell tools/tmd/tmd_erfcf_cell.c -lmpfr -lgmp -lpthread
     ./tmd_erfcf_cell 49 | diff - <(sed -n '/^-- BEGIN erfcfCellNear/,/^-- END erfcfCellNear/p' Mathri/Erfc/F32/CR/TMD.lean)
 -/
 module
@@ -81,7 +81,7 @@ def ErfcfCell (near : List (Nat × Nat)) : Prop :=
     | none => ∃ n : ℕ, g25 n < FloatLib.Numerics.erfc (val x) - 1 / 2 ^ 49 * FloatLib.Numerics.erfc (val x) ∧
         FloatLib.Numerics.erfc (val x) + 1 / 2 ^ 49 * FloatLib.Numerics.erfc (val x) < g25 (n + 1)
 
-/-- **The axiom**, decided by `tools/tmd_erfcf_cell.c 49`. -/
+/-- **The axiom**, decided by `tools/tmd/tmd_erfcf_cell.c 49`. -/
 axiom erfcf_cell : ErfcfCell erfcfCellNear
 
 end Mathri.TMD

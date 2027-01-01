@@ -1,6 +1,6 @@
 /-
 The one axiom of `mathri_logf_in`: the strict table-maker's dilemma, decided for every binary32
-input by `tools/tmd_logf.c in` with MPFR (`tools/tmd_in.h`).
+input by `tools/tmd/tmd_logf.c in` with MPFR (`tools/tmd/tmd_in.h`).
 
 For a finite binary32 `x > 0`, either `x` is listed in `logfInHard` together with the words of
 `RD(log x)` and `RU(log x)`, which differ only when `log x` is no binary32, or no binary32 at all
@@ -10,7 +10,7 @@ near a binary32, and `1`, where `log x = 0`.
 
 Audit: the list between the markers is the tool's output, byte for byte,
 
-    cc -O2 -o tmd_logf tools/tmd_logf.c -lmpfr -lgmp -lpthread
+    cc -O2 -o tmd_logf tools/tmd/tmd_logf.c -lmpfr -lgmp -lpthread
     ./tmd_logf in | diff - <(sed -n '/^-- BEGIN logfInHard/,/^-- END logfInHard/p' Mathri/Log/F32/IN/TMD.lean)
 -/
 module
@@ -61,7 +61,7 @@ def LogfInTMD (hard : List (Nat × Nat × Nat)) : Prop :=
         (l ≠ h → ∀ z : Binary32, Fin32 z → val z ≠ Real.log (val x))
     | none => ∀ y : Binary32, Fin32 y → logfB (val x) < |val y - Real.log (val x)|
 
-/-- **The axiom**, decided by `tools/tmd_logf.c in`. Its statement is also proved, in the kernel, by
+/-- **The axiom**, decided by `tools/tmd/tmd_logf.c in`. Its statement is also proved, in the kernel, by
 `Mathri.TMD.logf_in_tmd_proved` (`Mathri.Log.F32.IN.TMDProof`, in the optional target `MathriTMD`). -/
 axiom logf_in_tmd : LogfInTMD logfInHard
 

@@ -1,7 +1,7 @@
 /-
 The axiom of `mathri_lgammaf_cr` (docs/lgamma.md): the table-maker's dilemma on the 25-bit grid
 (binary32's values and their midpoints, `Mathri.F32.g25`), decided for every binary32 of the
-domain by `tools/tmd_lgammaf_cell.c reg` with MPFR.
+domain by `tools/tmd/tmd_lgammaf_cell.c reg` with MPFR.
 
 For a finite binary32 `x < 0x1.895f1cp121`, not `0`, `1`, `2` nor a negative integer, with
 `l = log |Γ(x)|`: either `x` is listed in `lgammafCellNear` with the cell `n` that holds `|l|` and
@@ -20,7 +20,7 @@ A real of the sign of `l` whose magnitude lies in that cell rounds like `l` in e
 
 Audit: the list between the markers is the tool's output, byte for byte,
 
-    cc -O2 -o tmd_lgammaf_cell tools/tmd_lgammaf_cell.c -lmpfr -lgmp -lpthread
+    cc -O2 -o tmd_lgammaf_cell tools/tmd/tmd_lgammaf_cell.c -lmpfr -lgmp -lpthread
     ./tmd_lgammaf_cell reg | diff - <(sed -n '/^-- BEGIN lgammafCellNear/,/^-- END lgammafCellNear/p' Mathri/Lgamma/F32/CR/TMD.lean)
 -/
 module
@@ -1053,7 +1053,7 @@ def LgammafCell (near : List (Nat × Nat × Bool)) : Prop :=
     | none => ∃ n : ℕ, g25 n < |lgam (val x)| - lgB (val x) (lgam (val x)) ∧
         |lgam (val x)| + lgB (val x) (lgam (val x)) < g25 (n + 1)
 
-/-- **The axiom**, decided by `tools/tmd_lgammaf_cell.c reg`. -/
+/-- **The axiom**, decided by `tools/tmd/tmd_lgammaf_cell.c reg`. -/
 axiom lgammaf_cell : LgammafCell lgammafCellNear
 
 end Mathri.TMD

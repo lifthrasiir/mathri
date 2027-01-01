@@ -8,7 +8,7 @@ The cells of the fast paths of the correctly rounded binary64 `tgamma` and `lgam
 * `zf` (center `c`, radius `R`): `|H(u) - (log |Γ(c + u)| - log |Γ(c)|)/u| ≤ 2^-73·|H(u)|` on
   `0 < |u| ≤ R`, `a0` within `2^-106·|a0|` of `log |Γ(c)|`.
 
-`tools/gen_gamma64fast.py` measures (at 100 points of each cell) `2^-74.6`, `2^-76.1`, `2^-73.5`.
+`tools/gen/gamma/gen_gamma64fast.py` measures (at 100 points of each cell) `2^-74.6`, `2^-76.1`, `2^-73.5`.
 -/
 module
 

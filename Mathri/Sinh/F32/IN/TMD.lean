@@ -1,6 +1,6 @@
 /-
 The axioms of `mathri_sinhf_in` and `mathri_coshf_in`: the strict table-maker's dilemma, decided for
-every binary32 input of their main paths by `tools/tmd_sinhf.c <f> in` with MPFR (`tools/tmd_in.h`).
+every binary32 input of their main paths by `tools/tmd/tmd_sinhf.c <f> in` with MPFR (`tools/tmd/tmd_in.h`).
 
 For each enumerated `x`, with `F` the function at `x`, either `x` is listed together with the words
 of `RD(F)` and `RU(F)`, which differ only when `F` is no binary32, or no binary32 at all lies within
@@ -12,7 +12,7 @@ threshold.
 
 Audit: each list between the markers is the tool's output, byte for byte,
 
-    cc -O2 -o tmd_sinhf tools/tmd_sinhf.c -lmpfr -lgmp -lpthread
+    cc -O2 -o tmd_sinhf tools/tmd/tmd_sinhf.c -lmpfr -lgmp -lpthread
     for f in sinh cosh; do
       ./tmd_sinhf $f in | diff - <(sed -n "/^-- BEGIN ${f}fInHard/,/^-- END ${f}fInHard/p" \
         Mathri/Sinh/F32/IN/TMD.lean)
@@ -70,12 +70,12 @@ def coshfInHard : List (Nat × Nat × Nat) := [
 -- END coshfInHard
 ]
 
-/-- **The axiom of `sinhf_in`**, decided by `tools/tmd_sinhf.c sinh in`: from `2^-12` up to
+/-- **The axiom of `sinhf_in`**, decided by `tools/tmd/tmd_sinhf.c sinh in`: from `2^-12` up to
 `0x42b2d4fc` (`11719932/131072`). -/
 axiom sinhf_in_tmd :
   HypInTMD 28 Real.sinh (fun t => 1 / 4096 ≤ t ∧ t ≤ 11719932 / 131072) sinhfInHard
 
-/-- **The axiom of `coshf_in`**, decided by `tools/tmd_sinhf.c cosh in`. -/
+/-- **The axiom of `coshf_in`**, decided by `tools/tmd/tmd_sinhf.c cosh in`. -/
 axiom coshf_in_tmd :
   HypInTMD 6 Real.cosh (fun t => 1 / 4096 ≤ t ∧ t ≤ 11719932 / 131072) coshfInHard
 

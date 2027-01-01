@@ -1,7 +1,7 @@
 /-
 The axiom of `mathri_asinpif_cr` (docs/asinpif.md): the table-maker's dilemma on the 25-bit grid
 (binary32's values and their midpoints, `Mathri.F32.g25`), decided with MPFR by
-`tools/tmd_atanpif.c asinpif 1 48`.
+`tools/tmd/tmd_atanpif.c asinpif 1 48`.
 
 For a finite binary32 `x` with `0 < x < 1`, either `x` is listed in `asinpifCellNear` with the
 cell `n` that holds `asinpi x = arcsin(x)/π`, or the cell of `asinpi x` holds every real within
@@ -12,7 +12,7 @@ own; `asinpi 1 = 1/2` is a binary32.
 Audit: the list between the markers is the tool's output, byte for byte,
 
     CM=../core-math/src/binary64
-    cc -O2 -o tmd_atanpif tools/tmd_atanpif.c $CM/atanpi/atanpi.c $CM/asinpi/asinpi.c \
+    cc -O2 -o tmd_atanpif tools/tmd/tmd_atanpif.c $CM/atanpi/atanpi.c $CM/asinpi/asinpi.c \
       $CM/acospi/acospi.c -lmpfr -lgmp -lpthread -lm
     ./tmd_atanpif asinpif 1 48 | diff - <(sed -n '/^-- BEGIN asinpifCellNear$/,/^-- END asinpifCellNear$/p' Mathri/Atanpi/F32/CR/AsinTMD.lean)
 -/
@@ -278,7 +278,7 @@ def AsinpifCell (near : List (Nat × Nat)) : Prop :=
     | none => ∃ n : ℕ, g25 n < Real.arcsin (val x) / Real.pi - asinpifCellB (val x) ∧
         Real.arcsin (val x) / Real.pi + asinpifCellB (val x) < g25 (n + 1)
 
-/-- **The axiom**, decided by `tools/tmd_atanpif.c asinpif 1 48`. -/
+/-- **The axiom**, decided by `tools/tmd/tmd_atanpif.c asinpif 1 48`. -/
 axiom asinpif_cell : AsinpifCell asinpifCellNear
 
 end Mathri.TMD

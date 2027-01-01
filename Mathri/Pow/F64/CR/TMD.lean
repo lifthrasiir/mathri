@@ -35,7 +35,7 @@ there.
 
 Audit:
 
-    cc -O2 -o tmd_pow64 tools/tmd_pow64.c -lmpfr -lgmp -lm
+    cc -O2 -o tmd_pow64 tools/tmd/tmd_pow64.c -lmpfr -lgmp -lm
     ./tmd_pow64 core-math/src/binary64/pow/pow.wc hrcases-powint.xz   # prints OK, exits with 0
 
 `pown_tmd`: for `x^n` with a finite `x > 0` other than 1 and a 64-bit `n`, `|n| > 2^53`, such that
@@ -54,7 +54,7 @@ an integer, and `x^y` is far out of range for `|y| ≥ 2^63` (`Mathri.Pow.big_in
 Audit (it recomputes each distance, and compares the number of cases for each `x` and sign of `n` with
 the expected one, which a part of the range left out would lower):
 
-    cc -O2 -o tmd_pown64 tools/tmd_pown64.c -lmpfr -lgmp -lm
+    cc -O2 -o tmd_pown64 tools/tmd/tmd_pown64.c -lmpfr -lgmp -lm
     ./tmd_pown64 pown.wc       # prints OK, exits with 0
 -/
 module

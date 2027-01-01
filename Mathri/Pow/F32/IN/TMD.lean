@@ -17,23 +17,23 @@ What decides it is what decides `powf_tmd`:
   other `x^y` lies at least `2^-69·x^y` from every binary32. Of the listed pairs the closest to a
   binary32 is `x = 0x1.fffffp-1`, `y = -0x1.fffff6p-3`, at `2^-90.46·x^y`.
 * Below `2^-150`, where the search stops, the binary32 numbers around `x^y` are `0` and `2^-149`, at
-  least `x^y` away: no run is needed (part 1 of `tools/tmd_powf_edge.c`, needed for the midpoint
+  least `x^y` away: no run is needed (part 1 of `tools/tmd/tmd_powf_edge.c`, needed for the midpoint
   `2^-150`, has no counterpart here).
-* `y = -0x1.715478p-32`, which the runs leave out: `tools/tmd_powf_edge.c in` checks the `x` that
+* `y = -0x1.715478p-32`, which the runs leave out: `tools/tmd/tmd_powf_edge.c in` checks the `x` that
   bring `x^y` nearest the binary32 numbers around `1`; the closest is `2^-55.47·x^y`, at
   `x = 0x1.fffffep-1`.
 
 `pownf_in_tmd`: for `|n| ≥ 2^24`, `x^n` in `[2^-151, 2^128]` is more than `2^-100·x^n` from every
-binary32. `tools/tmd_pownf.c in` runs through the same 19,116,767,980 pairs as for `pownf_tmd` with
+binary32. `tools/tmd/tmd_pownf.c in` runs through the same 19,116,767,980 pairs as for `pownf_tmd` with
 the distance to the binary32 numbers: none within `2^-64` (the filter), the closest `2^-59.43·x^n`
 at `x = 0x1.fffffep-1`, `n = 595995026`. None of these `x^n` is a binary32.
 
 Audit:
 
-    tools/powf_wc.py ~/Works/git/core-math/src/binary32/pow/powf.wc
-    cc -O2 -o tmd_powf_edge tools/tmd_powf_edge.c -lmpfr -lgmp -lpthread
+    tools/tmd/powf_wc.py ~/Works/git/core-math/src/binary32/pow/powf.wc
+    cc -O2 -o tmd_powf_edge tools/tmd/tmd_powf_edge.c -lmpfr -lgmp -lpthread
     ./tmd_powf_edge in powf.wc         # prints OK, in a few seconds
-    cc -O2 -o tmd_pownf tools/tmd_pownf.c -lmpfr -lgmp -lpthread
+    cc -O2 -o tmd_pownf tools/tmd/tmd_pownf.c -lmpfr -lgmp -lpthread
     ./tmd_pownf in 100 10              # 10 threads: about 30 s
 -/
 module

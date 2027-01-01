@@ -28,7 +28,7 @@ def sinEx : List (BitVec 32 × BitVec 32) := exOf sindfInHard
 def cosEx : List (BitVec 32 × BitVec 32) := exOf cosdfInHard
 def tanEx : List (BitVec 32 × BitVec 32) := exOf tandfInHard
 
-/-- The hash of `tandf`'s exceptions (`tools/exhash.py --list tandfInHard`). -/
+/-- The hash of `tandf`'s exceptions (`tools/gen/common/exhash.py --list tandfInHard`). -/
 def tanH : Mathri.IR.ExHash := ⟨0xa11a3f49#32, 5⟩
 
 theorem sin_hw : hardWords sindfInHard = true := by decide +kernel

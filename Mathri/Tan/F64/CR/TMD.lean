@@ -15,13 +15,13 @@ and by V. Lefèvre, T. Ly and P. Zimmermann ("Computing hard-to-round cases of s
 double precision", ARITH 2026) on `[2^4, 2^1024)`. Below `0x1.d12ed0af1a27ep-27`, `tan x` lies below
 the midpoint `x + ulp(x)/2`, the closer to it the larger `x`; the audit checks the largest such `x`.
 
-Audit: `tools/tmd_tan.c` recomputes every listed input with MPFR. `tanHardX` is the one exception:
+Audit: `tools/tmd/tmd_tan.c` recomputes every listed input with MPFR. `tanHardX` is the one exception:
 `tan x` is within `2^-132.4·|tan x|` of a midpoint (78 identical bits; CORE-MATH's `tan.c` returns it
 from a table as well), and the tool checks its rounding. Of the others, the closest to a midpoint is
 `0x1.67fffffffe845p-19`, at `2^-116.9·|tan x|`; four inputs come within `2^-114`. The bound
 `2^-122` leaves five bits for inputs the searches might have missed.
 
-    cc -O2 -o tmd_tan tools/tmd_tan.c -lmpfr -lgmp
+    cc -O2 -o tmd_tan tools/tmd/tmd_tan.c -lmpfr -lgmp
     ./tmd_tan core-math/src/binary64/tan/tan.wc      # prints OK and exits with 0
 -/
 module
@@ -51,7 +51,7 @@ def TanTMD : Prop :=
   Model.roundAt fmt (Real.tan (val (ExecFloat.Binary.ofNatBits tanHardX : Binary64))) =
     val (ExecFloat.Binary.ofNatBits tanHardY : Binary64)
 
-/-- **The axiom**, checked against the published hard-to-round cases by `tools/tmd_tan.c`. -/
+/-- **The axiom**, checked against the published hard-to-round cases by `tools/tmd/tmd_tan.c`. -/
 axiom tan_tmd : TanTMD
 
 end Mathri.TMD

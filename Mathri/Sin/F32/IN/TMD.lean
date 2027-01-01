@@ -1,6 +1,6 @@
 /-
 The one axiom of `mathri_sinf_in`: the strict table-maker's dilemma, decided for every binary32
-input by `tools/tmd_sinf.c in` with MPFR (`tools/tmd_in.h`).
+input by `tools/tmd/tmd_sinf.c in` with MPFR (`tools/tmd/tmd_in.h`).
 
 For a finite binary32 `x ≥ 2^-12`, either `x` is listed in `sinfInHard` together with the
 words of `RD(sin x)` and `RU(sin x)`, which differ only when `sin x` is no binary32, or no binary32
@@ -11,7 +11,7 @@ value never rounds to zero). The list is 70 long. Negative inputs follow by pari
 
 Audit: the list between the markers is the tool's output, byte for byte,
 
-    cc -O2 -o tmd_sinf tools/tmd_sinf.c -lmpfr -lgmp -lpthread
+    cc -O2 -o tmd_sinf tools/tmd/tmd_sinf.c -lmpfr -lgmp -lpthread
     ./tmd_sinf in | diff - <(sed -n '/^-- BEGIN sinfInHard/,/^-- END sinfInHard/p' Mathri/Sin/F32/IN/TMD.lean)
 -/
 module
@@ -112,7 +112,7 @@ def SinfInTMD (hard : List (Nat × Nat × Nat)) : Prop :=
         (l ≠ h → ∀ z : Binary32, Fin32 z → val z ≠ Real.sin (val x))
     | none => ∀ y : Binary32, Fin32 y → sinfInB (val x) < |val y - Real.sin (val x)|
 
-/-- **The axiom**, decided by `tools/tmd_sinf.c in`. -/
+/-- **The axiom**, decided by `tools/tmd/tmd_sinf.c in`. -/
 axiom sinf_in_tmd : SinfInTMD sinfInHard
 
 end Mathri.TMD

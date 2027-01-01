@@ -21,13 +21,13 @@ of binary64 `exp10`, whose results CORE-MATH lists in `src/binary64/exp10/exp10.
 (https://gitlab.inria.fr/core-math/core-math), for all rounding modes, so near binary64 numbers as
 well as midpoints.
 
-Audit: `tools/tmd_exp10.c in` recomputes every listed input with MPFR, the integers but `1 … 22`,
+Audit: `tools/tmd/tmd_exp10.c in` recomputes every listed input with MPFR, the integers but `1 … 22`,
 the `2^20` inputs on each side of the crossings of `10^x` with `1 + 2^-52` and `1 - 2^-53`, and
 around both ends of the range, and the enclosures of the three listed inputs. The closest of the
 others is `-0x1.f28e0e25574a5p-32`, at `2^-113.48·10^x`. The bound leaves four bits for inputs
 the searches might have missed.
 
-    cc -O2 -o tmd_exp10 tools/tmd_exp10.c -lmpfr -lgmp -lpthread
+    cc -O2 -o tmd_exp10 tools/tmd/tmd_exp10.c -lmpfr -lgmp -lpthread
     ./tmd_exp10 in core-math/src/binary64/exp10/exp10.wc   # prints OK and exits with 0
 -/
 module
@@ -65,7 +65,7 @@ def Exp10InTMD : Prop :=
   ∀ p ∈ exp10InHard, val (d64 p.2.1) < (10 : ℝ) ^ val (d64 p.1) ∧
     (10 : ℝ) ^ val (d64 p.1) < val (d64 p.2.1) + 2 ^ (p.2.2 - 52)
 
-/-- **The axiom**, checked against the published hard-to-round cases by `tools/tmd_exp10.c in`. -/
+/-- **The axiom**, checked against the published hard-to-round cases by `tools/tmd/tmd_exp10.c in`. -/
 axiom exp10_in_tmd : Exp10InTMD
 
 end Mathri.TMD

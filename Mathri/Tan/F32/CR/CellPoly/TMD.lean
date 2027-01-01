@@ -1,7 +1,7 @@
 /-
 The axiom of the CellPoly `mathri_tanf_cr` (docs/cellpoly.md, docs/tanf.md): the table-maker's
 dilemma on the 25-bit grid (binary32's values and their midpoints, `Mathri.F32.g25`), decided for
-every positive binary32 input from `2^-12` by `tools/tmd_sinf_cell.c tanf 1 47` with MPFR.
+every positive binary32 input from `2^-12` by `tools/tmd/tmd_sinf_cell.c tanf 1 47` with MPFR.
 
 For a finite binary32 `x ≥ 2^-12`, either `x` is listed in `tanfCellNear` with the cell `n` that
 holds `|tan x|`, or the cell of `|tan x|` holds every real within `b(x) = 2^-47·|tan x|` of it. A
@@ -12,7 +12,7 @@ has its own branch below `2^-12`.
 
 Audit: the list between the markers is the tool's output, byte for byte,
 
-    cc -O2 -o tmd_sinf_cell tools/tmd_sinf_cell.c -lmpfr -lgmp -lpthread
+    cc -O2 -o tmd_sinf_cell tools/tmd/tmd_sinf_cell.c -lmpfr -lgmp -lpthread
     ./tmd_sinf_cell tanf 1 47 | diff - <(sed -n '/^-- BEGIN tanfCellNear/,/^-- END tanfCellNear/p' Mathri/Tan/F32/CR/CellPoly/TMD.lean)
 -/
 module
@@ -469,7 +469,7 @@ def TanfCell (near : List (Nat × Nat)) : Prop :=
     | none => ∃ n : ℕ, g25 n < |Real.tan (val x)| - tanfCellB (val x) ∧
         |Real.tan (val x)| + tanfCellB (val x) < g25 (n + 1)
 
-/-- **The axiom**, decided by `tools/tmd_sinf_cell.c tanf 1 47`. -/
+/-- **The axiom**, decided by `tools/tmd/tmd_sinf_cell.c tanf 1 47`. -/
 axiom tanf_cell : TanfCell tanfCellNear
 
 end Mathri.TMD

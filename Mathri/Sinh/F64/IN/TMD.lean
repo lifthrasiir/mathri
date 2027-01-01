@@ -31,13 +31,13 @@ where the first terms of the series are nearly a binary64. Of the others, the cl
 `2^-114.01` (`sinh`, `0x1.dffffffffe3ep-18`), `2^-116.30` (`cosh`, `0x1.dffffffffee6cp-19`) and
 `2^-114.43` (`tanh`, `0x1.e00000000384p-19`).
 
-Audit: `tools/tmd_hyp64.c in` recomputes every listed input with MPFR, and the `2^20` words on each
+Audit: `tools/tmd/tmd_hyp64.c in` recomputes every listed input with MPFR, and the `2^20` words on each
 side of `2^-26`, `2^-27`, `1/8`, `19`, `26`, below the overflow word and, for `tanh`, around
 `atanh(1 - 2^-53) ≈ 18.71`; it checks
 the stated ends of the exceptions and that every other input is farther than `2^-118·|f(x)|` from
 a binary64:
 
-    cc -O2 -o tmd_hyp64 tools/tmd_hyp64.c -lmpfr -lgmp
+    cc -O2 -o tmd_hyp64 tools/tmd/tmd_hyp64.c -lmpfr -lgmp
     ./tmd_hyp64 in sinh core-math/src/binary64/sinh/sinh.wc   # prints OK and exits with 0
     ./tmd_hyp64 in cosh core-math/src/binary64/cosh/cosh.wc
     ./tmd_hyp64 in tanh core-math/src/binary64/tanh/tanh.wc
@@ -97,13 +97,13 @@ def TanhInTMD : Prop :=
   Hyp64InTMD Real.tanh (fun x => val x < 19) tanhInHard
 
 /-- **The axiom of `sinh_in`**, checked against the published hard-to-round cases by
-`tools/tmd_hyp64.c in sinh`. -/
+`tools/tmd/tmd_hyp64.c in sinh`. -/
 axiom sinh_in_tmd : SinhInTMD
 
-/-- **The axiom of `cosh_in`**, checked by `tools/tmd_hyp64.c in cosh`. -/
+/-- **The axiom of `cosh_in`**, checked by `tools/tmd/tmd_hyp64.c in cosh`. -/
 axiom cosh_in_tmd : CoshInTMD
 
-/-- **The axiom of `tanh_in`**, checked by `tools/tmd_hyp64.c in tanh`. -/
+/-- **The axiom of `tanh_in`**, checked by `tools/tmd/tmd_hyp64.c in tanh`. -/
 axiom tanh_in_tmd : TanhInTMD
 
 end Mathri.TMD

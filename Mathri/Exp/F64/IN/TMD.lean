@@ -17,13 +17,13 @@ cases of binary64 `exp`, whose results CORE-MATH lists in `src/binary64/exp/exp.
 as well as midpoints, for all rounding modes (BaCSeL's `-rnd_mode all`, `doc/bacsel.txt`), in every
 binade of `x`; the list holds the families near `±2^-k` down to `2^-53`.
 
-Audit: `tools/tmd_exp.c in` recomputes every listed input with MPFR, the `2^21` inputs around each
+Audit: `tools/tmd/tmd_exp.c in` recomputes every listed input with MPFR, the `2^21` inputs around each
 of the crossings of `e^x` with `1 + 2^-52` and `1 - 2^-53`, and the `2^17` around each `±2^k`,
 `-53 ≤ k ≤ -38`, and around both ends of the range. From `2^-38` up the closest is
 `-0x1.0000000002p-38`, at `2^-115.58·e^x`; below, `0x1.fffffffffffffp-53`, at `2^-157.58·e^x`. Each
 bound leaves two bits for inputs the searches might have missed.
 
-    cc -O2 -o tmd_exp tools/tmd_exp.c -lmpfr -lgmp
+    cc -O2 -o tmd_exp tools/tmd/tmd_exp.c -lmpfr -lgmp
     ./tmd_exp in core-math/src/binary64/exp/exp.wc   # prints OK and exits with 0
 -/
 module
@@ -46,7 +46,7 @@ def ExpInTMD : Prop :=
     1 / 2 ^ 53 ≤ |val x| →
     ∀ y : Binary64, Fin64 y → expInB (val x) < |val y - Real.exp (val x)|
 
-/-- **The axiom**, checked against the published hard-to-round cases by `tools/tmd_exp.c in`. -/
+/-- **The axiom**, checked against the published hard-to-round cases by `tools/tmd/tmd_exp.c in`. -/
 axiom exp_in_tmd : ExpInTMD
 
 end Mathri.TMD

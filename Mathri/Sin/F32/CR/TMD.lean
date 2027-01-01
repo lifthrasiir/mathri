@@ -1,6 +1,6 @@
 /-
 The one axiom of the correctly rounded binary32 `sin`: the table-maker's dilemma, decided for every
-binary32 input by `tools/tmd_sinf.c` with MPFR.
+binary32 input by `tools/tmd/tmd_sinf.c` with MPFR.
 
 For a positive finite binary32 `x ≥ 2^-12`, either `x` is listed in `sinfHard` together with the
 word of `RN(sin x)`, or every real within `b(x) = 25·2^-54·|sin x| + h(x)` of `sin x` rounds the
@@ -9,7 +9,7 @@ oddness, and inputs below `2^-12` need no axiom (`roundAt_sin_tiny`).
 
 Audit: the list between the markers is the tool's output, byte for byte,
 
-    cc -O2 -o tmd_sinf tools/tmd_sinf.c -lmpfr -lgmp -lpthread
+    cc -O2 -o tmd_sinf tools/tmd/tmd_sinf.c -lmpfr -lgmp -lpthread
     ./tmd_sinf | diff - <(sed -n '/^-- BEGIN sinfHard/,/^-- END sinfHard/p' Mathri/Sin/F32/CR/TMD.lean)
 -/
 module
@@ -90,7 +90,7 @@ def SinfTMD (hard : List (Nat × Nat)) : Prop :=
     | none => Model.roundAt fmt (Real.sin (val x) - sinfB (val x)) =
         Model.roundAt fmt (Real.sin (val x) + sinfB (val x))
 
-/-- **The axiom**, decided by `tools/tmd_sinf.c`. Its statement is also proved, in the kernel, by
+/-- **The axiom**, decided by `tools/tmd/tmd_sinf.c`. Its statement is also proved, in the kernel, by
 `Mathri.TMD.sinf_tmd_proved` (`Mathri.Sin.F32.CR.TMDProof`, in the optional target `MathriTMD`). -/
 axiom sinf_tmd : SinfTMD sinfHard
 

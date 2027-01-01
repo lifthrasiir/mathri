@@ -16,12 +16,12 @@ as well as midpoints, for all rounding modes (BaCSeL's `-rnd_mode all`, `doc/bac
 has about as many entries of each kind in every binade of `x`, down to `2^-53`, below which `2^x`
 crosses neither.
 
-Audit: `tools/tmd_exp2.c in` recomputes every listed input with MPFR, and the `2^21` inputs around
+Audit: `tools/tmd/tmd_exp2.c in` recomputes every listed input with MPFR, and the `2^21` inputs around
 each of the two crossings of tiny inputs with the binary64 numbers `1 - 2^-53` and `1 + 2^-52`. The
 closest is `0x1.bfbbde44edfc5p-25`, at `2^-112.43·2^x`. The bound `2^-118` leaves five bits for
 inputs the searches might have missed.
 
-    cc -O2 -o tmd_exp2 tools/tmd_exp2.c -lmpfr -lgmp
+    cc -O2 -o tmd_exp2 tools/tmd/tmd_exp2.c -lmpfr -lgmp
     ./tmd_exp2 in core-math/src/binary64/exp2/exp2.wc   # prints OK and exits with 0
 -/
 module
@@ -40,7 +40,7 @@ def Exp2InTMD : Prop :=
     (∀ n : ℤ, val x ≠ n) →
     ∀ y : Binary64, Fin64 y → exp2B (val x) < |val y - (2 : ℝ) ^ val x|
 
-/-- **The axiom**, checked against the published hard-to-round cases by `tools/tmd_exp2.c in`. -/
+/-- **The axiom**, checked against the published hard-to-round cases by `tools/tmd/tmd_exp2.c in`. -/
 axiom exp2_in_tmd : Exp2InTMD
 
 end Mathri.TMD

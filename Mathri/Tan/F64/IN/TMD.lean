@@ -13,18 +13,18 @@ published searches for hard-to-round cases of binary64 `tan`, whose results CORE
 inputs near binary64 numbers as well as midpoints, for all rounding modes (BaCSeL's
 `-rnd_mode all`), and the list holds about as many of each kind. It starts at
 `0x1.d12ed0af1a27ep-27`; below it `tan x` moves monotonically toward a binary64 and stays far from
-it (`tools/tmd_tan.c` checks both ends).
+it (`tools/tmd/tmd_tan.c` checks both ends).
 
 The exceptions, with their distances relative to `|tan x|`:
 
     0x1.dfffffffffc7cp-21   2^-126.43
     0x1.dfffffffff1fp-20    2^-120.43
 
-Audit: `tools/tmd_tan.c in` recomputes every listed input with MPFR and checks the exceptions' ends.
+Audit: `tools/tmd/tmd_tan.c in` recomputes every listed input with MPFR and checks the exceptions' ends.
 Of the others, the closest is `0x1.20e3e80d2b617p+990`, at `2^-115.05·|tan x|`. The bound `2^-122`
 leaves five bits for inputs the searches might have missed.
 
-    cc -O2 -o tmd_tan tools/tmd_tan.c -lmpfr -lgmp
+    cc -O2 -o tmd_tan tools/tmd/tmd_tan.c -lmpfr -lgmp
     ./tmd_tan in core-math/src/binary64/tan/tan.wc   # prints OK and exits with 0
 -/
 module
@@ -57,7 +57,7 @@ def TanInTMD : Prop :=
       Real.tan (val (ExecFloat.Binary.ofNatBits h.1 : Binary64)) <
         val (ExecFloat.Binary.ofNatBits h.2.2 : Binary64)
 
-/-- **The axiom**, checked against the published hard-to-round cases by `tools/tmd_tan.c in`. -/
+/-- **The axiom**, checked against the published hard-to-round cases by `tools/tmd/tmd_tan.c in`. -/
 axiom tan_in_tmd : TanInTMD
 
 end Mathri.TMD

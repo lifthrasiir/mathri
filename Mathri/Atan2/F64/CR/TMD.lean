@@ -21,7 +21,7 @@ wrong result. The axiom is used only to prove that no run fails (`Mathri.Atan2.C
 
 Audit:
 
-    cc -O2 -o tmd_atan2_64 tools/tmd_atan2_64.c -lmpfr -lgmp
+    cc -O2 -o tmd_atan2_64 tools/tmd/tmd_atan2_64.c -lmpfr -lgmp
     ./tmd_atan2_64 core-math/src/binary64/atan2/atan2.wc   # prints OK and exits with 0
 
 checks the 29202 listed pairs (both signs of each, both orders: 222488 inputs in the domain) and

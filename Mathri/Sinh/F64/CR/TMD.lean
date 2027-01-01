@@ -11,7 +11,7 @@ hard-to-round cases of binary64 `cosh`, whose results CORE-MATH lists in
 `src/binary64/cosh/cosh.wc` (https://gitlab.inria.fr/core-math/core-math). `cosh` is even, so the
 inputs `x ≥ 2^-26` cover all.
 
-Audit: `tools/tmd_hyp64.c` recomputes every listed input with MPFR, and the `2^20` words around
+Audit: `tools/tmd/tmd_hyp64.c` recomputes every listed input with MPFR, and the `2^20` words around
 `2^-26`, `2^-27`, `1/8`, `19`, `26` and below the overflow threshold, both signs. The closest is
 `0x1.ea5f2f2e4b0c5p+1`, at `2^-110.65·cosh x`. The bound `2^-118` leaves seven bits for inputs the
 searches might have missed; the accurate path (`Mathri.Sinh.chAcc_spec`) computes `cosh x` within

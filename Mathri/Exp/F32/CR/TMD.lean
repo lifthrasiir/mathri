@@ -1,7 +1,7 @@
 /-
 The axiom of `mathri_expf_cr` (docs/cellpoly.md, docs/expf.md): the table-maker's
 dilemma on the 25-bit grid (binary32's values and their midpoints, `Mathri.F32.g25`), decided for
-every binary32 input by `tools/tmd_expf.c cell 1 49` with MPFR.
+every binary32 input by `tools/tmd/tmd_expf.c cell 1 49` with MPFR.
 
 For a finite binary32 `x` with `-150·log 2 < x < 128·log 2` and `2^-26 ≤ |x|`, either `x` is listed
 in `expfCellNear` with the cell `n` that holds `e^x`, or the cell of `e^x` holds every real within
@@ -12,7 +12,7 @@ that are not listed. The other inputs need no axiom: the program has its own bra
 
 Audit: the list between the markers is the tool's output, byte for byte,
 
-    cc -O2 -o tmd_expf tools/tmd_expf.c -lmpfr -lgmp -lpthread
+    cc -O2 -o tmd_expf tools/tmd/tmd_expf.c -lmpfr -lgmp -lpthread
     ./tmd_expf cell 1 49 | diff - <(sed -n '/^-- BEGIN expfCellNear/,/^-- END expfCellNear/p' Mathri/Exp/F32/CR/TMD.lean)
 -/
 module
@@ -121,7 +121,7 @@ def ExpfCell (near : List (Nat × Nat)) : Prop :=
     | none => ∃ n : ℕ, g25 n < Real.exp (val x) - expfCellB (val x) ∧
         Real.exp (val x) + expfCellB (val x) < g25 (n + 1)
 
-/-- **The axiom**, decided by `tools/tmd_expf.c cell 1 49`. Its statement is also proved, in the
+/-- **The axiom**, decided by `tools/tmd/tmd_expf.c cell 1 49`. Its statement is also proved, in the
 kernel, by `Mathri.TMD.expf_cell_proved` (`Mathri.Exp.F32.CR.TMDProof`, in the optional
 target `MathriTMD`). -/
 axiom expf_cell : ExpfCell expfCellNear

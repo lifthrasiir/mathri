@@ -1,7 +1,7 @@
 /-
 The axiom of `mathri_exp2m1f_cr` (docs/cellpoly.md, docs/exp2m1f.md): the table-maker's dilemma on
 the 25-bit grid (binary32's values and their midpoints, `Mathri.F32.g25`), decided for every
-binary32 input by `tools/tmd_exp2m1f_cell.c 51 47` with MPFR.
+binary32 input by `tools/tmd/tmd_exp2m1f_cell.c 51 47` with MPFR.
 
 For a finite binary32 `x` with `-25 < x < 128`, `x ≠ 0`, that is no integer at or below `53`,
 either `x` is listed in `exp2m1fCellNear` with the cell `n` that holds `|2^x - 1|`, or the cell
@@ -17,7 +17,7 @@ beyond the range.
 
 Audit: the list between the markers is the tool's output, byte for byte,
 
-    cc -O2 -o tmd_exp2m1f_cell tools/tmd_exp2m1f_cell.c -lmpfr -lgmp -lpthread
+    cc -O2 -o tmd_exp2m1f_cell tools/tmd/tmd_exp2m1f_cell.c -lmpfr -lgmp -lpthread
     ./tmd_exp2m1f_cell 51 47 | diff - <(sed -n '/^-- BEGIN exp2m1fCellNear/,/^-- END exp2m1fCellNear/p' Mathri/Exp2m1/F32/CR/TMD.lean)
 -/
 module
@@ -219,7 +219,7 @@ def Exp2m1fCell (near : List (Nat × Nat)) : Prop :=
     | none => ∃ n : ℕ, g25 n < |(2 : ℝ) ^ val x - 1| - exp2m1fCellB (val x) ∧
         |(2 : ℝ) ^ val x - 1| + exp2m1fCellB (val x) < g25 (n + 1)
 
-/-- **The axiom**, decided by `tools/tmd_exp2m1f_cell.c 51 47`. -/
+/-- **The axiom**, decided by `tools/tmd/tmd_exp2m1f_cell.c 51 47`. -/
 axiom exp2m1f_cell : Exp2m1fCell exp2m1fCellNear
 
 end Mathri.TMD

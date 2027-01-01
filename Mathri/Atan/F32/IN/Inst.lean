@@ -59,7 +59,7 @@ theorem acos_hard : acosInHardOK (acosInF W acosEx) Mathri.TMD.acosfInHard = tru
     exEnds, exNone, endsW, F32.tailF, acosKerF, atCoF, atKF, atTab, atPolyF, atRedF, ofW,
     extF, rndF, f64w, wSH, w64, wI64, wOne, wPI2, wPI, W, acosEx, exIn, Mathri.TMD.acosfInHard]
 
-/-- The hash of the exceptions (`tools/exhash.py --list acosfInHard`). -/
+/-- The hash of the exceptions (`tools/gen/common/exhash.py --list acosfInHard`). -/
 def acosH : Mathri.IR.ExHash := ⟨0x51c782d3#32, 5⟩
 
 private theorem acosH_ok : acosH.use acosEx = true :=

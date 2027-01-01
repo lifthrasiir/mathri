@@ -1,7 +1,7 @@
 /-
 The axioms of the correctly rounded binary32 `sin(πx)/(πx)` and of its interval version: the table-maker's
 dilemma, decided for each of the 310,378,496 binary32 `x` from `2^-14` (`0x38800000`) up to the last one below `2^23`
-(`0x4affffff`) by `tools/tmd_sinhcf.c` with MPFR.
+(`0x4affffff`) by `tools/tmd/tmd_sinhcf.c` with MPFR.
 
 Below `2^-14` the result is 1, which needs no axiom; from `2^23` on `x` is an integer, where the function is
 0; and the function is even. The margin `2^-49·|F|` (`sincpiM`) bounds the error of the binary64 quotient of the row
@@ -11,7 +11,7 @@ the first axiom holds with a margin of 0, the second leaves it out (`Mathri.Spec
 
 Audit: the lists between the markers are the tool's output, byte for byte,
 
-    cc -O2 -o tmd_sinhcf tools/tmd_sinhcf.c -lmpfr -lgmp -lpthread
+    cc -O2 -o tmd_sinhcf tools/tmd/tmd_sinhcf.c -lmpfr -lgmp -lpthread
     ./tmd_sinhcf sincpi | diff - <(sed -n "/^-- BEGIN/,/^-- END/p" Mathri/Special/Sincpi/F32/CR/TMD.lean)
 -/
 module
@@ -91,7 +91,7 @@ def SincpiInTMD (g : ℝ → ℝ) (dom : ℕ → Prop) (hard : List (ℕ × ℕ 
         (l ≠ h → ∀ z : Binary32, Fin32 z → val z ≠ g (val x))
     | none => ∀ y : Binary32, Fin32 y → sincpiInB (g (val x)) < |val y - g (val x)|
 
-/-- **The axiom of `sincpif`**, decided by `tools/tmd_sinhcf.c sincpi`. -/
+/-- **The axiom of `sincpif`**, decided by `tools/tmd/tmd_sinhcf.c sincpi`. -/
 axiom sincpif_tmd :
   SincpiTMD Mathri.Special.Sincpi.sincpiR (fun w => 0x38800000 ≤ w ∧ w ≤ 0x4affffff) sincpifHard
 

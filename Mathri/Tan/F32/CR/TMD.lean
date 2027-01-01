@@ -1,6 +1,6 @@
 /-
 The one axiom of the correctly rounded binary32 `tan`: the table-maker's dilemma, decided for every
-binary32 input by `tools/tmd_tanf.c` with MPFR.
+binary32 input by `tools/tmd/tmd_tanf.c` with MPFR.
 
 For a positive finite binary32 `x ≥ 2^-12`, either `x` is listed in `tanfHard` together with the
 word of `RN(tan x)`, or every real within `b(x) = 2^-48·|tan x| + 2·h(x)·(1 + |tan x|)/|cos x|` of
@@ -10,7 +10,7 @@ need no axiom (`Mathri.Tan.roundAt_tan_tiny32`).
 
 Audit: the list between the markers is the tool's output, byte for byte,
 
-    cc -O2 -o tmd_tanf tools/tmd_tanf.c -lmpfr -lgmp -lpthread
+    cc -O2 -o tmd_tanf tools/tmd/tmd_tanf.c -lmpfr -lgmp -lpthread
     ./tmd_tanf | diff - <(sed -n '/^-- BEGIN tanfHard/,/^-- END tanfHard/p' Mathri/Tan/F32/CR/TMD.lean)
 -/
 module
@@ -124,7 +124,7 @@ def TanfTMD (hard : List (Nat × Nat)) : Prop :=
     | none => Model.roundAt fmt (Real.tan (val x) - tanfB (val x)) =
         Model.roundAt fmt (Real.tan (val x) + tanfB (val x))
 
-/-- **The axiom**, decided by `tools/tmd_tanf.c`. -/
+/-- **The axiom**, decided by `tools/tmd/tmd_tanf.c`. -/
 axiom tanf_tmd : TanfTMD tanfHard
 
 end Mathri.TMD

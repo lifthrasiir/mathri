@@ -13,14 +13,14 @@ It is not decided here. It rests on the published searches for hard-to-round cas
 `[2^-1022, 2^-1021)` (checked by CORE-MATH to be, scaled, those of every binade up to `2^-106`),
 and on `-54 ≤ x ≤ 1024`, `|x| ≥ 2^-106`, each with at least 43 identical bits after the round bit.
 
-Audit: `tools/tmd_exp2m1.c` recomputes with MPFR every listed input with both signs, the inputs on
+Audit: `tools/tmd/tmd_exp2m1.c` recomputes with MPFR every listed input with both signs, the inputs on
 `[2^-1022, 2^-1021)` scaled into every binade up to `2^-106`, and the `2^18` words on each side of
 the thresholds of the program and of every integer from `-54` to `54`: of 65693498 inputs the
 closest is `0x1.3a6de04d8d384p-22`, at `2^-112.69·|2^x - 1|`. The bound `2^-118` leaves five bits
 for inputs the searches might have missed; the accurate paths compute `2^x - 1` within
 `2^-118·|2^x - 1|` and need it.
 
-    cc -O2 -o tmd_exp2m1 tools/tmd_exp2m1.c -lmpfr -lgmp -lpthread
+    cc -O2 -o tmd_exp2m1 tools/tmd/tmd_exp2m1.c -lmpfr -lgmp -lpthread
     ./tmd_exp2m1 core-math/src/binary64/exp2m1/exp2m1.wc     # prints OK and exits with 0
 -/
 module
@@ -42,7 +42,7 @@ def Exp2m1TMD : Prop :=
     Model.roundAt fmt ((2 : ℝ) ^ val x - 1 - exp2m1B (val x)) =
       Model.roundAt fmt ((2 : ℝ) ^ val x - 1 + exp2m1B (val x))
 
-/-- **The axiom**, checked against the published hard-to-round cases by `tools/tmd_exp2m1.c`. -/
+/-- **The axiom**, checked against the published hard-to-round cases by `tools/tmd/tmd_exp2m1.c`. -/
 axiom exp2m1_tmd : Exp2m1TMD
 
 end Mathri.TMD

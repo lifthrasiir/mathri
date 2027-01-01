@@ -20,19 +20,19 @@ that does not fail encloses `x^y` with no axiom. The axiom is used only to prove
 `y` an integer from `-180` to `13113` fails (`Mathri.Pow.pcAcIn_nf`); any other `y` with `|y| ≤ 2^53` may fail, since
 nothing excludes a hard case there.
 
-Audit: `tools/tmd_pow64.c in` recomputes, with MPFR at 1200 bits, the distance from `x^n` to the
+Audit: `tools/tmd/tmd_pow64.c in` recomputes, with MPFR at 1200 bits, the distance from `x^n` to the
 nearest binary64 for every listed case in the domain (`|x|` and both signs of `n`): 327418 inputs,
 of which 18685 are exactly binary64 numbers (where the axiom holds trivially). The closest of the
 others is `0x1.290eb7bcc6a0ep+0^3995`, at `2^-116.78·x^n`; the bound `2^-248` (what the accurate
 path reaches) leaves 131 bits.
 
-    cc -O2 -o tmd_pow64 tools/tmd_pow64.c -lmpfr -lgmp -lm
+    cc -O2 -o tmd_pow64 tools/tmd/tmd_pow64.c -lmpfr -lgmp -lm
     ./tmd_pow64 in core-math/src/binary64/pow/pow.wc hrcases-powint   # prints OK, exits with 0
 
 `pown_in_tmd` is `Mathri.TMD.pown_tmd` with binary64 numbers in place of the midpoints, on the same
 `x` and `n`, decided by the same search, which looked for both. The closest binary64 is that of
 `0x1.ffffffffffff9p-1^-49714065694410889`, at `2^-121.02·x^n`. No `x^n` there is a binary64, so
-`pown_in` has no exact check there. As `pown_tmd`, it serves the `y` of `pow_in` and `powr_in` too. `tools/tmd_pown64.c` audits both axioms in one run.
+`pown_in` has no exact check there. As `pown_tmd`, it serves the `y` of `pow_in` and `powr_in` too. `tools/tmd/tmd_pown64.c` audits both axioms in one run.
 -/
 module
 

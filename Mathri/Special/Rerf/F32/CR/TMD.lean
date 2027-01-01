@@ -1,7 +1,7 @@
 /-
 The axiom of `mathri_rerff_cr` (docs/rerf.md): the table-maker's dilemma of `1/erf` on the 25-bit grid
 (binary32's values and their midpoints, `Mathri.F32.g25`), decided for every binary32 from `1858553·2^-149`
-(the first at which `1/erf` is not past `2^128`) up to `31/8` by `tools/tmd_rerff_cell.c 49` with MPFR.
+(the first at which `1/erf` is not past `2^128`) up to `31/8` by `tools/tmd/tmd_rerff_cell.c 49` with MPFR.
 
 For a finite binary32 `x` with `1858553·2^-149 ≤ x < 31/8`, either `x` is listed in `rerffCellNear` with
 the cell `n` that holds `1/erf x`, or the cell of `1/erf x` holds every real within `2^-49/erf x` of it.
@@ -11,7 +11,7 @@ of `|x|`.
 
 Audit: the list between the markers is the tool's output, byte for byte,
 
-    cc -O2 -o tmd_rerff_cell tools/tmd_rerff_cell.c -lmpfr -lgmp -lpthread -lm
+    cc -O2 -o tmd_rerff_cell tools/tmd/tmd_rerff_cell.c -lmpfr -lgmp -lpthread -lm
     ./tmd_rerff_cell 49 | diff - <(sed -n '/^-- BEGIN rerffCellNear/,/^-- END rerffCellNear/p' Mathri/Special/Rerf/F32/CR/TMD.lean)
 -/
 module
@@ -59,7 +59,7 @@ def RerffCell (near : List (Nat × Nat)) : Prop :=
     | none => ∃ n : ℕ, g25 n < rerf (val x) - 1 / 2 ^ 49 * rerf (val x) ∧
         rerf (val x) + 1 / 2 ^ 49 * rerf (val x) < g25 (n + 1)
 
-/-- **The axiom**, decided by `tools/tmd_rerff_cell.c 49`. -/
+/-- **The axiom**, decided by `tools/tmd/tmd_rerff_cell.c 49`. -/
 axiom rerff_cell : RerffCell rerffCellNear
 
 end Mathri.TMD

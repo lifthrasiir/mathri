@@ -9,13 +9,13 @@ As the axioms of `sin` and `log2`, they are not decided here. They rest on the p
 for hard-to-round cases, whose results CORE-MATH lists in `src/binary64/atan/atan.wc`,
 `asin/asin.wc` and `acos/acos.wc` (https://gitlab.inria.fr/core-math/core-math).
 
-Audit: `tools/tmd_atan64.c` recomputes every listed input, both signs, with MPFR, and the `2^21`
+Audit: `tools/tmd/tmd_atan64.c` recomputes every listed input, both signs, with MPFR, and the `2^21`
 inputs around each end of the programs' branches. The closest are `0x1.6298b5896ed3cp+1` for
 `atan`, at `2^-116.53·|atan x|`, `0x1.c373ff4aad79bp-14` for `asin`, at `2^-111.42·|asin x|`, and
 `0x1.53ea6c7255e88p-4` for `acos`, at `2^-111.24·|acos x|`. The bounds leave five bits or more for
 inputs the searches might have missed.
 
-    cc -O2 -o tmd_atan64 tools/tmd_atan64.c -lmpfr -lgmp
+    cc -O2 -o tmd_atan64 tools/tmd/tmd_atan64.c -lmpfr -lgmp
     ./tmd_atan64 atan core-math/src/binary64/atan/atan.wc      # prints OK and exits with 0
     ./tmd_atan64 asin core-math/src/binary64/asin/asin.wc
     ./tmd_atan64 acos core-math/src/binary64/acos/acos.wc
@@ -38,13 +38,13 @@ def Arc64TMD (g : ℝ → ℝ) (dom : ℝ → Prop) (k : ℕ) : Prop :=
       Model.roundAt fmt (g (val x) + |g (val x)| / 2 ^ k)
 
 /-- **The axiom of `atan`**, checked against the published hard-to-round cases by
-`tools/tmd_atan64.c`. -/
+`tools/tmd/tmd_atan64.c`. -/
 axiom atan_tmd : Arc64TMD Real.arctan (fun _ => True) 122
 
-/-- **The axiom of `asin`**, checked by `tools/tmd_atan64.c`. -/
+/-- **The axiom of `asin`**, checked by `tools/tmd/tmd_atan64.c`. -/
 axiom asin_tmd : Arc64TMD Real.arcsin (fun x => |x| ≤ 1) 117
 
-/-- **The axiom of `acos`**, checked by `tools/tmd_atan64.c`. -/
+/-- **The axiom of `acos`**, checked by `tools/tmd/tmd_atan64.c`. -/
 axiom acos_tmd : Arc64TMD Real.arccos (fun x => |x| ≤ 1) 117
 
 end Mathri.TMD

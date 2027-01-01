@@ -1,7 +1,7 @@
 /-
 The table of `log` for the exponent `x/a - 1 - log(x/a)`: 64 cells of `[0.705, 1.41]` by the top six bits of the mantissa; in each `iv ≈ 1/λ`
 with nine bits, and `1 - iv + log iv` as a pair (`tlT`, the numbers `TL` of
-`tools/gammainc64/coef.c`; `tl_row`: what the exponent's proof needs of a row).
+`tools/gen/gamma/gammainc64/coef.c`; `tl_row`: what the exponent's proof needs of a row).
 -/
 module
 

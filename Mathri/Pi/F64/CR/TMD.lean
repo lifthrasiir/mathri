@@ -18,7 +18,7 @@ every input closer than about `2^-97·|f(a)|` to a rounding boundary, over the w
 `πa` (`sinpi.wc`, sets (a) and (b)) the binade `[2^-1022, 2^-1021)` and the subnormals stand for
 every binade below.
 
-Audit: `tools/tmd_pi64.c` recomputes every listed input with MPFR, expanding the lists as their
+Audit: `tools/tmd/tmd_pi64.c` recomputes every listed input with MPFR, expanding the lists as their
 comments say. The closest to a midpoint:
 
 * `sinpi`: `0x1.f339ab57731d3p-50`, at `2^-109.85·|f(a)|`;
@@ -28,7 +28,7 @@ comments say. The closest to a midpoint:
 
 The bounds leave ten and four bits for inputs the search might have missed.
 
-    cc -O2 -o tmd_pi64 tools/tmd_pi64.c -lmpfr -lgmp
+    cc -O2 -o tmd_pi64 tools/tmd/tmd_pi64.c -lmpfr -lgmp
     ./tmd_pi64 sinpi core-math/src/binary64/sinpi/sinpi.wc   # prints OK and exits with 0
     ./tmd_pi64 cospi core-math/src/binary64/cospi/cospi.wc
     ./tmd_pi64 tanpi core-math/src/binary64/tanpi/tanpi.wc
@@ -55,7 +55,7 @@ def Pi64TMD (fn : PiFn) : Prop :=
       Model.roundAt fmt (pifR fn (val x) + pi64B fn (val x))
 
 /-- **The axiom of `sinpi`**, checked against the published hard-to-round cases by
-`tools/tmd_pi64.c`. -/
+`tools/tmd/tmd_pi64.c`. -/
 axiom sinpi_tmd : Pi64TMD .sin
 
 /-- **The axiom of `cospi`**, checked as `sinpi_tmd`. -/

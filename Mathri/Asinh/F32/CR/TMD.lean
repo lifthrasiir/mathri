@@ -1,6 +1,6 @@
 /-
 The axioms of the correctly rounded binary32 `asinh`, `acosh` and `atanh`: the table-maker's
-dilemma, decided for every binary32 input the programs round by `tools/tmd_asinhf.c` with MPFR.
+dilemma, decided for every binary32 input the programs round by `tools/tmd/tmd_asinhf.c` with MPFR.
 
 For each enumerated `x`, with `F` the function at `x`, either `x` is listed together with the word
 of `RN(F)`, or every real within `16·2^-53·|F|` of `F` rounds the same way: `16` bounds the error
@@ -12,7 +12,7 @@ words:
 
 Audit: each list between the markers is the tool's output, byte for byte,
 
-    cc -O2 -o tmd_asinhf tools/tmd_asinhf.c -lmpfr -lgmp -lpthread
+    cc -O2 -o tmd_asinhf tools/tmd/tmd_asinhf.c -lmpfr -lgmp -lpthread
     for f in asinh acosh atanh; do
       ./tmd_asinhf $f | diff - <(sed -n "/^-- BEGIN ${f}fHard/,/^-- END ${f}fHard/p" \
         Mathri/Asinh/F32/CR/TMD.lean)
@@ -88,7 +88,7 @@ def asinhfHard : List (Nat × Nat) := [
 -- END asinhfHard
 ]
 
-/-- **The axiom of `asinhf`**, decided by `tools/tmd_asinhf.c asinh`: the words `0 … 0x7f7fffff`.
+/-- **The axiom of `asinhf`**, decided by `tools/tmd/tmd_asinhf.c asinh`: the words `0 … 0x7f7fffff`.
 Its statement is also proved, in the kernel, by `Mathri.TMD.asinhf_tmd_proved`
 (`Mathri.Asinh.F32.CR.TMDProof`, in the optional target `MathriTMD`). -/
 axiom asinhf_tmd : HypTMD 16 Real.arsinh (· < 0x7f800000) asinhfHard
@@ -150,7 +150,7 @@ def acoshfHard : List (Nat × Nat) := [
 -- END acoshfHard
 ]
 
-/-- **The axiom of `acoshf`**, decided by `tools/tmd_asinhf.c acosh`: the words
+/-- **The axiom of `acoshf`**, decided by `tools/tmd/tmd_asinhf.c acosh`: the words
 `0x3f800000 … 0x7f7fffff`. Its statement is also proved, in the kernel, by
 `Mathri.TMD.acoshf_tmd_proved` (`Mathri.Asinh.F32.CR.TMDProof`, in the optional target `MathriTMD`). -/
 axiom acoshf_tmd : HypTMD 16 Real.arcosh (fun w => 0x3f800000 ≤ w ∧ w < 0x7f800000) acoshfHard
@@ -167,7 +167,7 @@ def atanhfHard : List (Nat × Nat) := [
 -- END atanhfHard
 ]
 
-/-- **The axiom of `atanhf`**, decided by `tools/tmd_asinhf.c atanh`: the words `0 … 0x3f7fffff`.
+/-- **The axiom of `atanhf`**, decided by `tools/tmd/tmd_asinhf.c atanh`: the words `0 … 0x3f7fffff`.
 Its statement is also proved, in the kernel, by `Mathri.TMD.atanhf_tmd_proved`
 (`Mathri.Asinh.F32.CR.TMDProof`, in the optional target `MathriTMD`). -/
 axiom atanhf_tmd : HypTMD 16 Real.artanh (· < 0x3f800000) atanhfHard

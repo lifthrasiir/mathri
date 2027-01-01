@@ -22,14 +22,14 @@ cases of binary64 `exp10m1` over both signs and every binade down to the subnorm
 CORE-MATH lists in `src/binary64/exp10m1/exp10m1.wc` (https://gitlab.inria.fr/core-math/core-math),
 for every rounding mode, so near binary64 numbers as well as midpoints.
 
-Audit: `tools/tmd_exp10m1.c in` recomputes every listed input with both signs with MPFR, the
+Audit: `tools/tmd/tmd_exp10m1.c in` recomputes every listed input with both signs with MPFR, the
 integers `-308 … 308` but `1 … 15`, the `2^20` inputs on each side of `0` (the subnormal inputs),
 of the lower end, of `-53·log10 2` (where `10^x - 1` crosses `-1 + 2^-53`) and of the upper end,
 the `2^16` inputs on each side of each integer `1 … 16`, and the brackets of the two listed inputs.
 Of the 10,936,750 other inputs the closest is `0x1.d7d271ab4eeb4p-2`, at `2^-117.83·|10^x - 1|` from
 a binary64.
 
-    cc -O2 -o tmd_exp10m1 tools/tmd_exp10m1.c -lmpfr -lgmp -lpthread
+    cc -O2 -o tmd_exp10m1 tools/tmd/tmd_exp10m1.c -lmpfr -lgmp -lpthread
     ./tmd_exp10m1 in core-math/src/binary64/exp10m1/exp10m1.wc   # prints OK and exits with 0
 -/
 module
@@ -69,7 +69,7 @@ def Exp10m1InTMD : Prop :=
       (10 : ℝ) ^ val (ExecFloat.Binary.ofNatBits h.1 : Binary64) - 1 <
         val (ExecFloat.Binary.ofNatBits h.2.2 : Binary64)
 
-/-- **The axiom**, checked against the published hard-to-round cases by `tools/tmd_exp10m1.c in`. -/
+/-- **The axiom**, checked against the published hard-to-round cases by `tools/tmd/tmd_exp10m1.c in`. -/
 axiom exp10m1_in_tmd : Exp10m1InTMD
 
 end Mathri.TMD

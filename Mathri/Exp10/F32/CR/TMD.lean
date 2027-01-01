@@ -1,7 +1,7 @@
 /-
 The axiom of `mathri_exp10f_cr` (docs/exp10f.md): the table-maker's dilemma on the 25-bit grid
 (binary32's values and their midpoints, `Mathri.F32.g25`), decided for every binary32 input by
-`tools/tmd_exp10f.c cell 1 49` with MPFR.
+`tools/tmd/tmd_exp10f.c cell 1 49` with MPFR.
 
 For a finite binary32 `x` with `-150·log10 2 < x < 128·log10 2`, `2^-27 ≤ |x|` and `x` none of the
 integers `1 … 10` (where `10^x` is a binary32, `exp10fExact`), either `x` is listed in
@@ -13,7 +13,7 @@ that are not listed. The other inputs need no axiom: the program has its own bra
 
 Audit: the list between the markers is the tool's output, byte for byte,
 
-    cc -O2 -o tmd_exp10f tools/tmd_exp10f.c -lmpfr -lgmp -lpthread
+    cc -O2 -o tmd_exp10f tools/tmd/tmd_exp10f.c -lmpfr -lgmp -lpthread
     ./tmd_exp10f cell 1 49 | diff - <(sed -n '/^-- BEGIN exp10fCellNear$/,/^-- END exp10fCellNear$/p' Mathri/Exp10/F32/CR/TMD.lean)
 -/
 module
@@ -99,7 +99,7 @@ def Exp10fCell (near : List (Nat × Nat)) : Prop :=
     | none => ∃ n : ℕ, g25 n < (10 : ℝ) ^ val x - exp10fCellB (val x) ∧
         (10 : ℝ) ^ val x + exp10fCellB (val x) < g25 (n + 1)
 
-/-- **The axiom**, decided by `tools/tmd_exp10f.c cell 1 49`. -/
+/-- **The axiom**, decided by `tools/tmd/tmd_exp10f.c cell 1 49`. -/
 axiom exp10f_cell : Exp10fCell exp10fCellNear
 
 end Mathri.TMD

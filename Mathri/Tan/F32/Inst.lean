@@ -23,7 +23,7 @@ theorem inst : CRInst P W :=
 def ex : List (BitVec 32 × BitVec 32) :=
   Mathri.TMD.tanfHard.map fun p => (BitVec.ofNat 32 p.1, BitVec.ofNat 32 p.2)
 
-/-- The hash of the exceptions (`tools/exhash.py --list tanfHard`). -/
+/-- The hash of the exceptions (`tools/gen/common/exhash.py --list tanfHard`). -/
 def exH : Mathri.IR.ExHash := ⟨0xd7d6e077#32, 9⟩
 
 theorem exH_ok : exH.use ex = true := by decide +kernel

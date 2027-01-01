@@ -1,7 +1,7 @@
 /-
 The axiom of `mathri_secf_cr` and `mathri_secf_in` (docs/secf.md): the table-maker's dilemma on the
 25-bit grid (binary32's values and their midpoints, `Mathri.F32.g25`), decided for every binary32
-`x ≥ 2^-12` by `tools/tmd_rcptrigf_cell.c` with MPFR.
+`x ≥ 2^-12` by `tools/tmd/tmd_rcptrigf_cell.c` with MPFR.
 
 For each such `x` it states that `x` is listed in `secfCellNear` with the cell that holds `sec x`,
 or that the cell of `|sec x|` holds every real within `ndB` of it:
@@ -12,7 +12,7 @@ by parity.
 
 Audit: the list between the markers is the tool's output, byte for byte,
 
-    cc -O2 -o tmd_rcptrigf_cell tools/tmd_rcptrigf_cell.c -lmpfr -lgmp -lpthread -lm
+    cc -O2 -o tmd_rcptrigf_cell tools/tmd/tmd_rcptrigf_cell.c -lmpfr -lgmp -lpthread -lm
     ./tmd_rcptrigf_cell . && diff sec.txt <(sed -n '/^-- BEGIN secfCellNear/,/^-- END secfCellNear/p' Mathri/Special/Sec/F32/CR/TMD.lean)
 -/
 module
@@ -282,7 +282,7 @@ def secfCellNear : List (Nat × Int) := [
 def SecfCell (near : List (Nat × Int)) : Prop :=
   RegCell Mathri.Special.Sec.secR Real.cos near
 
-/-- **The axiom**, decided by `tools/tmd_rcptrigf_cell.c`. -/
+/-- **The axiom**, decided by `tools/tmd/tmd_rcptrigf_cell.c`. -/
 axiom secf_cell : SecfCell secfCellNear
 
 end Mathri.TMD

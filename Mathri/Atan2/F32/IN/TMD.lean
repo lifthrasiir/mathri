@@ -1,7 +1,7 @@
 /-
 The axiom of `mathri_atan2f_in`: the strict table-maker's dilemma, decided for every pair of finite
 nonzero binary32 `y`, `x` outside the tiny range (`x > 0`, `|y/x| < 2^-27`, proved apart in
-`Mathri.Atan2.F32.IN.Tiny`) by `tools/tmd_atan2f.c v` with continued fractions and MPFR, as
+`Mathri.Atan2.F32.IN.Tiny`) by `tools/tmd/tmd_atan2f.c v` with continued fractions and MPFR, as
 `Mathri.TMD.atan2f_tmd` for the midpoints (`Mathri.Atan2.F32.CR.TMD`).
 
 The boundaries are now the binary32 values `m` of `2^-27 ≤ m < π` (words `0x32000000` to
@@ -19,7 +19,7 @@ binary32: `atan` of a nonzero rational is transcendental, and so is `π` minus i
 
 Audit:
 
-    cc -O2 -o tmd_atan2f tools/tmd_atan2f.c -lmpfr -lgmp -lpthread -lm
+    cc -O2 -o tmd_atan2f tools/tmd/tmd_atan2f.c -lmpfr -lgmp -lpthread -lm
     ./tmd_atan2f v 80
 
 prints the six and the summary `# values 0x32000000..0x40490fda, T = 2^-80: 6 hard ratio(s), …`.

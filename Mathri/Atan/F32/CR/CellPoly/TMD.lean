@@ -1,7 +1,7 @@
 /-
 The axioms of the CellPoly `mathri_atanf_cr`, `mathri_asinf_cr` and `mathri_acosf_cr` (docs/atanf.md,
 "CellPoly"): the table-maker's dilemma on the 25-bit grid (binary32's values and their midpoints,
-`Mathri.F32.g25`), decided with MPFR by `tools/tmd_atanf_cell.c`: `atanf_cell` for every binary32
+`Mathri.F32.g25`), decided with MPFR by `tools/tmd/tmd_atanf_cell.c`: `atanf_cell` for every binary32
 `x ≥ 2^-12` with the margin `2^-50` (`atanf 1 50`), `asinf_cell` for `2^-12 ≤ x < 1` and
 `acosf_cell` for `0 < |x| < 1` with the margin `2^-49` (`asinf 1 49`, `acosf 1 49`).
 
@@ -13,7 +13,7 @@ own branch for `|x| < 2^-12`.
 
 Audit: the list between the markers is the tool's output, byte for byte,
 
-    cc -O2 -o tmd_atanf_cell tools/tmd_atanf_cell.c -lmpfr -lgmp -lpthread -lm
+    cc -O2 -o tmd_atanf_cell tools/tmd/tmd_atanf_cell.c -lmpfr -lgmp -lpthread -lm
     ./tmd_atanf_cell atanf 1 50 | diff - <(sed -n '/^-- BEGIN atanfCellNear/,/^-- END atanfCellNear/p' Mathri/Atan/F32/CR/CellPoly/TMD.lean)
     ./tmd_atanf_cell asinf 1 49 | diff - <(sed -n '/^-- BEGIN asinfCellNear/,/^-- END asinfCellNear/p' Mathri/Atan/F32/CR/CellPoly/TMD.lean)
     ./tmd_atanf_cell acosf 1 49 | diff - <(sed -n '/^-- BEGIN acosfCellNear/,/^-- END acosfCellNear/p' Mathri/Atan/F32/CR/CellPoly/TMD.lean)
@@ -72,7 +72,7 @@ def AtanfCell (near : List (Nat × Nat)) : Prop :=
     | none => ∃ n : ℕ, g25 n < Real.arctan (val x) - atanfCellB (val x) ∧
         Real.arctan (val x) + atanfCellB (val x) < g25 (n + 1)
 
-/-- **The axiom**, decided by `tools/tmd_atanf_cell.c atanf 1 50`. -/
+/-- **The axiom**, decided by `tools/tmd/tmd_atanf_cell.c atanf 1 50`. -/
 axiom atanf_cell : AtanfCell atanfCellNear
 
 /-- The inputs whose `arcsin x` lies within `asinfCellB` of the 25-bit grid, with the cell of
@@ -107,7 +107,7 @@ def AsinfCell (near : List (Nat × Nat)) : Prop :=
     | none => ∃ n : ℕ, g25 n < Real.arcsin (val x) - asinfCellB (val x) ∧
         Real.arcsin (val x) + asinfCellB (val x) < g25 (n + 1)
 
-/-- **The axiom of `asinf`**, decided by `tools/tmd_atanf_cell.c asinf 1 49`. -/
+/-- **The axiom of `asinf`**, decided by `tools/tmd/tmd_atanf_cell.c asinf 1 49`. -/
 axiom asinf_cell : AsinfCell asinfCellNear
 
 /-- The inputs whose `arccos x` lies within `acosfCellB` of the 25-bit grid, with the cell of
@@ -165,7 +165,7 @@ def AcosfCell (near : List (Nat × Nat)) : Prop :=
     | none => ∃ n : ℕ, g25 n < Real.arccos (val x) - acosfCellB (val x) ∧
         Real.arccos (val x) + acosfCellB (val x) < g25 (n + 1)
 
-/-- **The axiom of `acosf`**, decided by `tools/tmd_atanf_cell.c acosf 1 49`. -/
+/-- **The axiom of `acosf`**, decided by `tools/tmd/tmd_atanf_cell.c acosf 1 49`. -/
 axiom acosf_cell : AcosfCell acosfCellNear
 
 end Mathri.TMD

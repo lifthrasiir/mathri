@@ -1,7 +1,7 @@
 /-
 The axiom of `mathri_cotf_cr` and `mathri_cotf_in` (docs/cotf.md): the table-maker's dilemma on the
 25-bit grid (binary32's values and their midpoints, `Mathri.F32.g25`), decided for every binary32
-`x > 2^-128` by `tools/tmd_rcptrigf_cell.c` with MPFR.
+`x > 2^-128` by `tools/tmd/tmd_rcptrigf_cell.c` with MPFR.
 
 For each such `x` it states that `x` is listed in `cotfCellNear` with the cell that holds `cot x`,
 or that the cell of `cot x` holds `[cot x - 2^-49·cot x, cot x]` (`x < 2^-12`), or that the cell
@@ -12,7 +12,7 @@ by parity.
 
 Audit: the list between the markers is the tool's output, byte for byte,
 
-    cc -O2 -o tmd_rcptrigf_cell tools/tmd_rcptrigf_cell.c -lmpfr -lgmp -lpthread -lm
+    cc -O2 -o tmd_rcptrigf_cell tools/tmd/tmd_rcptrigf_cell.c -lmpfr -lgmp -lpthread -lm
     ./tmd_rcptrigf_cell . && diff cot.txt <(sed -n '/^-- BEGIN cotfCellNear/,/^-- END cotfCellNear/p' Mathri/Special/Cot/F32/CR/TMD.lean)
 -/
 module
@@ -255,7 +255,7 @@ def cotfCellNear : List (Nat × Int) := [
 def CotfCell (near : List (Nat × Int)) : Prop :=
   RegCell Real.cot Real.sin near ∧ PoleCell Real.cot (1 / 2 ^ 49) 0 near
 
-/-- **The axiom**, decided by `tools/tmd_rcptrigf_cell.c`. -/
+/-- **The axiom**, decided by `tools/tmd/tmd_rcptrigf_cell.c`. -/
 axiom cotf_cell : CotfCell cotfCellNear
 
 end Mathri.TMD

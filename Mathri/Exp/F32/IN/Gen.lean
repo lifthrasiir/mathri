@@ -98,7 +98,7 @@ def E : List (ℕ × ℕ) := [
   (0xc16912cd, 0x3e9fa66358000000),
   (0xc236bd8c, 0x3bd108a598000000)]
 
-/-- The perfect hash of the exceptions' words (`tools/exhash.py`). -/
+/-- The perfect hash of the exceptions' words (`tools/gen/common/exhash.py`). -/
 def H : Mathri.IR.ExHash := ⟨0xf870def9#32, 8⟩
 
 set_option maxRecDepth 100000 in

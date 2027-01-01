@@ -1,7 +1,7 @@
 /-
 The axiom of the CellPoly `expm1f` (docs/expm1f.md): the table-maker's dilemma on the 25-bit grid
 (binary32's values and their midpoints, `Mathri.F32.g25`), decided for every binary32 input by
-`tools/gen_expm1f_cell.c 1 48` with MPFR.
+`tools/tmd/gen_expm1f_cell.c 1 48` with MPFR.
 
 The program uses the cell of `|e^x - 1|`, so the axiom covers the words of `x` from `2^-25` up
 (`0x33000000`; below, the program has its own path) to the overflow threshold `0x42b17218`, and
@@ -12,7 +12,7 @@ like `e^x - 1` in every mode (`Mathri.F32.isRound_of_cell_signed`).
 
 Audit: the list between the markers is the tool's output, byte for byte,
 
-    cc -O2 -o gen_expm1f_cell tools/gen_expm1f_cell.c -lmpfr -lgmp -lpthread
+    cc -O2 -o gen_expm1f_cell tools/tmd/gen_expm1f_cell.c -lmpfr -lgmp -lpthread
     ./gen_expm1f_cell 1 48 | diff - <(sed -n "/^-- BEGIN expm1fCellNear/,/^-- END expm1fCellNear/p" \
       Mathri/Expm1/F32/CR/TMD.lean)
 -/
@@ -140,7 +140,7 @@ def expm1fCellNear : List (Nat × Nat) := [
 -- END expm1fCellNear
 ]
 
-/-- **The axiom of `expm1f`**, decided by `tools/gen_expm1f_cell.c 1 48`: the positive inputs, then
+/-- **The axiom of `expm1f`**, decided by `tools/tmd/gen_expm1f_cell.c 1 48`: the positive inputs, then
 the negative ones. -/
 axiom expm1f_cell :
     HypCell (fun v => |Real.exp v - 1|) 0x33000000 0x42b17218 expm1fCellNear ∧

@@ -21,12 +21,12 @@ every binade up to the overflow threshold, and for `x < 0` down to `-2^52` (belo
 is an integer), subnormals included. The list is complete to about `2^-97·|log |Γ(x)||`: its count
 per binade matches an exhaustive search, and halves per bit of distance.
 
-Audit: `tools/tmd_gamma64.c` recomputes with MPFR at 640 bits each of the 1,618,151 listed inputs
+Audit: `tools/tmd/tmd_gamma64.c` recomputes with MPFR at 640 bits each of the 1,618,151 listed inputs
 of the domain. The closest are `0x1.129b17eed6bebp+579`, at `2^-118.05·|log |Γ(x)||` from a
 midpoint, and `0x1.3cda01348f736p+857`, at `2^-115.54·|log |Γ(x)||` from a binary64. The bound
 leaves 3.9 bits for inputs the searches might have missed.
 
-    cc -O2 -o tmd_gamma64 tools/tmd_gamma64.c -lmpfr -lgmp -lpthread
+    cc -O2 -o tmd_gamma64 tools/tmd/tmd_gamma64.c -lmpfr -lgmp -lpthread
     ./tmd_gamma64 lgamma core-math/src/binary64/lgamma/lgamma.wc 122   # prints OK, exits with 0
 -/
 module
@@ -53,7 +53,7 @@ def LgammaTMD : Prop :=
       abs (g54 n - abs (Real.log |Real.Gamma (val x)|))
 
 /-- **The axiom of `lgamma`**, checked against the published hard-to-round cases by
-`tools/tmd_gamma64.c`. -/
+`tools/tmd/tmd_gamma64.c`. -/
 axiom lgamma_tmd : LgammaTMD
 
 end Mathri.TMD

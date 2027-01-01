@@ -12,7 +12,7 @@ on searches of structured families. `atan2(y, x)` is never a binary64 here: it i
 `±(π/2 ± arctan(y/x))` or `±(π - arctan(y/x))` with `y/x` a nonzero rational, and these are
 transcendental (Lindemann–Weierstrass).
 
-Audit: `tools/tmd_atan2_64.c in` recomputes, with MPFR at 600 bits, the distance to the nearest
+Audit: `tools/tmd/tmd_atan2_64.c in` recomputes, with MPFR at 600 bits, the distance to the nearest
 binary64 of `atan2(y, x)` for every listed pair (both signs of each, both orders: 222504 inputs in
 the domain) and 105533384 inputs of the families: the family of `atan2_tmd`'s audit, which holds the
 pairs whose quotient is a binary64 (`atan2` is then `atan q`), and a second one where the cubic term
@@ -21,7 +21,7 @@ of `atan` is a short binary fraction. None comes within `2^-224·|atan2(y, x)|`;
 `2^-224` is what the accurate path reaches (its value `N` within `2^24` of `atan2·2^(254+e)`,
 `N ≥ 2^252`) and leaves 22 bits for inputs the searches might have missed.
 
-    cc -O2 -o tmd_atan2_64 tools/tmd_atan2_64.c -lmpfr -lgmp
+    cc -O2 -o tmd_atan2_64 tools/tmd/tmd_atan2_64.c -lmpfr -lgmp
     ./tmd_atan2_64 in core-math/src/binary64/atan2/atan2.wc     # prints OK and exits with 0
 -/
 module

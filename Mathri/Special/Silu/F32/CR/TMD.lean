@@ -7,7 +7,7 @@ the cell `n` of the grid that holds `|silu x|`: `|silu x|` lies strictly between
 and `n + 1` (`Mathri.F32.g25`), which decides its rounding in every mode. Elsewhere theorems give
 the cell (`Mathri.Special.Silu.gate_side`).
 
-It is decided by `tools/tmd_gatef_cell.c`, which encloses `silu x` with MPFR for each of the
+It is decided by `tools/tmd/tmd_gatef_cell.c`, which encloses `silu x` with MPFR for each of the
 527040512 inputs: 175 are listed, 111 s on 3 threads of a cloud x86 machine.
 -/
 module
@@ -201,7 +201,7 @@ def silufCellNear : List (Nat × Nat) := [
 -- END silufCellNear
 ]
 
-/-- **The axiom**, decided by `tools/tmd_gatef_cell.c silu 48`: for every binary32 `x` with
+/-- **The axiom**, decided by `tools/tmd/tmd_gatef_cell.c silu 48`: for every binary32 `x` with
 `2^-26 ≤ |x|, -109 < x < 18`, either `x` is listed with the cell of `|silu x|`, or `|silu x|` lies in a
 cell with the margin `2^-48·|silu x|` on both sides (`Mathri.Special.Silu.ActCell`). -/
 axiom siluf_cell : Mathri.Special.Silu.ActCell Mathri.Special.Silu.silu (-109) (18) silufCellNear

@@ -1,7 +1,7 @@
 /-
 The axiom of `mathri_cscf_cr` and `mathri_cscf_in` (docs/cscf.md): the table-maker's dilemma on the
 25-bit grid (binary32's values and their midpoints, `Mathri.F32.g25`), decided for every binary32
-`x > 2^-128` by `tools/tmd_rcptrigf_cell.c` with MPFR.
+`x > 2^-128` by `tools/tmd/tmd_rcptrigf_cell.c` with MPFR.
 
 For each such `x` it states that `x` is listed in `cscfCellNear` with the cell that holds `csc x`,
 or that the cell of `csc x` holds `[csc x, csc x + 2^-49·csc x]` (`x < 2^-12`), or that the cell
@@ -12,7 +12,7 @@ by parity.
 
 Audit: the list between the markers is the tool's output, byte for byte,
 
-    cc -O2 -o tmd_rcptrigf_cell tools/tmd_rcptrigf_cell.c -lmpfr -lgmp -lpthread -lm
+    cc -O2 -o tmd_rcptrigf_cell tools/tmd/tmd_rcptrigf_cell.c -lmpfr -lgmp -lpthread -lm
     ./tmd_rcptrigf_cell . && diff csc.txt <(sed -n '/^-- BEGIN cscfCellNear/,/^-- END cscfCellNear/p' Mathri/Special/Csc/F32/CR/TMD.lean)
 -/
 module
@@ -298,7 +298,7 @@ def cscfCellNear : List (Nat × Int) := [
 def CscfCell (near : List (Nat × Int)) : Prop :=
   RegCell Mathri.Special.Csc.cscR Real.sin near ∧ PoleCell Mathri.Special.Csc.cscR 0 (1 / 2 ^ 49) near
 
-/-- **The axiom**, decided by `tools/tmd_rcptrigf_cell.c`. -/
+/-- **The axiom**, decided by `tools/tmd/tmd_rcptrigf_cell.c`. -/
 axiom cscf_cell : CscfCell cscfCellNear
 
 end Mathri.TMD

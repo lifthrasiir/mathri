@@ -7,7 +7,7 @@ arithmetic of `Mathri.Expm1.wideE` with the neighbour test comes first in round-
 (`Mathri.Expm1.wideInFn`), and needs no axiom. The inputs of the axiom whose kernel
 binary64 `_cr` does not check in the cell itself (it checks only that the two round alike), and the
 one exception of `_cr`, are listed with the midpoint of their cell
-(`Mathri.Expm1.F32.IN.Data`, written by `tools/gen_in_cells.py … --signed --only …`); every other
+(`Mathri.Expm1.F32.IN.Data`, written by `tools/gen/common/gen_in_cells.py … --signed --only …`); every other
 listed input is evaluated by `_cr`'s certificates. The C runs it without the rounding-mode guard
 (`Mathri.Registry.anyModesIn`).
 Without FMA the same comes first on `Mathri.Expm1.wideEN`. Outside its range the ends of a tiny and a huge `x`

@@ -24,7 +24,7 @@ theorem tan_hard_ok : dgHardOK tandfHard = true := by decide +kernel
 /-- The obligations of the faithful program, which the interval versions build on. -/
 theorem ok_p0 (fn : PiFn) : DgOK P W fn [] (some 0) := ⟨inst, sn, cs, zero_ok, rfl, ⟨rfl, rfl⟩⟩
 
-/-- The hashes of the exceptions (`tools/exhash.py --list sindfHard`, and so on). -/
+/-- The hashes of the exceptions (`tools/gen/common/exhash.py --list sindfHard`, and so on). -/
 def sinH : Mathri.IR.ExHash := ⟨0x3056f64b#32, 8⟩
 def cosH : Mathri.IR.ExHash := ⟨0xa71cfbb7#32, 6⟩
 def tanH : Mathri.IR.ExHash := ⟨0xe12b65ef#32, 8⟩

@@ -1,6 +1,6 @@
 /-
 The axioms of the correctly rounded binary32 `sinh`, `cosh` and `tanh`: the table-maker's dilemma,
-decided for every binary32 input the programs round by `tools/tmd_sinhf.c` with MPFR.
+decided for every binary32 input the programs round by `tools/tmd/tmd_sinhf.c` with MPFR.
 
 For each enumerated `x`, with `F` the function at `x`, either `x` is listed together with the word
 of `RN(F)`, or every real within `b(F) = c·2^-53·|F|` of `F` rounds the same way, where `c` bounds
@@ -12,7 +12,7 @@ programs work on `|x|`):
 
 Audit: each list between the markers is the tool's output, byte for byte,
 
-    cc -O2 -o tmd_sinhf tools/tmd_sinhf.c -lmpfr -lgmp -lpthread
+    cc -O2 -o tmd_sinhf tools/tmd/tmd_sinhf.c -lmpfr -lgmp -lpthread
     for f in sinh cosh tanh; do
       ./tmd_sinhf $f | diff - <(sed -n "/^-- BEGIN ${f}fHard/,/^-- END ${f}fHard/p" \
         Mathri/Sinh/F32/CR/TMD.lean)
@@ -85,17 +85,17 @@ def tanhfHard : List (Nat × Nat) := [
 -- END tanhfHard
 ]
 
-/-- **The axiom of `sinhf`**, decided by `tools/tmd_sinhf.c sinh`: the words `0 … 0x42b2d4fc`. Its
+/-- **The axiom of `sinhf`**, decided by `tools/tmd/tmd_sinhf.c sinh`: the words `0 … 0x42b2d4fc`. Its
 statement is also proved, in the kernel, by `Mathri.TMD.sinhf_tmd_proved`
 (`Mathri.Sinh.F32.CR.TMDProof`, in the optional target `MathriTMD`). -/
 axiom sinhf_tmd : HypTMD 28 Real.sinh (· < 0x42b2d4fd) sinhfHard
 
-/-- **The axiom of `coshf`**, decided by `tools/tmd_sinhf.c cosh`: the words `0 … 0x42b2d4fc`. Its
+/-- **The axiom of `coshf`**, decided by `tools/tmd/tmd_sinhf.c cosh`: the words `0 … 0x42b2d4fc`. Its
 statement is also proved, in the kernel, by `Mathri.TMD.coshf_tmd_proved`
 (`Mathri.Sinh.F32.CR.TMDProof`, in the optional target `MathriTMD`). -/
 axiom coshf_tmd : HypTMD 6 Real.cosh (· < 0x42b2d4fd) coshfHard
 
-/-- **The axiom of `tanhf`**, decided by `tools/tmd_sinhf.c tanh`: the words `0 … 0x411fffff`. Its
+/-- **The axiom of `tanhf`**, decided by `tools/tmd/tmd_sinhf.c tanh`: the words `0 … 0x411fffff`. Its
 statement is also proved, in the kernel, by `Mathri.TMD.tanhf_tmd_proved`
 (`Mathri.Sinh.F32.CR.TMDProof`, in the optional target `MathriTMD`). -/
 axiom tanhf_tmd : HypTMD 36 Real.tanh (· < 0x41200000) tanhfHard

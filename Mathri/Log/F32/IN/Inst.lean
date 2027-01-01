@@ -23,7 +23,7 @@ open Mathri.Log Mathri.Log2 Mathri.CellPoly
 their cells. -/
 def E : List (ℕ × ℕ) := Mathri.Log.F32.CR.CellPoly.Gen.E ++ Mathri.Log.F32.CR.CellPoly.Gen.hard
 
-/-- The perfect hash of the listed words (`tools/exhash.py`). -/
+/-- The perfect hash of the listed words (`tools/gen/common/exhash.py`). -/
 def H : Mathri.IR.ExHash := ⟨0x8f5e0a61#32, 7⟩
 
 set_option maxRecDepth 100000 in

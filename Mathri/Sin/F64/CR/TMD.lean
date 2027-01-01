@@ -13,11 +13,11 @@ in double precision", ARITH 2026, and earlier work), whose results CORE-MATH lis
 every input whose `sin` has at least 39 to 46 identical bits after the round bit, depending on the
 range, i.e. every input closer than about `2^-97·|sin x|` to a rounding boundary.
 
-Audit: `tools/tmd_sin.c` recomputes every listed input with MPFR. The closest to a midpoint is
+Audit: `tools/tmd/tmd_sin.c` recomputes every listed input with MPFR. The closest to a midpoint is
 `0x1.0f7e6eb1548f6p+551`, at `2^-114.83·|sin x|`; five inputs come within `2^-114`, none within
 `2^-116`. The bound `2^-120` leaves five bits for inputs the search might have missed.
 
-    cc -O2 -o tmd_sin tools/tmd_sin.c -lmpfr -lgmp
+    cc -O2 -o tmd_sin tools/tmd/tmd_sin.c -lmpfr -lgmp
     ./tmd_sin core-math/src/binary64/sin/sin.wc      # prints OK and exits with 0
 -/
 module
@@ -39,7 +39,7 @@ def SinTMD : Prop :=
     Model.roundAt fmt (Real.sin (val x) - sinB (val x)) =
       Model.roundAt fmt (Real.sin (val x) + sinB (val x))
 
-/-- **The axiom**, checked against the published hard-to-round cases by `tools/tmd_sin.c`. -/
+/-- **The axiom**, checked against the published hard-to-round cases by `tools/tmd/tmd_sin.c`. -/
 axiom sin_tmd : SinTMD
 
 end Mathri.TMD

@@ -2,7 +2,7 @@
 The axioms of `sechf`, `cschf` and `cothf`, `_cr` and `_in` (docs/sech.md): the table-maker's
 dilemma on the 25-bit grid (binary32's values and their midpoints, `Mathri.F32.g25`), decided for
 every binary32 of `[2^-13, 105)` (`sechf`), `[2^-26, 105)` (`cschf`) and `[2^-26, 9)` (`cothf`) by
-`tools/tmd_sechf_cell.c` with MPFR.
+`tools/tmd/tmd_sechf_cell.c` with MPFR.
 
 For such an `x` and the function `F`, either `x` is listed with the cell `n` that holds `F x`, or the
 cell of `F x` holds every real within `2^-50·F x` of it. A positive real in that cell rounds like
@@ -12,7 +12,7 @@ these ranges the cell is proved (`Mathri.Special.Sech.F32.Kernel`).
 
 Audit: each list between its markers is the tool's output, byte for byte, e.g.
 
-    cc -O2 -o tmd_sechf_cell tools/tmd_sechf_cell.c -lmpfr -lgmp -lm -lpthread
+    cc -O2 -o tmd_sechf_cell tools/tmd/tmd_sechf_cell.c -lmpfr -lgmp -lm -lpthread
     ./tmd_sechf_cell sech 50 | diff - <(sed -n '/^-- BEGIN sechfCellNear/,/^-- END sechfCellNear/p' Mathri/Special/Sech/F32/CR/TMD.lean)
 -/
 module
@@ -87,13 +87,13 @@ def cothfCellNear : List (Nat × Nat) := [
 -- END cothfCellNear
 ]
 
-/-- **The axiom of `sechf`**, decided by `tools/tmd_sechf_cell.c sech 50`. -/
+/-- **The axiom of `sechf`**, decided by `tools/tmd/tmd_sechf_cell.c sech 50`. -/
 axiom sechf_cell : RecipCell sechR (1 / 2 ^ 13) 105 sechfCellNear
 
-/-- **The axiom of `cschf`**, decided by `tools/tmd_sechf_cell.c csch 50`. -/
+/-- **The axiom of `cschf`**, decided by `tools/tmd/tmd_sechf_cell.c csch 50`. -/
 axiom cschf_cell : RecipCell cschR (1 / 2 ^ 26) 105 cschfCellNear
 
-/-- **The axiom of `cothf`**, decided by `tools/tmd_sechf_cell.c coth 50`. -/
+/-- **The axiom of `cothf`**, decided by `tools/tmd/tmd_sechf_cell.c coth 50`. -/
 axiom cothf_cell : RecipCell cothR (1 / 2 ^ 26) 9 cothfCellNear
 
 end Mathri.TMD

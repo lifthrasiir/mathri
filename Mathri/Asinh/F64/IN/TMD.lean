@@ -27,13 +27,13 @@ The exceptions, with their distances relative to `|f(x)|`:
     atanh  0x1.dfffffffffabap-21    2^-126.43      (x + x³/3 nearly a binary64)
            0x1.dffffffffeae8p-20    2^-120.43
 
-Audit: `tools/tmd_hyp64.c in` recomputes every listed input with MPFR, and the `2^20` inputs around
+Audit: `tools/tmd/tmd_hyp64.c in` recomputes every listed input with MPFR, and the `2^20` inputs around
 each end of the programs' branches (`asinh`: `2^-26`, `1`, `2^25`; `acosh`: `1`, `2^25`; `atanh`:
 `2^-27`, `2^-26`, `1/2`, `1`), and checks the exceptions' ends. Of the others, the closest are
 `0x1.c90810d354618p+244` for `asinh` and `acosh`, at `2^-117.03·|f(x)|`, and
 `0x1.dffffffffabap-19` for `atanh`, at `2^-114.43·|f(x)|`.
 
-    cc -O2 -o tmd_hyp64 tools/tmd_hyp64.c -lmpfr -lgmp
+    cc -O2 -o tmd_hyp64 tools/tmd/tmd_hyp64.c -lmpfr -lgmp
     ./tmd_hyp64 in asinh core-math/src/binary64/asinh/asinh.wc   # prints OK and exits with 0
     ./tmd_hyp64 in acosh core-math/src/binary64/acosh/acosh.wc
     ./tmd_hyp64 in atanh core-math/src/binary64/atanh/atanh.wc
@@ -78,13 +78,13 @@ def atanhInHard : List (ℕ × ℕ × ℕ) := [
   (0x3eadfffffffffaba, 0x3eae000000000383, 0x3eae000000000384),
   (0x3ebdffffffffeae8, 0x3ebe000000000e0f, 0x3ebe000000000e10)]
 
-/-- **The axiom of `asinh_in`**, checked by `tools/tmd_hyp64.c in asinh`. -/
+/-- **The axiom of `asinh_in`**, checked by `tools/tmd/tmd_hyp64.c in asinh`. -/
 axiom asinh_in_tmd : ArInTMD Real.arsinh (1 / 2 ^ 26 ≤ ·) asinhInHard
 
-/-- **The axiom of `acosh_in`**, checked by `tools/tmd_hyp64.c in acosh`. -/
+/-- **The axiom of `acosh_in`**, checked by `tools/tmd/tmd_hyp64.c in acosh`. -/
 axiom acosh_in_tmd : ArInTMD Real.arcosh (1 < ·) acoshInHard
 
-/-- **The axiom of `atanh_in`**, checked by `tools/tmd_hyp64.c in atanh`. -/
+/-- **The axiom of `atanh_in`**, checked by `tools/tmd/tmd_hyp64.c in atanh`. -/
 axiom atanh_in_tmd : ArInTMD Real.artanh (fun v => 1 / 2 ^ 27 ≤ v ∧ v < 1) atanhInHard
 
 end Mathri.TMD

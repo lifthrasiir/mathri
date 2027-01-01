@@ -18,14 +18,14 @@ The lists of `atanpi` and `asinpi` skip the binades `2^-1019 ≤ |x| < 2^-54` (`
 is `x/π` up to a relative `x²/3` (`x²/6`), and the hard cases of `x/π` are those of
 `[2^-1020, 2^-1019)` scaled; the audit evaluates these scaled in every skipped binade.
 
-Audit: `tools/tmd_atanpi64.c` recomputes with MPFR at 640 bits every listed input, both signs, the
+Audit: `tools/tmd/tmd_atanpi64.c` recomputes with MPFR at 640 bits every listed input, both signs, the
 scaled inputs of the skipped binades, the 16 least subnormals and the `2^21` inputs around each end
 of the programs' branches. The closest are `0x1.e1a235bab7461p+43` for `atanpi`, at
 `2^-113.97·|f x|`, `0x1.7718543a5606ap-29` for `asinpi`, at `2^-112.40·|f x|`, and
 `0x1.6c6cbc45dc8dep-49` for `acospi`, at `2^-115.14·|f x|`. The bounds leave about five bits for
 inputs the searches might have missed.
 
-    cc -O2 -o tmd_atanpi64 tools/tmd_atanpi64.c -lmpfr -lgmp
+    cc -O2 -o tmd_atanpi64 tools/tmd/tmd_atanpi64.c -lmpfr -lgmp
     ./tmd_atanpi64 atanpi core-math/src/binary64/atanpi/atanpi.wc     # prints OK and exits with 0
     ./tmd_atanpi64 asinpi core-math/src/binary64/asinpi/asinpi.wc
     ./tmd_atanpi64 acospi core-math/src/binary64/acospi/acospi.wc
@@ -68,13 +68,13 @@ namespace Mathri.TMD
 open Mathri.F64 FloatLib.Floats Formats.BinaryInterchange Mathri.Real
 
 /-- **The axiom of `atanpi`**, checked against the published hard-to-round cases by
-`tools/tmd_atanpi64.c`. -/
+`tools/tmd/tmd_atanpi64.c`. -/
 axiom atanpi_tmd : Arc64TMD (fun x => Real.arctan x / Real.pi) (fun _ => True) 119
 
-/-- **The axiom of `asinpi`**, checked by `tools/tmd_atanpi64.c`. -/
+/-- **The axiom of `asinpi`**, checked by `tools/tmd/tmd_atanpi64.c`. -/
 axiom asinpi_tmd : Arc64TMD (fun x => Real.arcsin x / Real.pi) (fun x => |x| ≤ 1) 118
 
-/-- **The axiom of `acospi`**, checked by `tools/tmd_atanpi64.c`. -/
+/-- **The axiom of `acospi`**, checked by `tools/tmd/tmd_atanpi64.c`. -/
 axiom acospi_tmd : Arc64TMD (fun x => Real.arccos x / Real.pi) (fun x => |x| ≤ 1) 120
 
 /-- **The axiom of `atan2pi`**: on every pair of finite nonzero binary64, `atan2pi(y, x)` rounds

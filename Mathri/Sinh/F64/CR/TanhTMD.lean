@@ -11,7 +11,7 @@ As the axioms of `exp` and `cosh`, it is not decided here. It rests on the publi
 hard-to-round cases of binary64 `tanh`, whose results CORE-MATH lists in
 `src/binary64/tanh/tanh.wc` (https://gitlab.inria.fr/core-math/core-math).
 
-Audit: `tools/tmd_hyp64.c` recomputes every listed input with MPFR, and the `2^20` words around
+Audit: `tools/tmd/tmd_hyp64.c` recomputes every listed input with MPFR, and the `2^20` words around
 `2^-26`, `2^-27`, `1/8`, `19` and `0x40330fc1931f09ca`, both signs. One input is closer than
 `2^-118`: `0x1.e0000000000e1p-22`, at `2^-132.43·tanh x`, listed here with the word of
 `RN(tanh x) = 0x1.dfffffffffeafp-22`; every other is farther. The accurate path

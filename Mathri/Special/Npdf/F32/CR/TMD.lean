@@ -1,7 +1,7 @@
 /-
 The axiom of `mathri_npdff_cr` and `mathri_npdff_in` (docs/npdf.md): the table-maker's dilemma on the
 25-bit grid (binary32's values and their midpoints, `Mathri.F32.g25`), decided for every binary32
-`2^-13 ≤ x < 0x1.dp3` by `tools/tmd_ndtrf_cell.c npdff 49` with MPFR.
+`2^-13 ≤ x < 0x1.dp3` by `tools/tmd/tmd_ndtrf_cell.c npdff 49` with MPFR.
 
 For such an `x`, either `x` is listed in `npdffCellNear` (by its word) with the cell `n` that holds
 `e^(-x²/2)/√(2π)`, or the cell of that value holds every real within `2^-49` of it, relatively
@@ -9,7 +9,7 @@ For such an `x`, either `x` is listed in `npdffCellNear` (by its word) with the 
 
 Audit: the list between the markers is the tool's output, byte for byte,
 
-    cc -O2 -o tmd_ndtrf_cell tools/tmd_ndtrf_cell.c -lmpfr -lgmp -lpthread -lm
+    cc -O2 -o tmd_ndtrf_cell tools/tmd/tmd_ndtrf_cell.c -lmpfr -lgmp -lpthread -lm
     ./tmd_ndtrf_cell npdff 49 | diff - <(sed -n '/^-- BEGIN npdffCellNear/,/^-- END npdffCellNear/p' Mathri/Special/Npdf/F32/CR/TMD.lean)
 -/
 module
@@ -43,7 +43,7 @@ def npdffCellNear : List (Nat × Nat) := [
 /-- The range of the axiom. -/
 def npdffDom (x : ℝ) : Prop := 1 / 2 ^ 13 ≤ x ∧ x < 29 / 2
 
-/-- **The axiom**, decided by `tools/tmd_ndtrf_cell.c npdff 49`. -/
+/-- **The axiom**, decided by `tools/tmd/tmd_ndtrf_cell.c npdff 49`. -/
 axiom npdff_cell : NearCell Mathri.Special.Npdf.npdf npdffDom 49 npdffCellNear
 
 end Mathri.TMD

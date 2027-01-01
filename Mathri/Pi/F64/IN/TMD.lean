@@ -21,7 +21,7 @@ the lists hold about as many of each kind: within `2^-104·|f(a)|`, 185 inputs o
 near a binary64 and 311 near a midpoint, 122 and 424 of `cospi.wc`, 201 and 192 of `tanpi.wc`,
 3851 and 1925 of `πa`.
 
-Audit: `tools/tmd_pi64.c in` recomputes every listed input with MPFR, expanding the lists as for
+Audit: `tools/tmd/tmd_pi64.c in` recomputes every listed input with MPFR, expanding the lists as for
 the axioms of `cr`, and checks that no exact result lies off the exact points. No input needs an
 exception. The closest to a binary64:
 
@@ -35,7 +35,7 @@ The bounds leave about twelve bits for inputs the searches might have missed, an
 The accurate paths meet them: they are within `2^-126` (`sinpi`, `cospi`, and `πa`) and `2^-122`
 (`tanpi`) of the exact value.
 
-    cc -O2 -o tmd_pi64 tools/tmd_pi64.c -lmpfr -lgmp
+    cc -O2 -o tmd_pi64 tools/tmd/tmd_pi64.c -lmpfr -lgmp
     ./tmd_pi64 in sinpi core-math/src/binary64/sinpi/sinpi.wc   # prints OK and exits with 0
     ./tmd_pi64 in cospi core-math/src/binary64/cospi/cospi.wc
     ./tmd_pi64 in tanpi core-math/src/binary64/tanpi/tanpi.wc
@@ -63,7 +63,7 @@ def Pi64InTMD (fn : PiFn) : Prop :=
     ∀ y : Binary64, Fin64 y → pi64InB fn (val x) < |val y - pifR fn (val x)|
 
 /-- **The axiom of `sinpi_in`**, checked against the published hard-to-round cases by
-`tools/tmd_pi64.c in`. -/
+`tools/tmd/tmd_pi64.c in`. -/
 axiom sinpi_in_tmd : Pi64InTMD .sin
 
 /-- **The axiom of `cospi_in`**, checked as `sinpi_in_tmd`. -/

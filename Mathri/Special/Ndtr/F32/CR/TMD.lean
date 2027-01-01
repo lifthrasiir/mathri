@@ -1,7 +1,7 @@
 /-
 The axiom of `mathri_ndtrf_cr` and `mathri_ndtrf_in` (docs/ndtr.md): the table-maker's dilemma on the
 25-bit grid (binary32's values and their midpoints, `Mathri.F32.g25`), decided for every binary32
-`-0x1.c76074p3 < x < 0x1.64p2` with `|x| ≥ 2^-26` by `tools/tmd_ndtrf_cell.c ndtrf 48` with MPFR.
+`-0x1.c76074p3 < x < 0x1.64p2` with `|x| ≥ 2^-26` by `tools/tmd/tmd_ndtrf_cell.c ndtrf 48` with MPFR.
 
 For such an `x`, either `x` is listed in `ndtrfCellNear` (by its word) with the cell `n` that holds
 `Φ(x)`, or the cell of that value holds every real within `2^-48` of it, relatively
@@ -9,7 +9,7 @@ For such an `x`, either `x` is listed in `ndtrfCellNear` (by its word) with the 
 
 Audit: the list between the markers is the tool's output, byte for byte,
 
-    cc -O2 -o tmd_ndtrf_cell tools/tmd_ndtrf_cell.c -lmpfr -lgmp -lpthread -lm
+    cc -O2 -o tmd_ndtrf_cell tools/tmd/tmd_ndtrf_cell.c -lmpfr -lgmp -lpthread -lm
     ./tmd_ndtrf_cell ndtrf 48 | diff - <(sed -n '/^-- BEGIN ndtrfCellNear/,/^-- END ndtrfCellNear/p' Mathri/Special/Ndtr/F32/CR/TMD.lean)
 -/
 module
@@ -119,7 +119,7 @@ def ndtrfCellNear : List (Nat × Nat) := [
 /-- The range of the axiom. -/
 def ndtrfDom (x : ℝ) : Prop := 1 / 2 ^ 26 ≤ |x| ∧ -(14921786 / 2 ^ 20) < x ∧ x < 89 / 16
 
-/-- **The axiom**, decided by `tools/tmd_ndtrf_cell.c ndtrf 48`. -/
+/-- **The axiom**, decided by `tools/tmd/tmd_ndtrf_cell.c ndtrf 48`. -/
 axiom ndtrf_cell : NearCell Mathri.Special.Ndtr.ndtr ndtrfDom 48 ndtrfCellNear
 
 end Mathri.TMD

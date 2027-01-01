@@ -1,7 +1,7 @@
 /-
 The axiom of `mathri_exp2f_cr` (docs/cellpoly.md): the table-maker's dilemma on the 25-bit grid
 (binary32's values and their midpoints, `Mathri.F32.g25`), decided for every binary32 input by
-`tools/tmd_exp2f.c cell 1 49` with MPFR.
+`tools/tmd/tmd_exp2f.c cell 1 49` with MPFR.
 
 For a finite binary32 `x` with `-150 < x < 128`, `2^-26 ≤ |x|` and `x` not an integer, either `x`
 is listed in `exp2fCellNear` with the cell `n` that holds `2^x`, or the cell of `2^x` holds every
@@ -12,7 +12,7 @@ program has its own branch for `|x| < 2^-26`.
 
 Audit: the list between the markers is the tool's output, byte for byte,
 
-    cc -O2 -o tmd_exp2f tools/tmd_exp2f.c -lmpfr -lgmp -lpthread
+    cc -O2 -o tmd_exp2f tools/tmd/tmd_exp2f.c -lmpfr -lgmp -lpthread
     ./tmd_exp2f cell 1 49 | diff - <(sed -n '/^-- BEGIN exp2fCellNear/,/^-- END exp2fCellNear/p' Mathri/Exp2/F32/CR/TMD.lean)
 -/
 module
@@ -81,7 +81,7 @@ def Exp2fCell (near : List (Nat × Nat)) : Prop :=
     | none => ∃ n : ℕ, g25 n < (2 : ℝ) ^ val x - exp2fCellB (val x) ∧
         (2 : ℝ) ^ val x + exp2fCellB (val x) < g25 (n + 1)
 
-/-- **The axiom**, decided by `tools/tmd_exp2f.c cell 1 49`. Its statement is also proved, in the
+/-- **The axiom**, decided by `tools/tmd/tmd_exp2f.c cell 1 49`. Its statement is also proved, in the
 kernel, by `Mathri.TMD.exp2f_cell_proved` (`Mathri.Exp2.F32.CR.TMDProof`, in the optional target
 `MathriTMD`). -/
 axiom exp2f_cell : Exp2fCell exp2fCellNear

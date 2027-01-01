@@ -17,7 +17,7 @@ of binary64 `log10p1`, whose results CORE-MATH lists in `src/binary64/log10p1/lo
 (https://gitlab.inria.fr/core-math/core-math); these searches look for inputs near binary64 numbers
 as well as midpoints, for all rounding modes.
 
-Audit: `tools/tmd_log10p1.c in` recomputes with MPFR (400 bits) every listed input, both signs, and
+Audit: `tools/tmd/tmd_log10p1.c in` recomputes with MPFR (400 bits) every listed input, both signs, and
 its two neighbours, and the inputs around the branch points (as for `log10p1_tmd`). The closest
 inputs but the exception are `0x1.e39c8e5d7099p+0` at `2^-118.53·|log10(1 + x)|` and
 `-0x1.6c13e386e97bp-1` at `2^-118.76`, inside the `2^-118` of `log10p1_tmd` and outside the
@@ -26,7 +26,7 @@ for `|x| < 2^-53`). Below `2^-125`, where `log10(1 + x)` is `x/ln 10` within `2^
 tool also checks the statement for every input, by the continued fractions of `1/ln 10`, `2/ln 10`
 and `4/ln 10`.
 
-    cc -O2 -o tmd_log10p1 tools/tmd_log10p1.c -lmpfr -lgmp
+    cc -O2 -o tmd_log10p1 tools/tmd/tmd_log10p1.c -lmpfr -lgmp
     ./tmd_log10p1 in core-math/src/binary64/log10p1/log10p1.wc     # prints OK and exits with 0
 -/
 module
@@ -66,7 +66,7 @@ def Log10p1InTMD : Prop :=
     l10p1 (val (ExecFloat.Binary.ofNatBits log10p1InHardX : Binary64)) <
       val (ExecFloat.Binary.ofNatBits log10p1InHardHi : Binary64)
 
-/-- **The axiom**, checked against the published hard-to-round cases by `tools/tmd_log10p1.c in`. -/
+/-- **The axiom**, checked against the published hard-to-round cases by `tools/tmd/tmd_log10p1.c in`. -/
 axiom log10p1_in_tmd : Log10p1InTMD
 
 end Mathri.TMD
