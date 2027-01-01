@@ -23,8 +23,8 @@ ROOT = Path(__file__).resolve().parent.parent
 LEANW = [sys.executable, str(ROOT / 'tools' / 'leanw.py')]
 DECL = re.compile(r'^(?:private |noncomputable |@\[[^\]]*\] )*(?:def|abbrev|structure|theorem) ([\w.\']+)', re.M)
 TOKEN = re.compile(r"(?<![\w.])[A-Za-z_][\w']*(?:\.[A-Za-z_0-9][\w']*)*")
-KINDS = {'f32': 'fn1', 'f64': 'fn1d', 'f32x2': 'fn2', 'f64x2': 'fn2d', 'f32n': 'fn2n', 'f64n': 'fn2nd'}
-IN_KINDS = {k: f + 'i' for k, f in KINDS.items()}
+KINDS = {'f32': 'fn1', 'f64': 'fn1d', 'f32x2': 'fn2', 'f64x2': 'fn2d', 'f32n': 'fn2n', 'f64n': 'fn2nd', 'f32x3': 'fn3', 'f64x3': 'fn3d'}
+IN_KINDS = {k: f + 'i' for k, f in KINDS.items() if k != 'f64x3'}
 
 
 def blocks(text):
@@ -69,7 +69,7 @@ def main():
     ins = [] if a.no_in else re.findall(r'⟨\w+\.\w+In,.*?⟩(?=,\n|\])', decls['inFams'], re.S)
     ins = [i for i in ins if re.match(r'⟨\w+\.(\w+)In,', i)[1] in a.family]
     # the declarations used, in the order of the Registry
-    use, todo = set(), ['Rung', 'Rung.progs', 'Fam', 'Fam.progsOf', 'Fam.runs', 'InFam', *a.family]
+    use, todo = set(), [*a.family]
     todo += [t for i in ins for t in TOKEN.findall(i) if t in decls]
     while todo:
         d = todo.pop()
@@ -102,11 +102,11 @@ def main():
     want = [m for m in mods + tmods if m in want]
     want = list(dict.fromkeys(want))
     print(f'{len(want)} modules', file=sys.stderr)
-    r = subprocess.run(LEANW + ['lake', 'build', *want, 'Mathri.Emit.CVec'], cwd=ROOT,
+    r = subprocess.run(LEANW + ['lake', 'build', *want, 'Mathri.Emit.CVec', 'Mathri.Registry.Base'], cwd=ROOT,
                        stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)
     if r.returncode:
         sys.exit(r.stdout[-6000:])
-    src = '\n'.join(f'import {m}' for m in ['Mathri.Emit.CVec', *want]) + f'''
+    src = '\n'.join(f'import {m}' for m in ['Mathri.Emit.CVec', 'Mathri.Registry.Base', *want]) + f'''
 
 namespace Mathri.Registry
 

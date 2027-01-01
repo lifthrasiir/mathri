@@ -20,6 +20,7 @@
 * `Mathri/Atanpi/F64/CR/AsinTinyFn.lean`, `AsinTinySpec.lean`, `AsinQuick.lean`: new; `asinpi_cr` in round-to-nearest with the inputs below `2^-32` inline, those with a subnormal result too, scalar and SPMD.
 * `Mathri/Atan/F64/CR/RowSpec.lean`: the first stage of `asin` from `2^-40` up (`asinRk_arm`); the programs of `asin` are as before.
 * `Mathri/Atanpi/F64/CR/RowGen.lean`, `QuickInst.lean`, `Trivial.lean`: without the programs of `asinpi` that this replaces.
+* `tools/check_names.py`: works again (`Mathri/Registry/Base.lean`, functions of three arguments).
 * `Mathri.lean`: the new modules.
 * `docs/asinpi.md`, `docs/acospi.md`: the directed modes.
 
