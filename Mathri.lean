@@ -566,6 +566,7 @@ public import Mathri.Atan.F64.CR.GeoAtanData
 public import Mathri.Atan.F64.CR.GeoAtanSpec
 public import Mathri.Atan.F64.CR.GeoErr
 public import Mathri.Atan.F64.CR.GeoFn
+public import Mathri.Atan.F64.CR.GenV
 public import Mathri.Atan.F64.CR.GeoGen
 public import Mathri.Atan.F64.CR.GeoSpec
 public import Mathri.Atan.F64.CR.Inst
