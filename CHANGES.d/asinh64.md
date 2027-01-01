@@ -129,3 +129,20 @@ Against MPFR on x86-64, scalar and every width of the target: random words, inpu
 The C of `_in` without FMA is the same as before.
 
 Not tested: the library as a whole, `_p1`, `_p2`, `_p3` and `_p26` apart from `p0`, and any run on AArch64. Nothing was timed on hardware.
+
+## Merging with `opt-20270101` (at aed58b56)
+
+Tried, not finished: the merged tree was at 541 of 986 modules without a failure when the work stopped, `Mathri.Registry` not reached. Three files
+conflict. `altInsNoFma` takes programs with FMA there, so `altInsOn` of this branch is not needed:
+
+* `DEVELOPING.md`, `Mathri/Emit/Library.lean`, `Mathri/Registry/AnyNoFma.lean`, `Mathri/Registry/Base.lean`: take those of `opt-20270101`.
+* `Mathri/Registry.lean`: remove `altInsOn := [...]`; add `Asinh.F64.AnyMode.OneDivIn.asinh_in`, `.acosh_in` and `.atanh_in` to `altInsNoFma`.
+* `AnyNoFma.lean`, `insFma`: take `"acosh_in"`, `"asinh_in"` and `"atanh_in"` out of the `⟨[1, 2, 4, 8], []⟩` list and add them `at_ ⟨[1, 2, 4, 8], [1]⟩`.
+* `Library.lean`, `withAltIn`: `onCode` refuses these, as on 2, 4 and 8 lanes only the M4 runs them. In place of
+  `pure (onCode p.name rf where_ old old (some true))`:
+
+      pure fun L => match useOf where_ L with
+        | none => old L
+        | some u => alt64Code p.name rf L (old L) u
+
+`Mathri/F64/ModeBias.lean` here and `ModeNudge.lean` there are alike; the second asks for a kernel within `0.15·2^-53·|h|`, which this one (0.25) is not.
