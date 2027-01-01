@@ -3,11 +3,12 @@ The FMA-free programs of binary64 that run outside round-to-nearest in the calle
 `Mathri.Registry`: those of the interval versions (`altInsNoFma`), of the correctly rounded programs
 (`altDirs64NoFma`) and of the `_pN` (`altModes64NoFma`). In round-to-nearest the entries keep their programs.
 Some programs with FMA run them as well, where they are faster than a change of the mode (`insFma`, `dirsFma`,
-`modesOn`, `tryModesOn`).
+`modesOn`, `tryModesOn`), and `asin_in` and `acos_in` with FMA have programs of their own for it (`insWithFma`).
 -/
 module
 
 public import Mathri.Registry.Base
+public import Mathri.Atan.F64.AnyMode.CellIn
 public import Mathri.Atan.F64.AnyMode.NoFma.Inst
 public import Mathri.Atan.F64.AnyMode.NoFma.ArcInst
 public import Mathri.Atan.F64.AnyMode.NoFma.Pn.Inst
@@ -74,6 +75,11 @@ namespace Mathri.Registry.AnyNoFma
 
 open Mathri
 
+/-- The interval versions that run another program with FMA in the directed modes: of each name the scalar
+program, then that of the SPMD versions. -/
+def insWithFma : List AnyModeIn :=
+  [Atan.Cell.asinInAny, Atan.Cell.asinInAnyV, Atan.Cell.acosInAny, Atan.Cell.acosInAnyV]
+
 /-- The interval versions. -/
 def ins : List AnyModeIn :=
   [Atan.F64.AnyMode.NoFma.Inst.inAny, Atan.F64.AnyMode.NoFma.ArcInst.asinInAny,
@@ -89,7 +95,7 @@ def ins : List AnyModeIn :=
     Log1p.F64.AnyMode.NoFma.Inst.inAny, Log2p1.F64.AnyMode.NoFma.Inst.inAny,
     Log10p1.F64.AnyMode.NoFma.Inst.inAny, Rsqrt.F64.AnyMode.NoFma.inAny, Hypot.F64.AnyMode.NoFma.inAny,
     Erf.F64.AnyMode.NoFma.Inst.inAny, Atan2.F64.AnyMode.inAny,
-    Atanpi.F64.AnyMode.NoFma.inAny]
+    Atanpi.F64.AnyMode.NoFma.inAny] ++ insWithFma
 
 /-- The fast paths of the interval versions, which leave the inputs they cannot decide to a change of the
 mode. -/
@@ -218,7 +224,7 @@ programs with FMA (`Mathri.Pi.F64.AnyMode.TauIn`, `Mathri.Atanpi.F64.AnyMode.In`
 def insFma : List (String × Reach) :=
   let at_ (r : Reach) (l : List String) := l.map (·, r)
   at_ (.both [1, 2, 4, 8])
-    ["atan_in", "log_in", "log2_in", "log10_in"] ++
+    ["asin_in", "acos_in", "atan_in", "log_in", "log2_in", "log10_in"] ++
   at_ ⟨[1, 2, 4, 8], [1, 2, 4]⟩
     ["log1p_in"] ++
   at_ ⟨[1, 2, 4, 8], [1, 2]⟩
@@ -230,10 +236,8 @@ def insFma : List (String × Reach) :=
   at_ ⟨[1, 2, 4], [1]⟩
     ["log10p1_in"] ++
   at_ ⟨[1, 2, 4, 8], []⟩
-    ["acos_in", "asin_in", "acosh_in", "asinh_in", "atanh_in", "atan2_in", "cospi_in", "sinpi_in",
-     "hypot_in"] ++
-  at_ ⟨[2, 4, 8], []⟩ -- on one lane a program with FMA: `Mathri.Registry.tryInsFma`
-    ["sinh_in", "cosh_in", "tanh_in"] ++
+    ["acosh_in", "asinh_in", "atanh_in", "atan2_in", "cospi_in", "sinpi_in",
+     "sinh_in", "tanh_in", "hypot_in"] ++
   at_ ⟨[1, 4, 8, 16], []⟩
     ["atan2f_in", "atan2pif_in", "acosf_in"] ++
   at_ ⟨[1, 2, 4], []⟩

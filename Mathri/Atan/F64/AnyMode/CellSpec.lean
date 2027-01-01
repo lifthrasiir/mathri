@@ -31,10 +31,14 @@ set_option exponentiation.threshold 2000
 
 /-! ## The test, as a program -/
 
+/-- What the test allows. -/
+noncomputable def tolM (m : Mode) (co : Bool) (s L : Binary64) : Binary64 :=
+  ExecFloat.Binary.fma (absW64 L) (d64 wK1)
+    (if co then d64 wK0c else ExecFloat.Binary.mul (absW64 s) (d64 wK0) m) m
+
 /-- `tryMIR`. -/
 noncomputable def tryM (m : Mode) (co : Bool) (s L z : Binary64) : Binary64 :=
-  let e := ExecFloat.Binary.fma (absW64 L) (d64 wK1)
-    (if co then d64 wK0c else ExecFloat.Binary.mul (absW64 s) (d64 wK0) m) m
+  let e := tolM m co s L
   let lb := ExecFloat.Binary.add s (ExecFloat.Binary.sub L e m) m
   let ub := ExecFloat.Binary.add s (ExecFloat.Binary.add L e m) m
   if bits64 lb = bits64 ub then lb else z
@@ -42,7 +46,7 @@ noncomputable def tryM (m : Mode) (co : Bool) (s L z : Binary64) : Binary64 :=
 theorem tryMIR_evalM {Γ : List Ty} (m : Mode) (co : Bool) (s L x : Var Γ .f64) (slow : Fn1D) (cold : String)
     (ρ : Env Γ) :
     (tryMIR co s L x slow cold).evalM m pool ρ = tryM m co (ρ.get s) (ρ.get L) (slow.runM m (ρ.get x)) := by
-  unfold tryMIR tryM absIR absW64
+  unfold tryMIR tryM tolM absIR absW64
   cases co
   · simp only [Exp.evalM, Env.get, Bool.false_eq_true, ↓reduceIte, decide_eq_true_eq]; rfl
   · simp only [Exp.evalM, Env.get, ↓reduceIte, decide_eq_true_eq]; rfl
@@ -51,45 +55,30 @@ private theorem wK1_spec : Fin64 (d64 wK1) ∧ val (d64 wK1) = 145 / 10 / 2 ^ 53
   have a := of_decodes (w := wK1) (q := 145 / 10 / 2 ^ 53) (by decide +kernel)
   exact ⟨a.1, by rw [a.2]; norm_num⟩
 
-private theorem weakM (m : Mode) (z : ℝ) :
+theorem weakM (m : Mode) (z : ℝ) :
     |Model.roundAt fmt z m - z| ≤ 1 / 2 ^ 52 * |z| + 1 / 2 ^ 200 := by
   have := rndM200 m z; norm_num at this ⊢; exact this
 
-private theorem big20 {v : ℝ} (h : |v| ≤ 2 ^ 20) : |v| ≤ 2 ^ (1023 : ℤ) :=
+theorem big20 {v : ℝ} (h : |v| ≤ 2 ^ 20) : |v| ≤ 2 ^ (1023 : ℤ) :=
   h.trans (by rw [← zpow_natCast]; exact zpow_le_zpow_right₀ (by norm_num) (by norm_num))
 
-/-- **The test accepts only the value rounded in the mode `m`.** -/
-private theorem tryM_spec (m : Mode) (co : Bool) {s L z : Binary64} {f : ℝ} (fs : Fin64 s) (fL : Fin64 L)
-    (hs : |val s| ≤ 8) (hL : |val L| ≤ 1) (hs0 : co = true ∨ 1 / 2 ^ 70 ≤ |val s|) (hf0 : 1 / 2 ^ 80 ≤ |f|)
+/-- **What the test allows exceeds the error of `s + L`** and the roundings of the tests. -/
+theorem tolM_spec (m : Mode) (co : Bool) {s L : Binary64} {f : ℝ} (fs : Fin64 s) (fL : Fin64 L)
+    (hs : |val s| ≤ 8) (hL : |val L| ≤ 1) (hs0 : co = true ∨ 1 / 2 ^ 70 ≤ |val s|)
     (hE : |val s + val L - f| ≤ 1223 / 100 / 2 ^ 53 * |val L| +
       if co then 9 / 10 / 2 ^ 61 else 9 / 10 / 2 ^ 60 * |val s|) :
-    tryM m co s L z = z ∨ IsRound m f (tryM m co s L z) := by
-  by_cases hc : co = true <;> unfold tryM <;> dsimp only <;> simp only [hc, ↓reduceIte, Bool.false_eq_true] <;>
-    split_ifs with h
-  on_goal 2 => exact .inl rfl
-  on_goal 3 => exact .inl rfl
-  all_goals
-    right
-    have hb := congrArg BitVec.toNat h
-    rw [sp64_bits, sp64_bits] at hb
-    obtain ⟨-, ⟨f0, v0⟩, ⟨fc, vc⟩⟩ := wK_spec
-    obtain ⟨f1, v1⟩ := wK1_spec
-    obtain ⟨fa, va⟩ := absW64_spec fL
-    obtain ⟨fb, vb⟩ := absW64_spec fs
-    have l0 := abs_nonneg (val L)
-    have s0 := abs_nonneg (val s)
-  · rw [ite_eq_left hc] at hE
-    have h0 : 0 ≤ |val L| * (145 / 10 / 2 ^ 53) + 1 / 2 ^ 61 := by positivity
-    obtain ⟨fe, ve⟩ := fmaM_val m fa f1 fc (big20 (by rw [va, v1, vc, abs_of_nonneg h0]; linarith only [hL]))
-    have ee := weakM m (val (absW64 L) * val (d64 wK1) + val (d64 wK0c))
-    rw [← ve, va, v1, vc, abs_of_nonneg h0] at ee
-    obtain ⟨g1, g2⟩ := abs_le.1 ee
-    have he0 : 0 ≤ val (ExecFloat.Binary.fma (absW64 L) (d64 wK1) (d64 wK0c) m) := by linarith only [g1, l0]
-    refine testM m fs fL fe hs hL ?_ hf0 ?_ hb <;> rw [abs_of_nonneg he0]
-    · linarith only [g2, hL]
-    · linarith only [hE, g1, g2, l0]
-  · rw [ite_eq_right hc] at hE
-    replace hs0 := hs0.resolve_left hc
+    Fin64 (tolM m co s L) ∧ 0 ≤ val (tolM m co s L) ∧ val (tolM m co s L) ≤ 1 / 2 ^ 40 ∧
+      |val s + val L - f| + 1 / 2 ^ 52 * (101 / 100 * |val L| + 4 * val (tolM m co s L)) + 1 / 2 ^ 100 * |val s| +
+        1 / 2 ^ 190 ≤ val (tolM m co s L) := by
+  obtain ⟨-, ⟨f0, v0⟩, ⟨fc, vc⟩⟩ := wK_spec
+  obtain ⟨f1, v1⟩ := wK1_spec
+  obtain ⟨fa, va⟩ := absW64_spec fL
+  obtain ⟨fb, vb⟩ := absW64_spec fs
+  have l0 := abs_nonneg (val L)
+  have s0 := abs_nonneg (val s)
+  unfold tolM
+  cases co
+  · simp only [Bool.false_eq_true, ↓reduceIte, false_or] at hE hs0 ⊢
     obtain ⟨fm, vm⟩ := mulM_spec m fb f0 (big20 (by
       rw [vb, v0, abs_of_nonneg (by positivity)]; linarith only [hs]))
     have em := weakM m (val (absW64 s) * val (d64 wK0))
@@ -101,15 +90,38 @@ private theorem tryM_spec (m : Mode) (co : Bool) {s L z : Binary64} {f : ℝ} (f
     have ee := weakM m (val (absW64 L) * val (d64 wK1) + val mm)
     rw [← ve, va, v1, abs_of_nonneg h0] at ee
     obtain ⟨g1, g2⟩ := abs_le.1 ee
-    have he0 : 0 ≤ val (ExecFloat.Binary.fma (absW64 L) (d64 wK1) mm m) := by linarith only [g1, l0, m1, hs0]
-    refine testM m fs fL fe hs hL ?_ hf0 ?_ hb <;> rw [abs_of_nonneg he0]
-    · linarith only [g2, hL, m2, hs]
-    · linarith only [hE, g1, g2, l0, m1, m2, hs0]
+    exact ⟨fe, by linarith only [g1, l0, m1, hs0], by linarith only [g2, hL, m2, hs],
+      by linarith only [hE, g1, g2, l0, m1, m2, hs0, hL, hs]⟩
+  · simp only [↓reduceIte] at hE ⊢
+    have h0 : 0 ≤ |val L| * (145 / 10 / 2 ^ 53) + 1 / 2 ^ 61 := by positivity
+    obtain ⟨fe, ve⟩ := fmaM_val m fa f1 fc (big20 (by rw [va, v1, vc, abs_of_nonneg h0]; linarith only [hL]))
+    have ee := weakM m (val (absW64 L) * val (d64 wK1) + val (d64 wK0c))
+    rw [← ve, va, v1, vc, abs_of_nonneg h0] at ee
+    obtain ⟨g1, g2⟩ := abs_le.1 ee
+    exact ⟨fe, by linarith only [g1, l0], by linarith only [g2, hL], by linarith only [hE, g1, g2, l0, hL, hs]⟩
+
+/-- **The test accepts only the value rounded in the mode `m`.** -/
+private theorem tryM_spec (m : Mode) (co : Bool) {s L z : Binary64} {f : ℝ} (fs : Fin64 s) (fL : Fin64 L)
+    (hs : |val s| ≤ 8) (hL : |val L| ≤ 1) (hs0 : co = true ∨ 1 / 2 ^ 70 ≤ |val s|) (hf0 : 1 / 2 ^ 80 ≤ |f|)
+    (hE : |val s + val L - f| ≤ 1223 / 100 / 2 ^ 53 * |val L| +
+      if co then 9 / 10 / 2 ^ 61 else 9 / 10 / 2 ^ 60 * |val s|) :
+    tryM m co s L z = z ∨ IsRound m f (tryM m co s L z) := by
+  unfold tryM
+  dsimp only
+  split_ifs with h
+  swap; · exact .inl rfl
+  right
+  have hb := congrArg BitVec.toNat h
+  rw [sp64_bits, sp64_bits] at hb
+  obtain ⟨fe, e0, e1, E⟩ := tolM_spec m co fs fL hs hL hs0 hE
+  refine testM m fs fL fe hs hL ?_ hf0 ?_ hb <;> rw [abs_of_nonneg e0]
+  · linarith only [e1]
+  · linarith only [E, e0, abs_nonneg (val s), abs_nonneg (val L)]
 
 /-! ## The programs -/
 
 /-- The kernel's continuation runs on the environment after the operations. -/
-private theorem kerIR_evalM {cs : List Col} {os : List SL.Op} {t : Ty} (m : Mode)
+theorem kerIR_evalM {cs : List Col} {os : List SL.Op} {t : Ty} (m : Mode)
     (k : Exp (SL.Ctx [.u32, .f64, .f64] (SL.after os (SL.bump cs.length 1))) t) (x : Binary64) :
     ∃ τ : Env (SL.Ctx [.u32, .f64, .f64] (SL.bump cs.length 1)),
       (kerIR true cs os k).evalM m pool (.cons x .nil) = k.evalM m pool (SL.runEnvM m os _ τ) ∧
@@ -127,12 +139,12 @@ noncomputable def cellM (m : Mode) (co : Bool) (T U : List (BitVec 64)) (z x : B
   let vs := SL.runM m (if co then ops9c else ops9) (inputsF m (cols9 T U) x)
   tryM m co (vs.getD (iS co) (SL.word 0)) (vs.getD 0 (SL.word 0)) z
 
-private theorem runM_last9 (m : Mode) (cs : List Binary64) (x : Binary64) (h : cs.length = 11) :
+theorem runM_last9 (m : Mode) (cs : List Binary64) (x : Binary64) (h : cs.length = 11) :
     (SL.runM m ops9 (cs ++ [x])).getD 26 (SL.word 0) = x := by
   match cs, h with
   | [_, _, _, _, _, _, _, _, _, _, _], _ => rfl
 
-private theorem runM_last9c (m : Mode) (cs : List Binary64) (x : Binary64) (h : cs.length = 11) :
+theorem runM_last9c (m : Mode) (cs : List Binary64) (x : Binary64) (h : cs.length = 11) :
     (SL.runM m ops9c (cs ++ [x])).getD 30 (SL.word 0) = x := by
   match cs, h with
   | [_, _, _, _, _, _, _, _, _, _, _], _ => rfl
@@ -287,16 +299,40 @@ private theorem tiny_zero (m : Mode) {x : Binary64} (fx : Fin64 x) (x0 : val x =
 
 /-! ## The functions -/
 
-private theorem hi_word : wordAbs wHiS.toNat = 16351 / 16384 := by
+theorem hi_word : wordAbs wHiS.toNat = 16351 / 16384 := by
   change wordAbs 0x3fefef8000000000 = _; unfold wordAbs; norm_num
 
-private theorem in_range {x : Binary64} (h2 : |val x| < 16351 / 16384) :
+theorem in_range {x : Binary64} (h2 : |val x| < 16351 / 16384) :
     |val x| ≤ 1 ∧ val x ^ 2 ≤ xMax true := by
   refine ⟨h2.le.trans (by norm_num), ?_⟩
   simp only [xMax, ↓reduceIte]
   rw [← sq_abs]
   have := mul_self_le_mul_self (abs_nonneg _) h2.le
   rw [← sq] at this; norm_num at this ⊢; linarith only [this]
+
+theorem asin_big {t : ℝ} (h1 : |t| ≤ 1) (a1 : 1 / 2 ^ 26 ≤ |t|) : 1 / 2 ^ 80 ≤ |Real.arcsin t| := by
+  have l0 := abs_nonneg t
+  have k : |t| ≤ |Real.arcsin t| := by
+    have g : ∀ r : ℝ, 0 ≤ r → r ≤ 1 → r ≤ Real.arcsin r := fun r t0 t1 => by
+      have := Real.sin_le (Real.arcsin_nonneg.2 t0)
+      rwa [Real.sin_arcsin (by linarith only [t0]) t1] at this
+    rcases le_total 0 t with p | n
+    · rw [abs_of_nonneg p] at h1 ⊢; exact (g _ p h1).trans (le_abs_self _)
+    · rw [abs_of_nonpos n] at h1 ⊢
+      have := g (-t) (neg_nonneg.2 n) h1
+      rw [Real.arcsin_neg] at this; exact this.trans (neg_le_abs _)
+  exact le_trans (by linarith only [a1]) k
+
+theorem acos_big {t : ℝ} (h1 : |t| ≤ 1) (a2 : |t| < 16351 / 16384) : 1 / 2 ^ 80 ≤ |Real.arccos t| := by
+  have f0 := Real.arccos_nonneg t
+  rw [abs_of_nonneg f0]
+  obtain ⟨b3, b4⟩ := abs_le.1 h1
+  have k := Real.one_sub_sq_div_two_le_cos (x := Real.arccos t)
+  rw [Real.cos_arccos b3 b4] at k
+  by_contra hn
+  have := mul_self_lt_mul_self f0 (not_le.1 hn)
+  have := (le_abs_self t).trans_lt a2
+  nlinarith only [this, k, ‹Real.arccos t * Real.arccos t < _›]
 
 /-- The value of `asin` that no rounding says: `x` for a zero. -/
 def asinZero (x : Binary64) : Option Binary64 :=
@@ -356,18 +392,7 @@ theorem asinCell_spec (name : String) {m : Mode} (hm : m = .down ∨ m = .up ∨
       norm_num at this a1; linarith only [this, a1]
     obtain ⟨f1, f2, b1, b2, b3, E⟩ := ker9M m (A := Asin4.A) ⟨rfl, rfl⟩ rfl Asin4.ok F64.AnyMode.CellCert.ok fx h1
       (le_trans (by norm_num) a1) hx
-    have hf0 : 1 / 2 ^ 80 ≤ |Real.arcsin (val x)| := by
-      have l0 := abs_nonneg (val x)
-      have k : |val x| ≤ |Real.arcsin (val x)| := by
-        have g : ∀ t : ℝ, 0 ≤ t → t ≤ 1 → t ≤ Real.arcsin t := fun t t0 t1 => by
-          have := Real.sin_le (Real.arcsin_nonneg.2 t0)
-          rwa [Real.sin_arcsin (by linarith only [t0]) t1] at this
-        rcases le_total 0 (val x) with p | n
-        · rw [abs_of_nonneg p] at h1 ⊢; exact (g _ p h1).trans (le_abs_self _)
-        · rw [abs_of_nonpos n] at h1 ⊢
-          have := g (-val x) (neg_nonneg.2 n) h1
-          rw [Real.arcsin_neg] at this; exact this.trans (neg_le_abs _)
-      exact le_trans (by linarith only [a1]) k
+    have hf0 := asin_big h1 a1
     have t := tryM_spec m false (z := (asinCRFn "mathri_asin_dd_any").runM m x) f1 f2 b1 b2 (.inr b3) hf0
       (by simpa using E)
     change cellM m false _ _ _ x = _ ∨ _ at *
@@ -400,16 +425,7 @@ theorem acosCell_spec (name : String) {m : Mode} (hm : m = .down ∨ m = .up ∨
   · obtain ⟨h1, hx⟩ := in_range a2
     obtain ⟨f1, f2, b1, b2, E⟩ := ker9cM m (A := Asin4.A) ⟨rfl, rfl⟩ rfl Asin4.ok F64.AnyMode.CellCert.okc fx h1
       (le_trans (by norm_num) a1) hx
-    have hf0 : 1 / 2 ^ 80 ≤ |Real.arccos (val x)| := by
-      have f0 := Real.arccos_nonneg (val x)
-      rw [abs_of_nonneg f0]
-      obtain ⟨b3, b4⟩ := abs_le.1 h1
-      have k := Real.one_sub_sq_div_two_le_cos (x := Real.arccos (val x))
-      rw [Real.cos_arccos b3 b4] at k
-      by_contra hn
-      have := mul_self_lt_mul_self f0 (not_le.1 hn)
-      have := (le_abs_self (val x)).trans_lt a2
-      nlinarith only [this, k, ‹Real.arccos (val x) * Real.arccos (val x) < _›]
+    have hf0 := acos_big h1 a2
     have t := tryM_spec m true (z := (acosCRFn "mathri_acos_dd_any").runM m x) f1 f2 b1 b2 (.inl rfl) hf0
       (by simpa using E)
     rcases t with t | t
