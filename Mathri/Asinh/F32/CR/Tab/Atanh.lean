@@ -125,7 +125,7 @@ theorem atFn_runM (m : Mode) (W : Words) (f : Fn1) (slow name : String) :
 abbrev DfCtx : List Ty := [.f64, .f64, .f64, .f64, .u32, .u32, .u64, .u64, .f64, .u32, .f32]
 
 /-- The kernel of `log(1 + x)/2 - log(1 - x)/2`, `T + q`, in front of `body`. -/
-def dfKerIR (W : Words) (body : Exp DfCtx .f32) : Exp [.u32, .f32] .f32 :=
+def dfKerIR (W : Words) {t : Ty} (body : Exp DfCtx t) : Exp [.u32, .f32] t :=
   .note (.rem "artanh x = log(1 + x)/2 - log(1 - x)/2, both arguments exact in binary64, by") <|
   .note (.rem "the kernel of the logarithms with the 1/2 in its constants. v = 2^e * z, z in") <|
   .note (.rem "[1, 2); 2j picks the table row of z's top 8 fraction bits") <|
