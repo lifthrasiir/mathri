@@ -413,7 +413,8 @@ The functions with a program that was new after that, or whose machine code or t
 without, of 390), were timed on 2027-01-02 at commit `e762eca9d`, and those more than 10% slower than before in some cell (54 and 9) in
 six more runs, each of its own link order.
 `sincos` and `sincosf` were timed again the same day, in three runs, with their new `_cr`; their `_p0` had not changed
-(within 4% in every cell).
+(within 4% in every cell). `sincos_cr`, `sincosf_cr`, `sin_in` and `cos_in` were timed once more after that, in three
+runs, when their programs of the directed modes changed.
 
 ### The Ryzen 7 9700X
 
