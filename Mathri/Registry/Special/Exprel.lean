@@ -18,6 +18,7 @@ public import Mathri.Special.Exprel.F32.P0.AnyEx
 public import Mathri.Special.Exprel.F32.P0.TabEx
 public import Mathri.Special.Exprel.F32.CR.Inst
 public import Mathri.Special.Exprel.F32.IN.Inst
+public import Mathri.Special.Exprel.F32.IN.AnyMode
 public import Mathri.Special.Exprel.F64.Promise
 public import Mathri.Special.Exprel.F64.Inst
 public import Mathri.Special.Exprel.F64.AnyMode.NoFma
@@ -78,6 +79,9 @@ def exprelEntries : Entries where
   anyModes32NoFma := [Exprel.F32.P0.AnyEx.alt, Exprel.F32.P0.AnyLp.alt]
   altModes32NoFma := [Exprel.F32.P0.AnyEx.altP0]
   inFams := [⟨Exprel.log1mexpfIn, Exprel.ofLog1mexpfIn Exprel.F32.IN.Inst.log1mexpf_in⟩]
+  -- what the interval versions try in the caller's mode outside round-to-nearest
+  tryIns := [Exprel.F32.IN.AnyMode.log1mexpfTryFma]
+  tryInsNoFma := [Exprel.F32.IN.AnyMode.log1mexpfTryNoFma]
   dirs32 := [
     ⟨"log1mexpf", .mk Exprel.log1mexp, fun v => v < 0, Exprel.log1mexpfIn,
       Exprel.ofLog1mexpfIn Exprel.F32.IN.Inst.log1mexpf_in,

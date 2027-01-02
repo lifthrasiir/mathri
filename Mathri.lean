@@ -6526,6 +6526,8 @@ public import Mathri.Special.Logistic.F32.IN.LogM
 public import Mathri.Special.Logistic.F32.IN.Log1pM
 public import Mathri.Special.Logistic.F32.IN.AnyMode
 public import Mathri.Special.Logistic.F64.P2.Front
+public import Mathri.Special.Exprel.F32.IN.LmD
+public import Mathri.Special.Exprel.F32.IN.AnyMode
 public import Mathri.Special.Ndtr.F64.AnyMode.NoFma
 public import Mathri.Special.Ndtri.F64.AnyMode.NoFma
 public import Mathri.Special.Ndtri.F64.AnyMode.NoFmaFn
