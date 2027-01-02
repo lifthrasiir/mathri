@@ -1,6 +1,6 @@
 /-
 Sums, differences and products of approximate binary64 values with absolute errors, and the four functions
-that `betaf` calls: the steps of `Mathri.Special.Beta.F32.Bound`.
+that `betaf` calls: the steps of `Mathri.Special.Beta.F32.Bound` and `RowEval`.
 -/
 module
 

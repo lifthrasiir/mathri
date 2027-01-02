@@ -6558,5 +6558,15 @@ public import Mathri.Special.Sinmx.F64.AnyMode.Ker
 public import Mathri.Special.Sinmx.F64.AnyMode.Spec
 public import Mathri.Special.Sincpi.F32.P0.Any
 public import Mathri.Special.Trigamma.F32.P0.Any
+public import Mathri.Special.Beta.F32.Cell
+public import Mathri.Special.Beta.F32.P0.Cert
+public import Mathri.Special.Beta.F32.P0.Cert.Rows0
+public import Mathri.Special.Beta.F32.P0.Cert.Rows1
+public import Mathri.Special.Beta.F32.P0.Cert.Rows2
+public import Mathri.Special.Beta.F32.P0.Cert.Rows3
+public import Mathri.Special.Beta.F32.P0.Data
+public import Mathri.Special.Beta.F32.Row
+public import Mathri.Special.Beta.F32.RowEval
+public import Mathri.Special.Beta.F32.RowSpec
 
 @[expose] public section

@@ -7,6 +7,8 @@
     otherwise   +0
 
 The second is Stirling's series of `Γ(h)/Γ(h + l)`. It has an FMA only where one of the four has.
+
+`mathri_betaf_p0` runs it on the arguments that `Mathri.Special.Beta.F32.rowFn` does not take.
 -/
 module
 

@@ -200,6 +200,7 @@ public import Mathri.Sinh.F32.IN.InstRN
 public import Mathri.Sinh.F32.Inst
 public import Mathri.Sinh.F64.CR.TanhQuickData
 public import Mathri.Special.BesselJ.F64.Data
+public import Mathri.Special.Beta.F32.P0.Data
 public import Mathri.Special.Beta.F64.Data
 public import Mathri.Special.Digamma.F64.Data
 public import Mathri.Special.Erfinv.F32.Row.Data
@@ -490,6 +491,8 @@ def cbrtTables : List (String × List Nat) :=
   tab "erfinv_rows" Mathri.Special.Erfinv.F64.Row.Data.T ++
   tab "erfinv_rows_hi" Mathri.Special.Erfinv.F64.Row.Data.H ++
   tab "trigamma_rows" Mathri.Special.Trigamma.F64.Data.T ++
+  tab "betaf_gamma" Mathri.Special.Beta.F32.P0.gw ++
+  tab "betaf_rgamma" Mathri.Special.Beta.F32.P0.rw ++
   tab "beta_rows" Mathri.Special.Beta.F64.Data.T ++
   -- the rows of lambertw0 and lambertwm1
   tab "lambertw0_row" Mathri.Special.Lambertw0.F64.Data.T0 ++

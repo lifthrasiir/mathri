@@ -16,8 +16,17 @@ Measured as in [timings.md](timings.md). Black dots are the programs of Mathri, 
 
 ## The binary32 program
 
-`mathri_betaf_p0` (`Mathri/Special/Beta/F32/Fn.lean`) is within an ulp for all finite positive `a` and `b`, with no axiom
-(`Mathri.Special.Beta.F32.btfFn_spec`). With `h ≥ l` the two arguments in binary64, `s = RN(h + l)` and
+`mathri_betaf_p0` is within an ulp for all finite positive `a` and `b`, with no axiom.
+
+For `s = RN(a + b) < 63/16` (`Mathri/Special/Beta/F32/Row.lean`, `Mathri.Special.Beta.F32.P0.Gen.certified`) it is
+
+    round(Γ(1+a)·Γ(1+b)·(1/Γ(1+s))·s/(a·b))
+
+in binary64, with one division. `Γ(1 + y)` and `1/Γ(1 + y)` are polynomials of degree 7 from two tables of 32 rows, one for
+each cell of width 1/8 around `k/8` (`tools/gen/beta/gen_betaf.py`). The product is proved within `2^-30` and was within `2^-38`
+in a run on 2.5 million pairs; no cancellation occurs, so the program needs no order of `a` and `b`.
+
+Every other pair goes to the program of `Mathri/Special/Beta/F32/Fn.lean` (`Mathri.Special.Beta.F32.btfFn_spec`). With `h ≥ l` the two arguments in binary64, `s = RN(h + l)` and
 `c(y) = (1/12 - 1/(360·y²))/y`:
 
     h < 80       round((tgamma(h)/tgamma(s))·tgamma(l))
