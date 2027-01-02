@@ -6417,6 +6417,7 @@ public import Mathri.Special.Erfinv.F32.Row.Ker
 public import Mathri.Special.Erfinv.F32.Row.Near
 public import Mathri.Special.Erfinv.F32.Row.Spec
 public import Mathri.Special.Erfinv.F32.Row.Table
+public import Mathri.Special.Erfinv.F32.Row.Log
 public import Mathri.Special.Erfinv.F64.AnyMode.Center
 public import Mathri.Special.Erfinv.F64.AnyMode.CenterSum
 public import Mathri.Special.Erfinv.F64.AnyMode.Check

@@ -1,7 +1,6 @@
 /-
 The registration of `ndtri` and `ndtrif` (docs/ndtri.md), each with FMA and without. Outside round-to-nearest the binary64
-program runs one without FMA, in the caller's mode, and `ndtrif_cr` takes the directed modes from the interval version,
-without FMA too; `ndtrif_p0`, without an axiom, is a work version.
+program runs one without FMA, in the caller's mode, and `ndtrif_cr` and `ndtrif_in` run in every mode themselves; `ndtrif_p0`, without an axiom, is a work version.
 -/
 module
 
@@ -14,6 +13,20 @@ public import Mathri.Special.Ndtri.F64.P3.Inst
 namespace Mathri.Registry
 
 open Mathri.Special
+
+/-- `mathri_ndtrif_cr` in every mode, with FMA. -/
+def ndtrifModes : CRMode32 :=
+  ⟨Ndtri.ndtrif, .mk FloatLib.Numerics.ndtri, fun v => 0 < v ∧ v < 1, Ndtri.ofNdtrifCR (Ndtri.F32.CR.Gen.cr false), rfl,
+    fun {m} _ x hx hd hf => by
+      rw [Erased.out_mk] at hf ⊢; exact Ndtri.F32.CR.Gen.isRound m false hx hd.1 hd.2 hf,
+    "Mathri.Special.Ndtri.F32.CR.Gen.isRound"⟩
+
+/-- The same without FMA. -/
+def ndtrifModesNoFma : CRMode32 :=
+  ⟨Ndtri.ndtrif, .mk FloatLib.Numerics.ndtri, fun v => 0 < v ∧ v < 1, Ndtri.ofNdtrifCR (Ndtri.F32.CR.Gen.cr true), rfl,
+    fun {m} _ x hx hd hf => by
+      rw [Erased.out_mk] at hf ⊢; exact Ndtri.F32.CR.Gen.isRound m true hx hd.1 hd.2 hf,
+    "Mathri.Special.Ndtri.F32.CR.Gen.isRound"⟩
 
 def ndtriEntries : Entries where
   -- what `mathri_ndtri_p3` runs outside round-to-nearest
@@ -30,8 +43,9 @@ def ndtriEntries : Entries where
       ladderNoFma := [prog Ndtri.ofNdtri (Ndtri.F64.P3.Inst.p3 true)]
       minP := 3 }]
   inFams := [⟨Ndtri.ndtrifIn, Ndtri.ofNdtrifIn Ndtri.F32.CR.Gen.certifiedIn⟩]
-  dirs32 := [⟨"ndtrif", .mk FloatLib.Numerics.ndtri, fun v => 0 < v ∧ v < 1, Ndtri.ndtrifIn,
-    Ndtri.ofNdtrifIn Ndtri.F32.CR.Gen.certifiedIn,
-    fun _ h x hx hd => by rw [Erased.out_mk]; exact h.1 x hx hd.1 hd.2⟩]
+  -- `mathri_ndtrif_cr` and `_in` keep the caller's mode
+  crModes32 := [ndtrifModes]
+  crModes32NoFma := [ndtrifModesNoFma]
+  anyModesIn := [Ndtri.F32.CR.Gen.any]
 
 end Mathri.Registry

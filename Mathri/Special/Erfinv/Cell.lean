@@ -144,6 +144,55 @@ theorem tail_cell {q : Binary64} (fq : Fin64 q) (h0 : 1 / 2 ^ 24 ≤ val q) (h1 
     push_cast
     ring
 
+/-- The word of a sum with `wB`: its low bits hold the multiple of `1/128` that the sum is above `wB`. -/
+theorem magic_word {s : Binary64} (fs : Fin64 s) (h0 : 3 / 2 * 2 ^ 45 - 1 / 256 ≤ val s)
+    (h1 : val s < 3 / 2 * 2 ^ 45 + 33 / 128) :
+    ∃ j : ℕ, j ≤ 32 ∧ val s = 3 / 2 * 2 ^ 45 + (j : ℝ) / 128 ∧ bits64 s &&& 63#64 = BitVec.ofNat 64 j := by
+  have hSp : 0 < val s := lt_of_lt_of_le (by norm_num) h0
+  set S := val s with hS
+  set W := ExecFloat.Binary.toNatBits s with hW
+  have hlt := toNatBits_lt64 s
+  have hsg : W < 2 ^ 63 := by
+    by_contra hge
+    have := (val_word_sign _ fs).2.1 (by omega)
+    linarith only [this, hSp, hS]
+  have hmod : W % 2 ^ 63 = W := Nat.mod_eq_of_lt hsg
+  have w0 : 0x42c0000000000000 ≤ W := by
+    by_contra hge
+    have := (word_cmp fs (c := 0x42c0000000000000) (by norm_num)).1 (by rw [hmod]; omega)
+    have e : wordAbs 0x42c0000000000000 = 2 ^ 45 := by unfold wordAbs; norm_num
+    rw [e, ← hS, abs_of_pos hSp] at this
+    linarith only [this, h0, (by norm_num : (2 : ℝ) ^ 45 ≤ 3 / 2 * 2 ^ 45 - 1 / 256)]
+  have w1 : W < 0x42d0000000000000 := by
+    by_contra hge
+    have := word_ge fs (c := 0x42d0000000000000) (by norm_num) (by rw [hmod]; exact hge)
+    have e : wordAbs 0x42d0000000000000 = 2 ^ 46 := by unfold wordAbs; norm_num
+    rw [e, ← hS, abs_of_pos hSp] at this
+    linarith only [this, h1, (by norm_num : (3 : ℝ) / 2 * 2 ^ 45 + 33 / 128 ≤ 2 ^ 46)]
+  have hv := val_word fs (by rw [hmod]; omega)
+  rw [hmod, ite_eq_left hsg, one_mul] at hv
+  obtain ⟨F, hF⟩ : ∃ F, F = W % 2 ^ 52 := ⟨_, rfl⟩
+  have hSF : S = (2 ^ 52 + (F : ℝ)) / 128 := by
+    refine hv.trans ?_
+    unfold wordAbs
+    rw [show W / 2 ^ 52 = 1068 by omega, ← hF]
+    push_cast; norm_num; ring
+  have hF51 : 2 ^ 51 ≤ F := by
+    have : (2 ^ 51 : ℝ) < F + 1 := by linarith only [hSF, h0]
+    have : 2 ^ 51 < F + 1 := by exact_mod_cast this
+    omega
+  obtain ⟨j, hj⟩ := Nat.exists_eq_add_of_le hF51
+  have hSj : S = 3 / 2 * 2 ^ 45 + (j : ℝ) / 128 := by rw [hSF, hj]; push_cast; ring
+  have hj32 : j ≤ 32 := by
+    have : (j : ℝ) < 33 := by linarith only [hSj, h1]
+    have : j < 33 := by exact_mod_cast this
+    omega
+  refine ⟨j, hj32, hSj, ?_⟩
+  apply BitVec.eq_of_toNat_eq
+  rw [BitVec.toNat_and, show (63#64).toNat = 2 ^ 6 - 1 from rfl, Nat.and_two_pow_sub_one_eq_mod,
+    sp64_bits, ← hW, BitVec.toNat_ofNat]
+  omega
+
 /-- The row of `z²`: the magic number rounds it to `j/128`. -/
 theorem cen_cell {z : Binary64} (fz : Fin64 z) (h : |val z| ≤ 1 / 2) :
     ∃ j : ℕ, j ≤ 32 ∧ bits64 (z * z + f64w wB) &&& 63#64 = BitVec.ofNat 64 j ∧
@@ -176,43 +225,9 @@ theorem cen_cell {z : Binary64} (fz : Fin64 z) (h : |val z| ≤ 1 / 2) :
     exact this.trans (by norm_num)
   set S := val (z * z + f64w wB) with hS
   obtain ⟨e1, e2⟩ := abs_le.1 es
-  have hSp : 0 < S := by linarith only [e1, hq0]
-  -- its word
-  set W := ExecFloat.Binary.toNatBits (z * z + f64w wB) with hW
-  have hlt := toNatBits_lt64 (z * z + f64w wB)
-  have hsg : W < 2 ^ 63 := by
-    by_contra hge
-    have := (val_word_sign _ fs).2.1 (by omega)
-    linarith only [this, hSp]
-  have hmod : W % 2 ^ 63 = W := Nat.mod_eq_of_lt hsg
-  have w0 : 0x42c0000000000000 ≤ W := by
-    by_contra hge
-    have := (word_cmp fs (c := 0x42c0000000000000) (by norm_num)).1 (by rw [hmod]; omega)
-    have e : wordAbs 0x42c0000000000000 = 2 ^ 45 := by unfold wordAbs; norm_num
-    rw [e, abs_of_pos hSp] at this; linarith only [this, e1, hq0]
-  have w1 : W < 0x42d0000000000000 := by
-    by_contra hge
-    have := word_ge fs (c := 0x42d0000000000000) (by norm_num) (by rw [hmod]; exact hge)
-    have e : wordAbs 0x42d0000000000000 = 2 ^ 46 := by unfold wordAbs; norm_num
-    rw [e, abs_of_pos hSp] at this; linarith only [this, e2, hQ1]
-  have hv := val_word fs (by rw [hmod]; omega)
-  rw [hmod, ite_eq_left hsg, one_mul] at hv
-  obtain ⟨F, hF⟩ : ∃ F, F = W % 2 ^ 52 := ⟨_, rfl⟩
-  have hSF : S = (2 ^ 52 + (F : ℝ)) / 128 := by
-    refine hv.trans ?_
-    unfold wordAbs
-    rw [show W / 2 ^ 52 = 1068 by omega, ← hF]
-    push_cast; norm_num; ring
-  have hF51 : 2 ^ 51 ≤ F := by
-    have : (2 ^ 51 : ℝ) < F + 1 := by linarith only [hSF, e1, hq0]
-    have : 2 ^ 51 < F + 1 := by exact_mod_cast this
-    omega
-  obtain ⟨j, hj⟩ := Nat.exists_eq_add_of_le hF51
-  have hSj : S = 3 / 2 * 2 ^ 45 + (j : ℝ) / 128 := by rw [hSF, hj]; push_cast; ring
-  have hj32 : j ≤ 32 := by
-    have : (j : ℝ) < 33 := by linarith only [hSj, e2, hQ1]
-    have : j < 33 := by exact_mod_cast this
-    omega
+  obtain ⟨j, hj32, hSj, hjw⟩ := magic_word fs (by linarith only [e1, hq0, hS])
+    (by linarith only [e2, hQ1, hS])
+  rw [← hS] at hSj
   have hjQ : |Q - (j : ℝ) / 128| ≤ 1 / 256 := by
     rw [abs_sub_comm]; rw [hSj] at es
     refine le_of_eq_of_le ?_ es
@@ -246,11 +261,7 @@ theorem cen_cell {z : Binary64} (fz : Fin64 z) (h : |val z| ≤ 1 / 2) :
       rw [sub_sub_sub_cancel_right, pow_two]; linarith only [eq, hzz]
     have h4 : |val (cenT z) - (Q - (j : ℝ) / 128)| ≤ 1 / 9007199254740992 * |Q - (j : ℝ) / 128| + 1 / 2 ^ 200 := et
     linarith only [this, h3, h4, hjQ]
-  refine ⟨j, hj32, ?_, ?_, ft, hd, ?_⟩
-  · apply BitVec.eq_of_toNat_eq
-    rw [BitVec.toNat_and, show (63#64).toNat = 2 ^ 6 - 1 from rfl, Nat.and_two_pow_sub_one_eq_mod,
-      sp64_bits, ← hW, BitVec.toNat_ofNat]
-    omega
+  refine ⟨j, hj32, hjw, ?_, ft, hd, ?_⟩
   · rw [hrc]; exact hX.trans (by norm_num)
   · have := abs_sub_abs_le_abs_sub (val (cenT z)) (val z ^ 2 - (j : ℝ) / 128)
     rw [hrc]; linarith only [this, hd, hX]

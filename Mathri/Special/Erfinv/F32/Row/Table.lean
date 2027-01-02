@@ -2,7 +2,7 @@
 The rows of the binary32 kernel of `erf⁻¹` (`Mathri.Special.Erfinv.F32.Row.Fn`) and the checks of a table of them,
 which a generated certificate decides (`Mathri.Special.Erfinv.F32.Row.Cert`): each row against a certified
 polynomial of higher degree, of `Mathri.Special.Erfinv.UCell` for the rows of `u`, of the binary64 kernel
-(`TCell`, `CCell`) for those of `s = -ln u` and of `z²`.
+(`TCell`, `CCell`) for those of `s = -ln u` and of `z²`. The rows keep their bounds in every rounding mode.
 -/
 module
 
@@ -15,9 +15,13 @@ public import Mathri.Erf.ChebBnd
 
 namespace Mathri.Special.Erfinv.F32.Row
 
+open Mathri.IR (Mode)
 open Mathri.Real Mathri.F64 Mathri.Erf FloatLib.Floats FloatLib.Numerics
 
 set_option exponentiation.threshold 2000
+
+/-- The radius of the rows of `z²`: in a directed mode `z²` is within `1/128` of its multiple of `1/128`. -/
+def rz : ℚ := 1 / 2 ^ 7 * (1 + 1 / 2 ^ 20)
 
 /-- The coefficient `k` of the row `i`. -/
 def cw (T : List (BitVec 64)) (i k : ℕ) : ℕ := (T.getD (8 * i + k) 0).toNat
@@ -35,8 +39,8 @@ def rowChk (T : List (BitVec 64)) (i : ℕ) (r : ℚ) (Q : List ℚ) (ε : ℚ) 
 
 /-- The program's row `i` at an argument near `X` gives `Y`. -/
 def RowAt (T : List (BitVec 64)) (i : ℕ) (r X Y : ℝ) : Prop :=
-  0 < Y ∧ ∀ (nf : Bool) (t : Binary64), Rel t X r (1 / 2 ^ 44) →
-    Fin64 (rowF nf T (BitVec.ofNat 64 i) t) ∧ |val (rowF nf T (BitVec.ofNat 64 i) t) - Y| ≤ 1 / 2 ^ 40 * Y
+  0 < Y ∧ ∀ (m : Mode) (nf : Bool) (t : Binary64), Rel t X r (1 / 2 ^ 44) →
+    Fin64 (rowF m nf T (BitVec.ofNat 64 i) t) ∧ |val (rowF m nf T (BitVec.ofNat 64 i) t) - Y| ≤ 1 / 2 ^ 40 * Y
 
 theorem rowChk_spec {T : List (BitVec 64)} (hT : T.length = 2048) {i : ℕ} (hi : i < 256) {r ε : ℚ}
     {Q : List ℚ} (h : rowChk T i r Q ε = true) {X Y : ℝ} (hX : |X| ≤ r) (hY : |pv Q X - Y| ≤ ε) :
@@ -47,7 +51,7 @@ theorem rowChk_spec {T : List (BitVec 64)} (hT : T.length = 2048) {i : ℕ} (hi 
   have hl := plow_le hX Q
   obtain ⟨y1, y2⟩ := abs_le.1 hY
   have hY0 : (plow Q r : ℝ) - ε ≤ Y := by linarith only [hl, y2]
-  refine ⟨hlo'.trans_le hY0, fun nf t ht => ?_⟩
+  refine ⟨hlo'.trans_le hY0, fun m nf t ht => ?_⟩
   have hc : ∀ k < 8, coefW T ((BitVec.ofNat 64 i).setWidth 32 <<< 3) k = f64w (cw T i k) := by
     intro k hk
     have e : (((BitVec.ofNat 64 i).setWidth 32 <<< 3 + BitVec.ofNat 32 k : BitVec 32)).toNat = 8 * i + k := by
@@ -60,9 +64,10 @@ theorem rowChk_spec {T : List (BitVec 64)} (hT : T.length = 2048) {i : ℕ} (hi 
     of_decodes (decodes_dq (hw k hk).1)
   have hq : ∀ k < 8, |((dq (cw T i k) : ℚ) : ℝ)| ≤ 2 ^ 300 := fun k hk => by
     have := (Rat.cast_le (K := ℝ)).2 (hw k hk).2; push_cast at this; exact this
-  obtain ⟨f, -, e⟩ := est_rel nf ht (by have := (Rat.cast_le (K := ℝ)).2 hr0; push_cast at this; exact this)
+  obtain ⟨f, -, e⟩ := est_rel m nf ht (by have := (Rat.cast_le (K := ℝ)).2 hr0; push_cast at this; exact this)
     (by exact_mod_cast hr8) hv hq
-  have hrow : rowF nf T (BitVec.ofNat 64 i) t = est nf t (f64w (cw T i 0)) (f64w (cw T i 1)) (f64w (cw T i 2))
+  have hrow : rowF m nf T (BitVec.ofNat 64 i) t = est m nf t (f64w (cw T i 0)) (f64w (cw T i 1))
+      (f64w (cw T i 2))
       (f64w (cw T i 3)) (f64w (cw T i 4)) (f64w (cw T i 5)) (f64w (cw T i 6)) (f64w (cw T i 7)) := by
     unfold rowF
     simp only [hc 0 (by norm_num), hc 1 (by norm_num), hc 2 (by norm_num), hc 3 (by norm_num),
@@ -96,7 +101,7 @@ theorem rowChk_spec {T : List (BitVec 64)} (hT : T.length = 2048) {i : ℕ} (hi 
   push_cast at hD
   have hB' := (Rat.cast_le (K := ℝ)).2 hB
   push_cast at hB'
-  generalize val (est nf t _ _ _ _ _ _ _ _) = V at *
+  generalize val (est m nf t _ _ _ _ _ _ _ _) = V at *
   have a1 := abs_add_le (V - pv (rowP T i) X + (pv (rowP T i) X + -1 * pv Q X)) (pv Q X - Y)
   have a2 := abs_add_le (V - pv (rowP T i) X) (pv (rowP T i) X + -1 * pv Q X)
   rw [show V - pv (rowP T i) X + (pv (rowP T i) X + -1 * pv Q X) + (pv Q X - Y) = V - Y by ring] at a1
@@ -121,19 +126,19 @@ theorem sOK_spec {T : List (BitVec 64)} (hT : T.length = 2048) {i : ℕ} (hi : i
   exact rowChk_spec hT hi h.2 hX (TCell.near hD hA h.1 hX)
 
 /-- The check of a row of `z²`, near `j/128`. -/
-def cOK (T : List (BitVec 64)) (j : ℕ) (e : CCell) : Bool := rowChk T (184 + j) rc (e.PX j) e.err
+def cOK (T : List (BitVec 64)) (j : ℕ) (e : CCell) : Bool := rowChk T (184 + j) rz (e.PX j) e.err
 
 theorem cOK_spec {T : List (BitVec 64)} (hT : T.length = 2048) {j : ℕ} (hj : j ≤ 32) {e : CCell}
     (he : e.ok = true) (hr : e.r = 1 / 2) (h : cOK T j e = true) {z : ℝ} (hz0 : z ≠ 0) (hz : |z| ≤ 1 / 2)
-    (hX : |z ^ 2 - (j : ℝ) / 128| ≤ (rc : ℝ)) :
-    RowAt T (184 + j) rc (z ^ 2 - (j : ℝ) / 128) (erfInv z / z) :=
+    (hX : |z ^ 2 - (j : ℝ) / 128| ≤ (rz : ℝ)) :
+    RowAt T (184 + j) rz (z ^ 2 - (j : ℝ) / 128) (erfInv z / z) :=
   rowChk_spec hT (by omega) h hX (CCell.near he hr j hz0 hz)
 
 /-- The rows of a checked table. -/
 structure Rows (T : List (BitVec 64)) : Prop where
   u : ∀ i < 184, ∀ X : ℝ, |X| ≤ rr i → RowAt T i (rr i) X (erfcInv (cq i + X))
   s : ∀ i, 224 ≤ i → i < 246 → ∀ X : ℝ, |X| ≤ rr i → RowAt T i (rr i) X (erfcInv (Real.exp (-(cq i + X))))
-  c : ∀ j : ℕ, j ≤ 32 → ∀ z : ℝ, z ≠ 0 → |z| ≤ 1 / 2 → |z ^ 2 - (j : ℝ) / 128| ≤ (rc : ℝ) →
-    RowAt T (184 + j) rc (z ^ 2 - (j : ℝ) / 128) (erfInv z / z)
+  c : ∀ j : ℕ, j ≤ 32 → ∀ z : ℝ, z ≠ 0 → |z| ≤ 1 / 2 → |z ^ 2 - (j : ℝ) / 128| ≤ (rz : ℝ) →
+    RowAt T (184 + j) rz (z ^ 2 - (j : ℝ) / 128) (erfInv z / z)
 
 end Mathri.Special.Erfinv.F32.Row

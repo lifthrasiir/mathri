@@ -36,7 +36,7 @@ Measured as in [timings.md](timings.md). Black dots are the programs of Mathri, 
 
 The arguments are exact. The kernels are within 3.95 · 2<sup>-53</sup> relatively (3.25 on the table), `√2` and the product add one rounding each: more than the 4 ulp of `erfinv` at worst, so the promise is 8 ulp.
 
-`mathri_ndtrif_cr` and `_in` are `-√2·erfc⁻¹(2x)` on the [binary32 kernel](erfinv.md#the-binary32-kernel), `2x` exact, with the older program and the exceptions of the axiom behind it; the work version is that program between two conversions.
+`mathri_ndtrif_cr` and `_in` are `-√2·erfc⁻¹(2x)` on the [binary32 kernel](erfinv.md#the-binary32-kernel), `2x` exact, with the binary64 program without FMA of the directed modes (below) and the exceptions of the axiom behind it; the work version is that program between two conversions.
 
 Outside round-to-nearest, `_p3` with FMA runs the same table in the caller's mode ([`AnyMode/Row/Fn.lean`](../Mathri/Special/Ndtri/F64/AnyMode/Row/Fn.lean), [`Spec.lean`](../Mathri/Special/Ndtri/F64/AnyMode/Row/Spec.lean)), within 8 ulp with no axiom. An FMA rounds once in every mode, so the certified checks of the rows hold there but for the last rounding, and three steps of the program have to be right in every mode:
 * the row of `z²` comes from the bits of `z² + 1 + 1/256`, as adding a large constant does not round to the nearest multiple of 1/128 in the directed modes; the error of `z²` is larger, which the slack of those rows' checks covers;

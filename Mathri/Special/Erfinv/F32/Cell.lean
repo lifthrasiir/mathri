@@ -9,14 +9,17 @@ within `2^-50` relatively, a cell axiom and its exceptions (as `mathri_erff_cr`,
            [rnd(B(x)), rnd(B(x))] elsewhere: at the zeros, the poles and off the domain
 
 `InCell a F`: the binary64 `a` has the sign of `F` and lies in the cell of `|F|` on the 25-bit grid.
-Then `rnd a` is `F` rounded (`InCell.rn`) and the ends of `a` enclose `F` (`InCell.ends`);
-`inCell_main` is this for the binary64 that the programs take.
+Then `rnd a` is `F` rounded, in every rounding mode (`InCell.isRound`, `InCell.rn`), and the ends of `a`
+enclose `F` (`InCell.ends`); `inCell_main` is this for the binary64 that the programs take. The last section
+has the conversions of the zeros, the infinities and NaN in every mode.
 -/
 module
 
 public import Mathri.Special.Erfinv.F64.Cast
 public import Mathri.Special.Erfinv.Inv
 public import Mathri.F32.EndsSel
+public import Mathri.F32.Directed
+public import Mathri.F64.Mode
 public import Mathri.F32.CellSign
 public import Mathri.F32.Cell
 public import Mathri.IR.ModeIn
@@ -26,6 +29,7 @@ import Mathri.F32.CellInSigned
 import Mathri.F32.EndsX
 import Mathri.F32.Word
 import Mathri.F64.EFT
+import FloatLib.Floats.Formats.BinaryInterchange.Conversion.Cast.NaN
 import Mathri.F32.Bits
 import Mathri.F32.Dual
 import Mathri.F32.Grid
@@ -55,15 +59,19 @@ def InCell (a : Binary64) (F : ℝ) : Prop :=
   Fin64 a ∧ (val a < 0 ↔ F < 0) ∧ |val a| ≤ F32.maxR ∧
     ∃ n : ℕ, g25 n < |val a| ∧ |val a| < g25 (n + 1) ∧ g25 n < |F| ∧ |F| < g25 (n + 1)
 
-theorem InCell.rn {a : Binary64} {F : ℝ} (h : InCell a F) :
-    F32.Fin32 (rndF a) ∧ F32.val (rndF a) = Model.roundAt F32.fmt F := by
+theorem InCell.isRound {a : Binary64} {F : ℝ} (h : InCell a F) (m : Mode) :
+    F32.IsRound m F (F64.rndM m a) := by
   obtain ⟨fa, hs, hm, n, a1, a2, b1, b2⟩ := h
   have g0 : 0 ≤ g25 n := by unfold F32.g25; split_ifs <;> positivity
   have ha0 : val a ≠ 0 := abs_pos.1 (g0.trans_lt a1)
-  have h := F32.isRound_of_cell_signed .nearest n fa ha0 hs hm a1 a2 b1 b2
+  exact F32.isRound_of_cell_signed m n fa ha0 hs hm a1 a2 b1 b2
+
+theorem InCell.rn {a : Binary64} {F : ℝ} (h : InCell a F) :
+    F32.Fin32 (rndF a) ∧ F32.val (rndF a) = Model.roundAt F32.fmt F := by
   have hr : F64.rndM .nearest a = rndF a := rfl
-  obtain ⟨fr, vr⟩ := rnd_spec_max fa hm
+  obtain ⟨fr, vr⟩ := rnd_spec_max h.1 h.2.2.1
   refine ⟨fr, ?_⟩
+  have h := h.isRound .nearest
   unfold F32.IsRound at h
   rw [hr] at h
   split_ifs at h with h1 h2 h3 h3
@@ -73,10 +81,10 @@ theorem InCell.rn {a : Binary64} {F : ℝ} (h : InCell a F) :
   · exact absurd h3 (by simp)
   · rw [h] at fr; exact absurd fr (by decide)
 
-theorem InCell.ends {a : Binary64} {F : ℝ} (h : InCell a F) (hF : (2 : ℝ) ^ (-149 : ℤ) ≤ |F|) :
-    F32.EnclX (tail2FM .nearest a).1 (tail2FM .nearest a).2.1 F := by
+theorem InCell.ends {a : Binary64} {F : ℝ} (h : InCell a F) (m : Mode) (hF : (2 : ℝ) ^ (-149 : ℤ) ≤ |F|) :
+    F32.EnclX (tail2FM m a).1 (tail2FM m a).2.1 F := by
   obtain ⟨fa, hs, hm, n, a1, a2, b1, b2⟩ := h
-  exact F32.tail2M_enclX_cell_signed .nearest fa hm hF hs a1 a2 b1 b2
+  exact F32.tail2M_enclX_cell_signed m fa hm hF hs a1 a2 b1 b2
 
 /-- The binary64 the programs take: the listed one, else `g`. -/
 def pickZ (X : List (ℕ × ℕ)) (w : ℕ) (g : Binary64) : Binary64 :=
@@ -270,63 +278,59 @@ theorem sub_int_ge {x : Binary32} (fx : F32.Fin32 x) (h : 1 / 2 ≤ |F32.val x|)
 
 /-! ## The programs -/
 
-set_option linter.unusedTactic false in
-/-- In round-to-nearest, `evalM` is `evalP` (as `Mathri.Lgamma.evalM_nearest`). -/
-theorem evalM_rn (pool : Nat → Binary32) {Γ : List Ty} {t : Ty} (e : Exp Γ t) (ρ : Env Γ) :
-    e.evalM .nearest pool ρ = e.evalP pool ρ := by
-  induction e with
-  | _ => simp_all [Exp.evalM, Exp.evalP] <;> rfl
-
 /-- The binary64 program `B` on `x`, in the context `[ux, x]`. -/
 def coreIR (nm : String) (B : Exp [.f64] .f64) : Exp [.u32, .f32] .f64 :=
   .call (ps := [.f64]) nm .dontCare B (.tcons (.ext (v# 1)) .tnil)
 
-/-- `_cr`. -/
-def crIR (nm : String) (B : Exp [.f64] .f64) (H : ExHash) (X : List (ℕ × ℕ)) : Exp [.f32] .f32 :=
-  .let_ "" (.bits (v# 0)) (cpExcIR H X (.rnd (coreIR nm B)))
+/-! ## The values that are exact, in every mode -/
 
-/-- `_in`, with the test `dom` of `ux`. -/
-def inIR (nm : String) (B : Exp [.f64] .f64) (H : ExHash) (X : List (ℕ × ℕ))
-    (dom : Exp [.u32, .f32] .bool) : Exp [.f32] (.tup [.f32, .f32]) :=
-  .let_ "" (.bits (v# 0)) (.ite dom (cpTail2IR H X (coreIR nm B))
-    (.let_ "" (.rnd (coreIR nm B)) (.tcons (v# 0) (.tcons (v# 0) .tnil))))
+theorem ext_nanM (m : Mode) {x : Binary32} (h : ExecFloat.Binary.isNaN x = true) :
+    ExecFloat.Binary.isNaN (extM m x) = true := by
+  have h' : Model.isNaN (ExecFloat.Binary.toModel x) = true := h
+  have hc : Model.isNaN (Model.cast FloatFormat.binary32 FloatFormat.binary64
+      (ExecFloat.Binary.toModel x) m) = true :=
+    Model.isNaN_cast_of_isNaN (by decide) h' m
+  exact (congrArg Model.isNaN (ExecFloat.Binary.toModel_ofModel _)).trans hc
 
-variable {nm : String} {B : Exp [.f64] .f64} {G : Binary64 → Binary64}
+theorem rnd_nanM (m : Mode) {x : Binary64} (h : ExecFloat.Binary.isNaN x = true) :
+    ExecFloat.Binary.isNaN (F64.rndM m x) = true := by
+  have h' : Model.isNaN (ExecFloat.Binary.toModel x) = true := h
+  have hc : Model.isNaN (Model.cast FloatFormat.binary64 FloatFormat.binary32
+      (ExecFloat.Binary.toModel x) m) = true :=
+    Model.isNaN_cast_of_isNaN (by decide) h' m
+  exact (congrArg Model.isNaN (ExecFloat.Binary.toModel_ofModel _)).trans hc
 
-theorem crIR_run (hB : ∀ u, B.evalP (fun w => ExecFloat.Binary.ofNatBits w) (.cons u .nil) = G u)
-    {H : ExHash} {X : List (ℕ × ℕ)} (hok : cpHashOK H X = true) (name : String) (x : Binary32) :
-    (⟨name, crIR nm B H X⟩ : Fn1).run x =
-      rndF (pickZ X (ExecFloat.Binary.toNatBits x) (G (extF x))) := by
-  rw [← Fn1.runM_nearest]
-  unfold Fn1.runM crIR
-  have hk : ∀ ux : BitVec 32, (Exp.rnd (coreIR nm B)).evalM .nearest
-      (fun w => ExecFloat.Binary.ofNatBits w) (.cons ux (.cons x .nil)) = rndF (G (extF x)) := by
-    intro ux; rw [evalM_rn]; exact congrArg rndF (hB (extF x))
-  simp only [Exp.evalM, Env.get]
-  rw [cpExcIR_evalM .nearest hok, hk, cpExc_look]
-  unfold pickZ
-  cases cpLook X (BitVec.ofNat 32 (ExecFloat.Binary.toNatBits x)) <;> rfl
+theorem ext_infM (m : Mode) : extM m F32.inf32 = ExecFloat.Binary.ofNatBits 0x7ff0000000000000 := by
+  apply Configured.Family.toModel_injective; cases m <;> decide +kernel
 
-theorem inIR_run (hB : ∀ u, B.evalP (fun w => ExecFloat.Binary.ofNatBits w) (.cons u .nil) = G u)
-    {H : ExHash} {X : List (ℕ × ℕ)} (hok : cpHashOK H X = true) {dom : Exp [.u32, .f32] .bool}
-    {d : ℕ → Bool} (hd : ∀ x : Binary32, dom.evalP (fun w => ExecFloat.Binary.ofNatBits w)
-      (.cons (BitVec.ofNat 32 (ExecFloat.Binary.toNatBits x)) (.cons x .nil)) =
-        d (ExecFloat.Binary.toNatBits x)) (name : String) (x : Binary32) :
-    (⟨name, inIR nm B H X dom⟩ : Fn1I).run x =
-      if d (ExecFloat.Binary.toNatBits x) = true then
-        ((tail2FM .nearest (pickZ X (ExecFloat.Binary.toNatBits x) (G (extF x)))).1,
-          (tail2FM .nearest (pickZ X (ExecFloat.Binary.toNatBits x) (G (extF x)))).2.1)
-      else (rndF (G (extF x)), rndF (G (extF x))) := by
-  rw [← Fn1I.runM_nearest]
-  unfold Fn1I.runM inIR
-  have hk : ∀ ux : BitVec 32, (coreIR nm B).evalM .nearest
-      (fun w => ExecFloat.Binary.ofNatBits w) (.cons ux (.cons x .nil)) = G (extF x) := by
-    intro ux; rw [evalM_rn]; exact hB (extF x)
-  have hr : ∀ a : Binary64, F64.rndM .nearest a = rndF a := fun _ => rfl
-  simp only [Exp.evalM, Env.get, cpTail2IR_evalM .nearest hok, hk, evalM_rn _ dom, hd]
-  split_ifs with h
-  · unfold cpTail2FM pickZ
-    cases cpLook X (BitVec.ofNat 32 (ExecFloat.Binary.toNatBits x)) <;> rfl
-  · rfl
+theorem ext_ninfM (m : Mode) : extM m F32.ninf32 = ExecFloat.Binary.ofNatBits 0xfff0000000000000 := by
+  apply Configured.Family.toModel_injective; cases m <;> decide +kernel
+
+theorem rnd_inf64M (m : Mode) : F64.rndM m (ExecFloat.Binary.ofNatBits 0x7ff0000000000000) = F32.inf32 := by
+  apply Configured.Family.toModel_injective; cases m <;> decide +kernel
+
+theorem rnd_ninf64M (m : Mode) : F64.rndM m (ExecFloat.Binary.ofNatBits 0xfff0000000000000) = F32.ninf32 := by
+  apply Configured.Family.toModel_injective; cases m <;> decide +kernel
+
+theorem rnd_zero64M (m : Mode) : F64.rndM m (ExecFloat.Binary.ofNatBits 0) = F32.zero32 := by
+  apply Configured.Family.toModel_injective; cases m <;> decide +kernel
+
+/-- A zero comes back with its sign. -/
+theorem rnd_ext_zeroM (m : Mode) {x : Binary32} (hx : F32.Fin32 x) (h0 : F32.val x = 0) :
+    F64.rndM m (extM m x) = x := by
+  have h1 : F64.rndM m (extM m (ExecFloat.Binary.ofNatBits 0)) = ExecFloat.Binary.ofNatBits 0 := by
+    apply Configured.Family.toModel_injective; cases m <;> decide +kernel
+  have h2 : F64.rndM m (extM m (ExecFloat.Binary.ofNatBits (2 ^ 31))) = ExecFloat.Binary.ofNatBits (2 ^ 31)
+      := by
+    apply Configured.Family.toModel_injective; cases m <;> decide +kernel
+  have hw : ExecFloat.Binary.toNatBits x % 2 ^ 31 = 0 := by
+    by_contra h; exact (F32.val_word_sign x hx).2.2.1 h h0
+  have hlt : ExecFloat.Binary.toNatBits x < 2 ^ 32 := F32.bits32_lt x
+  rcases (by omega : ExecFloat.Binary.toNatBits x = 0 ∨ ExecFloat.Binary.toNatBits x = 2 ^ 31) with h | h
+  · have e : x = ExecFloat.Binary.ofNatBits 0 := by rw [← ExecFloat.Binary.ofNatBits_toNatBits x, h]
+    rw [e]; exact h1
+  · have e : x = ExecFloat.Binary.ofNatBits (2 ^ 31) := by
+      rw [← ExecFloat.Binary.ofNatBits_toNatBits x, h]
+    rw [e]; exact h2
 
 end Mathri.Special.Erfinv

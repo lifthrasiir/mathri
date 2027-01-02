@@ -1,7 +1,7 @@
 /-
 `mathri_ndtri_p3` outside round-to-nearest (`Mathri.AltMode64`):
-`Mathri.Special.Ndtri.F64.AnyMode.ndFn`, in the caller's mode on every input, within 8 ulp,
-without FMA and without an axiom.
+`Mathri.Special.Ndtri.F64.AnyMode.ndFn`, in the caller's mode on every input, within 8 ulp
+(`nd_spec`; within `75/10·u` relatively, `nd_rel`), without FMA and without an axiom.
 -/
 module
 
@@ -100,12 +100,24 @@ private theorem run_eq (m : Mode) (x : Binary64) :
   simp only [endsIR, nanIR, Exp.evalM, Env.get, decide_eq_true_eq, c1, c2, e0, e1, e2, invF]
   split_ifs <;> first | rfl | (exfalso; omega)
 
+/-- `75/10·u` relatively is within `8` ulp. -/
+private theorem ulp_of_rel {z Y : ℝ} (h : |z - Y| ≤ 75 / 10 * u * |Y|) : |z - Y| ≤ 2 ^ (3 : ℤ) * ulp Y := by
+  have eu : u = 1 / 2 ^ 53 := by norm_num [u]
+  have u0 : 0 ≤ u := by rw [eu]; positivity
+  have g : u * |Y| ≤ ulp Y := by
+    refine le_trans (le_of_eq ?_) (ulp_ge Y)
+    rw [eu]; norm_num
+  have uy := mul_nonneg u0 (abs_nonneg Y)
+  rw [show (2 : ℝ) ^ (3 : ℤ) = 8 by norm_num]
+  generalize u = U at h g uy
+  linarith only [h, g, uy]
+
 /-- A product by `RN(±√2)` in the mode `m`. -/
 theorem mul_r2M (m : Mode) {w : ℕ} {σ : ℝ} (hσ : |σ| = 1) {q : ℚ} (hw : decodes w q = true)
     (hq : |(q : ℝ) - σ * √2| ≤ u) {r : Binary64} {y : ℝ} (fr : Fin64 r) (hy : |y| ≤ 33)
     (hy0 : 1 / 2 ^ 70 ≤ |y|) (h : |val r - y| ≤ 37 / 10 / 2 ^ 53 * |y|) :
     Fin64 (mul64M m (f64w w) r) ∧
-      |val (mul64M m (f64w w) r) - σ * √2 * y| ≤ 2 ^ (3 : ℤ) * ulp (σ * √2 * y) := by
+      |val (mul64M m (f64w w) r) - σ * √2 * y| ≤ 75 / 10 * u * |σ * √2 * y| := by
   obtain ⟨fw, vw⟩ := of_decodes hw
   have r0 : (14 / 10 : ℝ) ≤ √2 := Real.le_sqrt_of_sq_le (by norm_num)
   have r1 : √2 ≤ (15 / 10 : ℝ) := Real.sqrt_le_iff.2 ⟨by norm_num, by norm_num⟩
@@ -192,13 +204,7 @@ theorem mul_r2M (m : Mode) {w : ℕ} {σ : ℝ} (hσ : |σ| = 1) {q : ℚ} (hw :
       (mul_nonneg u0 (abs_nonneg Y))
     have uy := mul_nonneg u0 (abs_nonneg Y)
     linarith only [a, er, b, c, d, ez, uy]
-  have g : u * |Y| ≤ ulp Y := by
-    refine le_trans (le_of_eq ?_) (ulp_ge Y)
-    rw [eu]; norm_num
-  have uy := mul_nonneg u0 (abs_nonneg Y)
-  rw [show (2 : ℝ) ^ (3 : ℤ) = 8 by norm_num]
-  generalize u = U at tot g uy
-  linarith only [tot, g, uy]
+  exact tot
 
 private theorem big1 : (100 : ℝ) ≤ 2 ^ (1023 : ℤ) :=
   le_trans (by norm_num : (100 : ℝ) ≤ 2 ^ (7 : ℤ)) (zpow_le_zpow_right₀ (by norm_num) (by norm_num))
@@ -221,7 +227,7 @@ private theorem tail_r2 (m : Mode) {w : ℕ} {σ : ℝ} (hσ : |σ| = 1) {q : �
     (h1 : val U < 1 / 2) :
     Fin64 (mul64M m (f64w w) (erfcinvTailM m U)) ∧
       |val (mul64M m (f64w w) (erfcinvTailM m U)) - σ * √2 * erfcInv (val U)| ≤
-        2 ^ (3 : ℤ) * ulp (σ * √2 * erfcInv (val U)) := by
+        75 / 10 * u * |σ * √2 * erfcInv (val U)| := by
   obtain ⟨f, y, e⟩ := erfcinvTailM_ok m fU h0 h1
   have y0 : 0 ≤ erfcInv (val U) := by linarith only [y]
   have y33 := erfcInv_abs_le fU h0 (by linarith only [h1])
@@ -231,14 +237,15 @@ private theorem tail_r2 (m : Mode) {w : ℕ} {σ : ℝ} (hσ : |σ| = 1) {q : �
   · rw [abs_of_nonneg y0]
     exact e.trans (mul_le_mul_of_nonneg_right (by norm_num) y0)
 
-private theorem close (m : Mode) {x : Binary64} (fx : Fin64 x) (h0 : 0 < val x) (h1 : val x < 1) :
+/-- **`ndtri` in every mode, relatively**: within `75/10·u`, on `0 < x < 1`. -/
+theorem nd_rel (m : Mode) {x : Binary64} (fx : Fin64 x) (h0 : 0 < val x) (h1 : val x < 1) :
     Fin64 (ndFn.runM m x) ∧
-      |val (ndFn.runM m x) - ndtri (val x)| ≤ 2 ^ (3 : ℤ) * ulp (ndtri (val x)) := by
+      |val (ndFn.runM m x) - ndtri (val x)| ≤ 75 / 10 * u * |ndtri (val x)| := by
   rw [run_eq]
   have ax : |val x| ≤ 1 := by rw [abs_of_pos h0]; exact h1.le
   obtain ⟨f2, v2⟩ := twoM m fx ax
   refine invF_dom cuts fx h0 h1 (fun r => Fin64 r ∧ |val r - ndtri (val x)| ≤
-    2 ^ (3 : ℤ) * ulp (ndtri (val x))) (fun h => ?_) (fun h h' => ?_) (fun h => ?_)
+    75 / 10 * u * |ndtri (val x)|) (fun h => ?_) (fun h h' => ?_) (fun h => ?_)
   · have k := tail_r2 m (σ := -1) (by norm_num) (w := wMR2) (by decide +kernel) mr2_err f2
       (by rw [v2]; linarith only [h0]) (by rw [v2]; linarith only [h])
     rw [v2, show -1 * √2 * erfcInv (2 * val x) = ndtri (val x) by
@@ -280,9 +287,7 @@ private theorem close (m : Mode) {x : Binary64} (fx : Fin64 x) (h0 : 0 < val x) 
       change Fin64 (f64w 0) at fz
       change val (f64w 0) = 0 at vz
       refine ⟨fz, ?_⟩
-      rw [vz, n0, sub_zero, abs_zero]
-      exact mul_nonneg (zpow_nonneg (by norm_num) _)
-        ((two_zpow_pos (-1074)).le.trans (ulp64_ge_min _))
+      rw [vz, n0, sub_zero, abs_zero, mul_zero]
     · rw [ite_eq_right (fun c => z (hz.1 c))]
       have tlo : 1 / 2 ^ 60 ≤ |val t| := by
         have gx : IsMul (-55) (val x) := by
@@ -364,6 +369,6 @@ theorem ends (m : Mode) : NdtriEnds64 (ndFn.runM m) := by
 
 /-- **`ndtri` in every mode.** -/
 theorem nd_spec (m : Mode) : NdtriSpec64 (ndFn.runM m) 3 :=
-  ⟨fun _ fx h0 h1 => close m fx h0 h1, ends m⟩
+  ⟨fun _ fx h0 h1 => ⟨(nd_rel m fx h0 h1).1, ulp_of_rel (nd_rel m fx h0 h1).2⟩, ends m⟩
 
 end Mathri.Special.Ndtri.F64.AnyMode

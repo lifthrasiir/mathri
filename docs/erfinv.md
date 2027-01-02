@@ -42,7 +42,7 @@ The row of `q` is the first 15 bits of its word, `c` that word with the next bit
 
 ## The older program
 
-This one (`Mathri/Special/Erfinv/F64/Fn.lean`) has no FMA, is proved in every rounding mode, and is what `_p2` runs in the directed ones, in the caller's mode ([`Mathri/Special/Erfinv/F64/AnyMode/Prog.lean`](../Mathri/Special/Erfinv/F64/AnyMode/Prog.lean)). The binary32 functions run it on the inputs that their kernel leaves:
+This one (`Mathri/Special/Erfinv/F64/Fn.lean`) has no FMA, is proved in every rounding mode, and is what `_p2` runs in the directed ones, in the caller's mode ([`Mathri/Special/Erfinv/F64/AnyMode/Prog.lean`](../Mathri/Special/Erfinv/F64/AnyMode/Prog.lean)). The binary32 functions run that program on the inputs that their kernel leaves. In round-to-nearest the older one is:
 
     |x| < 1/2:         z = x·x - 1/8,  y = x·(c₀ + z·(c₁ + … + z·c₂₀))
     1/2 ≤ |x| < 1:     u = 1 - |x|                         exact
@@ -58,11 +58,11 @@ The work version of the binary32 function is this program between two conversion
 
 `erfinvf`, `erfcinvf` and `ndtrif` share a kernel in binary64 arithmetic, within 2<sup>-39</sup> relatively (`Mathri/Special/Erfinv/F32/Row/`). It is the binary64 one with less precision: rows of 8 coefficients (degree 7), `q = 1 - |z|` from `2^-24` on in 184 rows, `-log(1 - |z|)` below in 22, with the logarithm of `powf`. `erfinvf` never needs that one.
 
-A binary64 this close to `y` decides the rounding unless it is near a binary32 value or a midpoint: a test of 28 bits of its word, which 1 input in 4096 fails. Those take the older binary64 program, with the exceptions of the axiom. So does `|x| < 2^-124` in `erfinvf`, where the result may be subnormal. With FMA `_cr` has a program with it, `_in` runs the FMA-free one everywhere.
+A binary64 this close to `y` decides the rounding unless it is near a binary32 value or a midpoint: a test of 28 bits of its word, which 1 input in 4096 fails. Those take the older binary64 program in two words (`AnyMode/Prog.lean`), which is right in every mode, with the exceptions of the axiom. So does `|x| < 2^-124` in `erfinvf`, where the result may be subnormal. With FMA `_cr` has a program with it, `_in` runs the FMA-free one everywhere.
 
 ## Correct rounding (binary32)
 
-`mathri_erfinvf_cr` runs the kernel above. For the inputs it leaves, it looks the word of `x` up among the exceptions (a perfect hash) and rounds the binary64 listed there, else that of the binary64 program. `mathri_erfinvf_in` gives the two binary32 around it, and the directed modes of `_cr` take its ends. `Mathri/Special/Erfinv/F32/Cell.lean` proves this for the three functions at once: the binary64 program is within 2<sup>-50</sup> relatively, and the axioms say that, but for the exceptions, no point of the grid of binary32 values and midpoints is that close to the result.
+`mathri_erfinvf_cr` runs the kernel above. For the inputs it leaves, it looks the word of `x` up among the exceptions (a perfect hash) and rounds the binary64 listed there, else that of the binary64 program. `mathri_erfinvf_in` gives the two binary32 around it. Every step is proved in every rounding mode, so both run in the caller's mode, without a guard. `Mathri/Special/Erfinv/F32/Cell.lean` proves this for the three functions at once: the binary64 program is within 2<sup>-50</sup> relatively, and the axioms say that, but for the exceptions, no point of the grid of binary32 values and midpoints is that close to the result.
 
 `tools/tmd/tmd_erfinvf_cell.c` decides the axioms for every input. MPFR alone would take hours; the tool therefore first runs the binary64 program, whose error is a theorem without an axiom, and lets MPFR decide each input that this puts within 2<sup>-47</sup> of the grid, from the signs of `erf(y) - x` or `erfc(y) - x` at two points 2<sup>-99</sup> apart. So the inputs left out rest on that theorem and on the compiled C of the program, not on MPFR. 5 to 10 s a function on a 4-core cloud x86 machine:
 

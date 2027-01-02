@@ -11,6 +11,7 @@ rows do not meet, and between them there is room for the rows of `z²`. `P` has 
 with FMA or without (`nf`).
 
 The programs (`fnZ`) take this value when no binary32 value or midpoint is near (`tie`), else the binary64 `slow`.
+The terms run in every rounding mode `m`; the models are what they compute in it.
 -/
 module
 
@@ -22,6 +23,9 @@ public import Mathri.Special.Erfinv.Cell
 import Mathri.F32.Word
 import Mathri.F32.Cmp
 public import Mathri.Log2.F32.Inst
+public import Mathri.Log2.F32.AnyMode.Fn
+import all Mathri.Log2.F32.AnyMode.Fn
+public import Mathri.IR.ModeIn
 
 @[expose] public section
 
@@ -29,16 +33,24 @@ namespace Mathri.Special.Erfinv.F32.Row
 
 open Mathri.IR Mathri.F64 Mathri.CellPoly FloatLib.Floats
 
+variable (m : Mode)
+
 /-! ## The models -/
 
+/-- The sum that holds the row of `z`. -/
+def cenS (z : Binary64) : Binary64 := add64M m (mul64M m z z) (f64w wB)
 /-- The row of `z`, near zero. -/
-def cenI (z : Binary64) : BitVec 64 := (bits64 (z * z + f64w wB) &&& 63#64) + 184#64
+def cenI (z : Binary64) : BitVec 64 := (bits64 (cenS m z) &&& 63#64) + 184#64
+/-- `z²` less its multiple of `1/128`. -/
+def cenTm (z : Binary64) : Binary64 := sub64M m (mul64M m z z) (sub64M m (cenS m z) (f64w wB))
 /-- The row of `q`. -/
 def tailI (q : Binary64) : BitVec 64 := bits64 q >>> 49 - 7992#64
+/-- `q` less the middle of its cell. -/
+def tailTm (q : Binary64) : Binary64 := sub64M m q (midW (bits64 q))
 /-- The polynomial of the row `i`. -/
 def rowF (nf : Bool) (T : List (BitVec 64)) (i : BitVec 64) (t : Binary64) : Binary64 :=
   let r := i.setWidth 32 <<< 3
-  est nf t (coefW T r 0) (coefW T r 1) (coefW T r 2) (coefW T r 3) (coefW T r 4) (coefW T r 5)
+  est m nf t (coefW T r 0) (coefW T r 1) (coefW T r 2) (coefW T r 3) (coefW T r 4) (coefW T r 5)
     (coefW T r 6) (coefW T r 7)
 
 /-- `|z| ≤ 1/2`. -/
@@ -46,27 +58,38 @@ def cenP (z : Binary64) : Bool := decide ((absW z).toNat < 0x3fe0000000000001)
 
 /-- The kernel. -/
 def kerF (nf : Bool) (T : List (BitVec 64)) (q z : Binary64) : Binary64 :=
-  (if cenP z = true then z else d64 (0x3ff0000000000000#64 ||| (bits64 z &&& wSgn64)).toNat) *
-    rowF nf T (if cenP z = true then cenI z else tailI q) (if cenP z = true then cenT z else tailT q)
+  mul64M m (if cenP z = true then z else d64 (0x3ff0000000000000#64 ||| (bits64 z &&& wSgn64)).toNat)
+    (rowF m nf T (if cenP z = true then cenI m z else tailI q)
+        (if cenP z = true then cenTm m z else tailTm m q))
+
+/-- The tail of the logarithm. -/
+def lgTail (w ll : Binary64) : Binary64 :=
+  let w2 := mul64M m w w
+  let p23 := add64M m (f64w Log2.F32.Inst.W.wC2) (mul64M m w (f64w Log2.F32.Inst.W.wC3))
+  let p45 := add64M m (f64w Log2.F32.Inst.W.wC4) (mul64M m w (f64w Log2.F32.Inst.W.wC5))
+  let p67 := add64M m (f64w Log2.F32.Inst.W.wC6) (mul64M m w (f64w Log2.F32.Inst.W.wC7))
+  add64M m (mul64M m w (add64M m (f64w Log2.F32.Inst.W.wC1) (mul64M m w
+    (add64M m p23 (mul64M m w2 (add64M m p45 (mul64M m w2 p67))))))) ll
 
 /-- `log2` of a binary32 value. -/
-def lg2 (x : Binary32) : Binary64 := Pow.pwLog Log2.F32.Inst.W x
+def lg2 (x : Binary32) : Binary64 := Log2.l2KerGM m Log2.F32.Inst.W (lgTail m) x
 
 /-- `erfc⁻¹ v`: `z = 1 - v`, `q = min(v, 2 - v)` or its logarithm. -/
 def erfcF (nf : Bool) (T : List (BitVec 64)) (v : Binary32) : Binary64 :=
   let w := ExecFloat.Binary.toNatBits v
-  kerF nf T
-    (if w < 0x33800000 then d64 0xbfe62e42fefa39ef * lg2 v
-      else if w < 0x3f800000 then extF v else f64w 0x4000000000000000 - extF v)
-    (f64w wOne64 - extF v)
+  kerF m nf T
+    (if w < 0x33800000 then mul64M m (d64 0xbfe62e42fefa39ef) (lg2 m v)
+      else if w < 0x3f800000 then extM m v else sub64M m (f64w 0x4000000000000000) (extM m v))
+    (sub64M m (f64w wOne64) (extM m v))
 
 /-- `erf⁻¹ x`. -/
 def erfF (nf : Bool) (T : List (BitVec 64)) (x : Binary32) : Binary64 :=
-  kerF nf T (f64w wOne64 - extF (ExecFloat.Binary.ofNatBits (ExecFloat.Binary.toNatBits x % 2 ^ 31))) (extF x)
+  kerF m nf T (sub64M m (f64w wOne64)
+    (extM m (ExecFloat.Binary.ofNatBits (ExecFloat.Binary.toNatBits x % 2 ^ 31)))) (extM m x)
 
 /-- `Φ⁻¹ x = -√2·erfc⁻¹ (2x)`. -/
 def ndtrF (nf : Bool) (T : List (BitVec 64)) (x : Binary32) : Binary64 :=
-  f64w 0xbff6a09e667f3bcd * erfcF nf T (x + x)
+  mul64M m (f64w 0xbff6a09e667f3bcd) (erfcF m nf T (ExecFloat.Binary.add x x m))
 
 /-- The binary64 that the programs round: the kernel's on `d` off the ties, else that of `slow`. -/
 def fnZ (d : ℕ → Bool) (y s : Binary32 → Binary64) (x : Binary32) : Binary64 :=
@@ -183,35 +206,49 @@ def inZIR (dom : Exp [.f64, .u32, .f32] .bool) (z : Exp [.u32, .f32] .f64) :
 
 abbrev pool : ℕ → Binary32 := fun w => ExecFloat.Binary.ofNatBits w
 
-theorem kerIR_eval (nf : Bool) (T : List (BitVec 64)) (q z : Exp Γ .f64) (ρ : Env Γ) :
-    (kerIR nf T q z).evalP pool ρ = kerF nf T (q.evalP pool ρ) (z.evalP pool ρ) := by
-  show (kerBody nf T).evalP pool (.cons (z.evalP pool ρ) (.cons (q.evalP pool ρ) .nil)) = _
-  generalize z.evalP pool ρ = z'
-  generalize q.evalP pool ρ = q'
+private theorem fmaIR_evalM (nf : Bool) (a b c : Exp Γ .f64) (ρ : Env Γ) :
+    (fmaNIR nf a b c).evalM m pool ρ = fmaW m nf (a.evalM m pool ρ) (b.evalM m pool ρ) (c.evalM m pool ρ)
+        := by
+  cases nf <;> rfl
+
+theorem kerIR_evalM (nf : Bool) (T : List (BitVec 64)) (q z : Exp Γ .f64) (ρ : Env Γ) :
+    (kerIR nf T q z).evalM m pool ρ = kerF m nf T (q.evalM m pool ρ) (z.evalM m pool ρ) := by
+  show (kerBody nf T).evalM m pool (.cons (z.evalM m pool ρ) (.cons (q.evalM m pool ρ) .nil)) = _
+  generalize z.evalM m pool ρ = z'
+  generalize q.evalM m pool ρ = q'
   have hc : decide (BitVec.toNat (BitVec.ofNat 64 (ExecFloat.Binary.toNatBits z') &&& 0x7fffffffffffffff#64) <
       (0x3fe0000000000001#64).toNat) = cenP z' := rfl
-  have h1 : (BitVec.ofNat 64 (ExecFloat.Binary.toNatBits (z' * z' + ExecFloat.Binary.ofNatBits wB)) &&& 63#64) +
-      184#64 = cenI z' := rfl
+  have h1 : (BitVec.ofNat 64 (ExecFloat.Binary.toNatBits (cenS m z')) &&& 63#64) + 184#64 = cenI m z' := rfl
   have h2 : BitVec.ofNat 64 (ExecFloat.Binary.toNatBits q') >>> 49 - 7992#64 = tailI q' := rfl
-  have h3 : z' * z' - (z' * z' + ExecFloat.Binary.ofNatBits wB - ExecFloat.Binary.ofNatBits wB) = cenT z' := rfl
-  have h4 : q' - ExecFloat.Binary.ofNatBits (BitVec.toNat (BitVec.ofNat 64 (ExecFloat.Binary.toNatBits q') &&&
-      0xfffe000000000000#64 ||| 0x1000000000000#64)) = tailT q' := rfl
+  have h3 : sub64M m (mul64M m z' z') (sub64M m (cenS m z') (ExecFloat.Binary.ofNatBits wB)) = cenTm m z'
+      := rfl
+  have h4 : sub64M m q' (ExecFloat.Binary.ofNatBits (BitVec.toNat
+      (BitVec.ofNat 64 (ExecFloat.Binary.toNatBits q') &&&
+      0xfffe000000000000#64 ||| 0x1000000000000#64))) = tailTm m q' := rfl
   have h5 : ∀ (r : BitVec 32) (k : ℕ), (ExecFloat.Binary.ofNatBits
       (T.getD ((r + BitVec.ofNat 32 k).toNat % T.length) 0).toNat : Binary64) = coefW T r k := fun _ _ => rfl
-  simp only [kerBody, Exp.evalP, Env.get, fmaNIR_eval, coefIR]
-  simp only [hc, h1, h2, h3, h4, h5]
+  have h6 : add64M m (mul64M m z' z') (ExecFloat.Binary.ofNatBits wB) = cenS m z' := rfl
+  simp only [kerBody, Exp.evalM, Env.get, fmaIR_evalM, coefIR]
+  simp only [hc, h6, h1, h2, h3, h4, h5]
+  rfl
+
+private theorem lgTail_evalM (e : Exp Log2.L2Ctx .f64) (ρ : Env Log2.L2Ctx) :
+    (Pow.pwLogTailIR Log2.F32.Inst.W e).evalM m pool ρ = lgTail m (ρ.get .zero) (e.evalM m pool ρ) := by
+  cases ρ
+  simp only [Pow.pwLogTailIR, Exp.evalM, Env.get]
   rfl
 
 /-- The call of the logarithm. -/
-private theorem lgCall_eval (v : Exp Γ .f32) (w : Exp Γ .u32) (ρ : Env Γ) :
+private theorem lgCall_evalM (v : Exp Γ .f32) (w : Exp Γ .u32) (ρ : Env Γ) :
     (Exp.call (ps := [.f32, .u32]) (params := ["x", "ux"]) "powf_log2" .hot (Pow.pwLogIR Log2.F32.Inst.W)
-      (.tcons v (.tcons w .tnil)) : Exp Γ .f64).evalP pool ρ = lg2 (v.evalP pool ρ) :=
-  Pow.pwLogIR_ok Log2.F32.Inst.W (w.evalP pool ρ) (v.evalP pool ρ)
+      (.tcons v (.tcons w .tnil)) : Exp Γ .f64).evalM m pool ρ = lg2 m (v.evalM m pool ρ) :=
+  Log2.l2KerIRG_evalM m Log2.F32.Inst.W (tlF := lgTail m) (lgTail_evalM m) (w.evalM m pool ρ)
+      (v.evalM m pool ρ)
 
-theorem erfcIR_eval (nf : Bool) (T : List (BitVec 64)) (v : Exp Γ .f32) (ρ : Env Γ) :
-    (erfcIR nf T v).evalP pool ρ = erfcF nf T (v.evalP pool ρ) := by
-  show (erfcBody nf T).evalP pool (.cons (v.evalP pool ρ) .nil) = _
-  generalize v.evalP pool ρ = v'
+theorem erfcIR_evalM (nf : Bool) (T : List (BitVec 64)) (v : Exp Γ .f32) (ρ : Env Γ) :
+    (erfcIR nf T v).evalM m pool ρ = erfcF m nf T (v.evalM m pool ρ) := by
+  show (erfcBody nf T).evalM m pool (.cons (v.evalM m pool ρ) .nil) = _
+  generalize v.evalM m pool ρ = v'
   unfold erfcBody
   have hw : (BitVec.ofNat 32 (ExecFloat.Binary.toNatBits v')).toNat = ExecFloat.Binary.toNatBits v' := F32.word32_toNat v'
   have n1 : (0x3f800000#32 : BitVec 32).toNat = 0x3f800000 := rfl
@@ -220,30 +257,31 @@ theorem erfcIR_eval (nf : Bool) (T : List (BitVec 64)) (v : Exp Γ .f32) (ρ : E
   generalize hL : (Exp.call (ps := [.f32, .u32]) (params := ["x", "ux"]) "powf_log2" .hot
     (Pow.pwLogIR Log2.F32.Inst.W) (.tcons (v# 4) (.tcons (v# 3) .tnil)) :
       Exp [.f64, .f64, .f64, .u32, .f32] .f64) = L
-  have hl : ∀ ρ : Env [.f64, .f64, .f64, .u32, .f32], L.evalP pool ρ = lg2 (ρ.get (.succ (.succ (.succ (.succ .zero))))) :=
-    fun ρ => hL ▸ lgCall_eval _ _ ρ
-  simp only [Exp.evalP, kerIR_eval, hl, Env.get, hw, n1, n2, n3, decide_eq_true_eq]
+  have hl : ∀ ρ : Env [.f64, .f64, .f64, .u32, .f32], L.evalM m pool ρ = lg2 m
+      (ρ.get (.succ (.succ (.succ (.succ .zero))))) :=
+    fun ρ => hL ▸ lgCall_evalM m _ _ ρ
+  simp only [Exp.evalM, kerIR_evalM, hl, Env.get, hw, n1, n2, n3, decide_eq_true_eq]
   unfold erfcF
   rfl
 
-theorem erfIR_eval (nf : Bool) (T : List (BitVec 64)) (x : Binary32) :
-    (erfIR nf T).evalP pool (.cons (BitVec.ofNat 32 (ExecFloat.Binary.toNatBits x)) (.cons x .nil)) =
-      erfF nf T x := by
-  simp only [erfIR, Exp.evalP, Env.get, kerIR_eval]
+theorem erfIR_evalM (nf : Bool) (T : List (BitVec 64)) (x : Binary32) :
+    (erfIR nf T).evalM m pool (.cons (BitVec.ofNat 32 (ExecFloat.Binary.toNatBits x)) (.cons x .nil)) =
+      erfF m nf T x := by
+  simp only [erfIR, Exp.evalM, Env.get, kerIR_evalM]
   rw [F32.word_abs_toNat _ (F32.bits32_lt x)]
   rfl
 
-theorem ndtrIR_eval (nf : Bool) (T : List (BitVec 64)) (ux : BitVec 32) (x : Binary32) :
-    (ndtrIR nf T).evalP pool (.cons ux (.cons x .nil)) = ndtrF nf T x := by
-  simp only [ndtrIR, Exp.evalP, Env.get, erfcIR_eval]
+theorem ndtrIR_evalM (nf : Bool) (T : List (BitVec 64)) (ux : BitVec 32) (x : Binary32) :
+    (ndtrIR nf T).evalM m pool (.cons ux (.cons x .nil)) = ndtrF m nf T x := by
+  simp only [ndtrIR, Exp.evalM, Env.get, erfcIR_evalM]
   rfl
 
-theorem pickIR_eval {H : ExHash} {E : List (ℕ × ℕ)} (hok : cpHashOK H E = true)
+theorem pickIR_evalM {H : ExHash} {E : List (ℕ × ℕ)} (hok : cpHashOK H E = true)
     (k : Exp (.u32 :: Γ) .f64) (ux : BitVec 32) (ρ : Env Γ) :
-    (pickIR H E k).evalP pool (.cons ux ρ) =
+    (pickIR H E k).evalM m pool (.cons ux ρ) =
       match cpLook E ux with
       | some z => f64w z
-      | none => k.evalP pool (.cons ux ρ) := by
+      | none => k.evalM m pool (.cons ux ρ) := by
   have hfit : ∀ p ∈ E, p.2 < 2 ^ 64 := by
     simp only [cpHashOK, Bool.and_eq_true, decide_eq_true_eq, List.all_eq_true] at hok
     exact fun p hp => (hok.1.1.2 p hp).2
@@ -253,9 +291,8 @@ theorem pickIR_eval {H : ExHash} {E : List (ℕ × ℕ)} (hok : cpHashOK H E = t
   have hL := cpHash_look hok ux
   have hlt := H.slot_lt hb ux
   have hs : (ux * H.mul) >>> (32 - H.bits) = H.slot ux := rfl
-  have hv := cpValIR_evalM .nearest pool hb E ux ρ
-  rw [evalM_rn] at hv
-  simp only [pickIR, cpSlotIR, Exp.evalP, Env.get, hs, cpKeys_length, hv, Nat.mod_eq_of_lt hlt,
+  have hv := cpValIR_evalM m pool hb E ux ρ
+  simp only [pickIR, cpSlotIR, Exp.evalM, Env.get, hs, cpKeys_length, hv, Nat.mod_eq_of_lt hlt,
     decide_eq_true_eq]
   by_cases hk : (cpKeys H E).getD (H.slot ux).toNat 0 = ux
   · rw [ite_eq_left hk] at hL
@@ -273,52 +310,56 @@ theorem pickIR_eval {H : ExHash} {E : List (ℕ × ℕ)} (hok : cpHashOK H E = t
     | none => rfl
     | some z => rw [hz] at hL; simp at hL
 
-theorem slowBody_eval {nm : String} {B : Exp [.f64] .f64} {G : Binary64 → Binary64}
-    (hB : ∀ u, B.evalP pool (.cons u .nil) = G u) {H : ExHash} {E : List (ℕ × ℕ)}
+theorem slowBody_evalM {nm : String} {B : Exp [.f64] .f64} {G : Binary64 → Binary64}
+    (hB : ∀ u, B.evalM m pool (.cons u .nil) = G u) {H : ExHash} {E : List (ℕ × ℕ)}
     (hok : cpHashOK H E = true) (x : Binary32) :
-    (slowBody nm B H E).evalP pool (.cons x .nil) = pickZ E (ExecFloat.Binary.toNatBits x) (G (extF x)) := by
-  show (pickIR H E (coreIR nm B)).evalP pool (.cons (BitVec.ofNat 32 (ExecFloat.Binary.toNatBits x))
+    (slowBody nm B H E).evalM m pool (.cons x .nil) =
+      pickZ E (ExecFloat.Binary.toNatBits x) (G (extM m x)) := by
+  show (pickIR H E (coreIR nm B)).evalM m pool (.cons (BitVec.ofNat 32 (ExecFloat.Binary.toNatBits x))
     (.cons x .nil)) = _
-  rw [pickIR_eval hok]
+  rw [pickIR_evalM m hok]
   unfold pickZ
   cases cpLook E (BitVec.ofNat 32 (ExecFloat.Binary.toNatBits x)) with
   | some z => rfl
-  | none => exact hB (extF x)
+  | none => exact hB (extM m x)
 
-theorem fnZIR_eval {nm : String} {slow : Exp [.f32] .f64} {s : Binary32 → Binary64}
-    (hs : ∀ x, slow.evalP pool (.cons x .nil) = s x) {dom : Exp [.u32, .f32] .bool} {d : ℕ → Bool}
-    (hd : ∀ x : Binary32, dom.evalP pool (.cons (BitVec.ofNat 32 (ExecFloat.Binary.toNatBits x)) (.cons x .nil)) =
+theorem fnZIR_evalM {nm : String} {slow : Exp [.f32] .f64} {s : Binary32 → Binary64}
+    (hs : ∀ x, slow.evalM m pool (.cons x .nil) = s x) {dom : Exp [.u32, .f32] .bool} {d : ℕ → Bool}
+    (hd : ∀ x : Binary32, dom.evalM m pool (.cons (BitVec.ofNat 32 (ExecFloat.Binary.toNatBits x))
+        (.cons x .nil)) =
       d (ExecFloat.Binary.toNatBits x)) {y : Exp [.u32, .f32] .f64} {yF : Binary32 → Binary64}
-    (hy : ∀ x : Binary32, y.evalP pool (.cons (BitVec.ofNat 32 (ExecFloat.Binary.toNatBits x)) (.cons x .nil)) = yF x)
+    (hy : ∀ x : Binary32, y.evalM m pool (.cons (BitVec.ofNat 32 (ExecFloat.Binary.toNatBits x))
+        (.cons x .nil)) = yF x)
     (x : Binary32) :
-    (fnZIR nm slow dom y).evalP pool (.cons (BitVec.ofNat 32 (ExecFloat.Binary.toNatBits x)) (.cons x .nil)) =
+    (fnZIR nm slow dom y).evalM m pool (.cons (BitVec.ofNat 32 (ExecFloat.Binary.toNatBits x))
+        (.cons x .nil)) =
       fnZ d yF s x := by
   have ht : ∀ y : Binary64, decide (((bits64 y + 0x8000#64) &&& 0xfffffff#64).toNat <
       (0x10000#64 : BitVec 64).toNat) = tie y := fun _ => rfl
-  simp only [fnZIR, Exp.evalP, Env.get, hd, hy]
+  simp only [fnZIR, Exp.evalM, Env.get, hd, hy]
   unfold fnZ
   rw [← ht (yF x), ← hs x]
   rfl
 
 variable {z : Exp [.u32, .f32] .f64} {Z : Binary32 → Binary64}
 
-theorem crZIR_run (hz : ∀ x : Binary32, z.evalP pool (.cons (BitVec.ofNat 32 (ExecFloat.Binary.toNatBits x))
+theorem crZIR_runM (hz : ∀ x : Binary32, z.evalM m pool (.cons
+    (BitVec.ofNat 32 (ExecFloat.Binary.toNatBits x))
     (.cons x .nil)) = Z x) (name : String) (x : Binary32) :
-    (⟨name, crZIR z⟩ : Fn1).run x = rndF (Z x) := congrArg rndF (hz x)
+    (⟨name, crZIR z⟩ : Fn1).runM m x = rndM m (Z x) := congrArg (rndM m) (hz x)
 
-theorem inZIR_run (hz : ∀ x : Binary32, z.evalP pool (.cons (BitVec.ofNat 32 (ExecFloat.Binary.toNatBits x))
+theorem inZIR_runM (hz : ∀ x : Binary32, z.evalM m pool (.cons
+    (BitVec.ofNat 32 (ExecFloat.Binary.toNatBits x))
     (.cons x .nil)) = Z x) {dom : Exp [.f64, .u32, .f32] .bool} {d : ℕ → Bool}
-    (hd : ∀ (v : Binary64) (x : Binary32), dom.evalP pool
+    (hd : ∀ (v : Binary64) (x : Binary32), dom.evalM m pool
       (.cons v (.cons (BitVec.ofNat 32 (ExecFloat.Binary.toNatBits x)) (.cons x .nil))) =
         d (ExecFloat.Binary.toNatBits x)) (name : String) (x : Binary32) :
-    (⟨name, inZIR dom z⟩ : Fn1I).run x =
+    (⟨name, inZIR dom z⟩ : Fn1I).runM m x =
       if d (ExecFloat.Binary.toNatBits x) = true then
-        ((F32.tail2FM .nearest (Z x)).1, (F32.tail2FM .nearest (Z x)).2.1)
-      else (rndF (Z x), rndF (Z x)) := by
-  rw [← Fn1I.runM_nearest]
+        ((F32.tail2FM m (Z x)).1, (F32.tail2FM m (Z x)).2.1)
+      else (rndM m (Z x), rndM m (Z x)) := by
   unfold Fn1I.runM inZIR
-  have hr : ∀ a : Binary64, F64.rndM .nearest a = rndF a := fun _ => rfl
-  simp only [Exp.evalM, Env.get, evalM_rn _ z, hz, evalM_rn _ dom, hd]
+  simp only [Exp.evalM, Env.get, hz, hd]
   split_ifs with h
   · rw [F32.tail2IR_evalM]
   · rfl
