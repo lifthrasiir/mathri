@@ -129,17 +129,16 @@ private theorem truncOK_iff {T : BitVec 32} {n : ℕ} (T0 : 0 < T.toNat) (hT : T
   omega
 
 open NormalEnds in
-/-- **The ends enclose strictly** if those of `z` do, for a `y` within `ε·|y|` of `Y`, `ε ≤ T·2^-53`. -/
-theorem trunc_enclX {T : BitVec 32} (T0 : 0 < T.toNat) (hT : T.toNat < 2 ^ 27) {y : Binary64} {Y ε : ℝ}
-    {z : Binary32 × Binary32} (fy : F64.Fin64 y) (h1 : 2 ^ (-125 : ℤ) ≤ |F64.val y|)
+/-- **The ends enclose strictly** where the test passes, for a `y` within `ε·|y|` of `Y`, `ε ≤ T·2^-53`. -/
+theorem trunc_enclX_ok {T : BitVec 32} (T0 : 0 < T.toNat) (hT : T.toNat < 2 ^ 27) {y : Binary64} {Y ε : ℝ}
+    (z : Binary32 × Binary32) (fy : F64.Fin64 y) (h1 : 2 ^ (-125 : ℤ) ≤ |F64.val y|)
     (h2 : |F64.val y| ≤ 3 / 2 * 2 ^ (127 : ℤ)) (ε0 : 0 ≤ ε) (hε : ε * 2 ^ 53 ≤ T.toNat) (hε1 : ε ≤ 1 / 4)
-    (hY : |F64.val y - Y| ≤ ε * |F64.val y|) (hz : EnclX z.1 z.2 Y) :
+    (hY : |F64.val y - Y| ≤ ε * |F64.val y|)
+    (hc : truncOK T (BitVec.ofNat 64 (ExecFloat.Binary.toNatBits y)) = true) :
     EnclX (truncF T y z).1 (truncF T y z).2 Y := by
   unfold truncF
   dsimp only
-  split_ifs with hc
-  swap
-  · exact hz
+  rw [ite_eq_left hc]
   have p1 : (2 : ℝ) ^ (-125 : ℤ) = 2 * 2 ^ (-126 : ℤ) := by
     rw [show (-125 : ℤ) = -126 + 1 by norm_num, zpow_add_one₀ (by norm_num)]; ring
   have p2 : (0 : ℝ) < 2 ^ (-126 : ℤ) := zpow_pos (by norm_num) _
@@ -202,5 +201,18 @@ theorem trunc_enclX {T : BitVec 32} (T0 : 0 < T.toNat) (hT : T.toNat < 2 ^ 27) {
         exact .inr ⟨a3.trans_le this, a4.trans_le this⟩
       · have := wordVal_le h
         exact .inl ⟨this.trans_lt a1, this.trans_lt a2⟩
+
+/-- **The ends enclose strictly** if those of `z`, which stand where the test fails, do. -/
+theorem trunc_enclX {T : BitVec 32} (T0 : 0 < T.toNat) (hT : T.toNat < 2 ^ 27) {y : Binary64} {Y ε : ℝ}
+    {z : Binary32 × Binary32} (fy : F64.Fin64 y) (h1 : 2 ^ (-125 : ℤ) ≤ |F64.val y|)
+    (h2 : |F64.val y| ≤ 3 / 2 * 2 ^ (127 : ℤ)) (ε0 : 0 ≤ ε) (hε : ε * 2 ^ 53 ≤ T.toNat) (hε1 : ε ≤ 1 / 4)
+    (hY : |F64.val y - Y| ≤ ε * |F64.val y|) (hz : EnclX z.1 z.2 Y) :
+    EnclX (truncF T y z).1 (truncF T y z).2 Y := by
+  by_cases hc : truncOK T (BitVec.ofNat 64 (ExecFloat.Binary.toNatBits y)) = true
+  · exact trunc_enclX_ok T0 hT z fy h1 h2 ε0 hε hε1 hY hc
+  · unfold truncF
+    dsimp only
+    rw [ite_eq_right hc]
+    exact hz
 
 end Mathri.F32

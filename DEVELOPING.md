@@ -136,6 +136,26 @@ A changed write of FPCR drains the pipeline of the Apple M4, about 50 cycles, an
 
 These programs have an FMA where the function has one, or none. Where the FMA-free build has a program for the caller's mode and the build with FMA has not, the second runs the first's: `altInsFma` (interval versions, by name; `altInsOn` for one that has a program of its own, with an FMA), `altDirsFma` (the first try of a `_cr`), `altModes64On`, `tryModesOn` and `tryModesNOn` (`pN`). An interval version of `altInsFma` with an entry of `altInsNoFma` that uses FMA runs that one instead (`tanpi_in`, `atanpi_in`). Each entry has a `Mathri.Registry.Reach`, the numbers of lanes on which it runs, one list for the Apple M4 and one for the other targets: the more lanes share the change of mode, the less it costs, and on x86 it costs less than on the M4. On the other lanes the function does what it did without the entry. The lists are in [`Mathri/Registry/AnyNoFma.lean`](Mathri/Registry/AnyNoFma.lean), chosen by the timings in the directed modes: the latency may grow by a tenth, or by a quarter for half the time in throughput. The M4's were measured, the others' are an estimate. An interval version may have a program with an FMA of its own for the caller's mode, `tryInsFma`, which takes the place of `altInsFma`'s on its lanes. An interval version, or `sincos`, with a program *with* FMA for the directed modes alone lists it in `altIns` (`Mathri.AltIn`).
 
+#### Ends cut from a kernel, or NaN
+
+The binary32 interval versions of the special functions, whose ends are also the directed modes of `_cr`, try a short program of
+the caller's mode first (`tryIns`, `tryInsNoFma`, `Mathri.TryIn`), which returns the ends of `_in` or NaN for both; on NaN the
+program of round-to-nearest runs after a change of mode. Its proof needs no axiom and no exact knowledge of hard cases, since it
+may give up. [`Mathri/Special/F32/CutTry.lean`](Mathri/Special/F32/CutTry.lean) makes it from a binary64 kernel `K`:
+
+* `cutFn R T ker els`: on `lo ≤ |x| < hi` the two binary32 around `K x` are cut out of its word (`truncF`), and are the ends unless
+  `K x` is within `T` last places of a binary32. `cutF_spec` asks for `|K x - f x| ≤ ε·|f x|` in every mode, with
+  `ε·2^53·(1 + 2^-10) ≤ T`. A share `T/2^28` of the arguments fails the test, so that `ε = 2^-39` (1 in 8192) costs nothing:
+  prefer a loose bound to a sharp analysis.
+* `els` takes the other arguments: another `cutTryIR`, ends given by words where the function is next to a constant or to `x`
+  ([`CutWords.lean`](Mathri/Special/F32/CutWords.lean)), or NaN. [`CutExc.lean`](Mathri/Special/F32/CutExc.lean) is for a range that
+  holds zeros or poles of the function, where the test must fail.
+
+Where the program of round-to-nearest is itself right in every mode (`anyModesIn`, `crModes32`) none of this is needed: its error in
+the directed modes must then fit the margin of the axiom it rests on (`logisticf`, `i0f`, `i1f`, `erfinvf`, `erfcinvf`, `ndtrif`).
+
+#### Names and kernels
+
 The program is printed after the function's own as `mathri_impl_<name>_any`, and the macros of `c/prelude.h` (`MATHRI_RM_ALT64`, `MATHRI_RM_ALTDIR64`, `MATHRI_RM_TRY`, `MATHRI_RM_TRYN`) choose. The SPMD versions keep its results on the lanes it covers and run the function itself, in round-to-nearest, for the others only.
 
 One kernel of a family serves both. It gives `h + l` within about 2<sup>-60</sup> of the value in every mode, and [`Mathri/F64/ModeOut.lean`](Mathri/F64/ModeOut.lean) has two endings: `fixDD`, faithful whatever the mode, which every `pN` with `N ≥ 0` can run, and `zivDD`, which returns the rounded value if both ends of the error interval round to it. [`Mathri/F64/ModeStep.lean`](Mathri/F64/ModeStep.lean) has a third, `stepDD`, faithful as `fixDD` and with less latency: it moves the sum against the mode beforehand, by a step made from `h` alone beside the polynomial; the kernel must be within `0.15·2^-53·|h|`, and `|l| ≤ |h|/40`. Where 4 ulps are enough (`N ≥ 2`), `h + l` needs no ending at all (`addM_four`). The error of a kernel in every mode follows from `Mathri.IR.SL.absRunM_good` ([`Mathri/IR/SL/Mode.lean`](Mathri/IR/SL/Mode.lean)), which checks a straight-line program with a unit of 2<sup>-52</sup> in place of 2<sup>-53</sup>. What a proof for round-to-nearest takes for granted and does not hold here:

@@ -572,15 +572,24 @@ def dirRefs : List DirRef :=
     reg.dirs64Of2.map .of64Of2 ++ reg.dirs64Of2F.map .of64Of2F ++
     reg.dirs32N.map .ofN ++ reg.dirs64N.map .ofN64
 
+/-- Whether `mathri_<f>_cr` first tries a program of its own in the directed modes. -/
+def crTries (f : String) : Bool :=
+  (reg.altDirs64 ++ reg.altDirs64NoFma).any (·.func == f) || (reg.tryDirs ++ reg.tryDirsNoFma).any (·.func == f) ||
+    reg.tryDirSplit.any (·.scalar.func == f)
+
 /-- Whether the interval version `g` runs in every mode without its guard
 (`Mathri.Registry.anyModesIn`, `withAnyIn`): with hardware FMA, and without (no FMA-free variant
 of its own, one that an entry of `anyModesIn` proves too, or one that runs another program outside
-round-to-nearest, `Mathri.Registry.altInsNoFma`, with FMA by `altInsFma`, `altInsOn` or `altIns`). Not those of `Mathri.Registry.tryInsNoFma`: the inputs that
-a fast path of `_cr` leaves would try the same kernel again. -/
+round-to-nearest, `Mathri.Registry.altInsNoFma`, with FMA by `altInsFma`, `altInsOn` or `altIns`). An interval version of
+`Mathri.Registry.tryIns` or `tryInsNoFma` changes the mode by itself, for the inputs that its first program leaves; but
+where `_cr` has such a program of its own (`crTries`), the inputs that this leaves would try the same kernel again. -/
 def inAnyDir (g : String) : Bool × Bool :=
   let all := reg.altInsNoFma.any fun a => a.F.progs.name a.fn == g
   -- on the targets where `g` changes the mode it does so by itself
-  let fma := reg.anyModesIn.any (fun a => a.F.progs.name a.fn == g) ||
+  let own := reg.inFams.any fun φ => φ.F.progs.name φ.impl.fn == g && crTries φ.F.name
+  let tryNf := !own && reg.tryInsNoFma.any fun a => a.F.progs.name a.fn == g
+  let fma := !own && reg.tryIns.any (fun a => a.F.progs.name a.fn == g) ||
+    tryNf && reg.altInsFma.any (fun (n, _) => s!"mathri_{n}" == g) || reg.anyModesIn.any (fun a => a.F.progs.name a.fn == g) ||
     all && (reg.altInsFma.any (fun (n, _) => s!"mathri_{n}" == g) ||
       reg.altInsOn.any (fun (a, _) => a.F.progs.name a.fn == g) ||
       reg.altIns.any fun (a, _) => a.F.progs.name a.fn == g)
@@ -588,7 +597,7 @@ def inAnyDir (g : String) : Bool × Bool :=
     match φ.impl.nf with
     | none => true
     | some v => reg.anyModesIn.any fun a => a.F.progs.name a.fn == g && a.implThm == v.theorem_
-  (fma, nf || all)
+  (fma, nf || all || tryNf)
 
 /-- Whether the interval version `g` runs another program than its own outside round-to-nearest: the first
 stage of the fast path of `_cr` there. -/
@@ -1488,7 +1497,6 @@ def withTryIn (p : Prog) : Except String Prog := do
   let k := a.F.progs
   let sf := (a.scalar.map Subtype.val).getD a.fn
   if !p.ival then throw s!"{p.name}: in Registry.tryIns, but no interval version"
-  if !p.fma || p.nf.isNone then throw s!"{p.name}: in Registry.tryIns, but without a program for each build"
   if p.onAlt.isSome then throw s!"{p.name}: in Registry.tryIns and altInsFma"
   if k.hasFail a.fn || k.hasFail sf then throw s!"{p.name}: in Registry.tryIns with a program that can fail"
   let r : Alt64Ref := { name := p.name, implThm := "", acc := .cr, is64 := k.is64, sig := Sig.of k.arity k.intArg,
@@ -1496,6 +1504,9 @@ def withTryIn (p : Prog) : Except String Prog := do
                         code := printInFn "in" k (InKind.rename k sf (anyName p.name)),
                         vcode := printInVec "in" k (InKind.rename k a.fn (anyName p.name)),
                         dom := .notNaNIn, theorem_ := a.theorem_ }
+  -- without hardware FMA a program for both builds keeps its guard
+  let p := p.split r
+  if p.nf.isNone then throw s!"{p.name}: in Registry.tryIns, but without a program for each build"
   return { p with code := alt64Code p.name r none p.code, vcode := fun L => alt64Code p.name r (some L) (p.vcode L),
                   altIn := some (implName r.altName, a.theorem_) }
 

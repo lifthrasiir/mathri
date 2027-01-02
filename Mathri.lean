@@ -6483,10 +6483,14 @@ public import Mathri.Special.Exprel.F64.AnyMode.NoFma.Series
 public import Mathri.Special.Exprel.F64.AnyMode.NoFmaFn
 public import Mathri.Special.F32.AnyRnd
 public import Mathri.Special.F32.AnySin
+public import Mathri.Special.F32.CutTry
 public import Mathri.Special.F32.LogAt
 public import Mathri.Special.F32.LogNear
 public import Mathri.Special.F32.SinAny
 public import Mathri.Special.F32.NegRnd
+public import Mathri.Special.F32.CutExc
+public import Mathri.Special.F32.CutWords
+public import Mathri.Special.F32.RootTry
 public import Mathri.Special.F64.QuotMaskM
 public import Mathri.Special.F64.QuotMaskM.Num
 public import Mathri.Special.F64.QuotMaskM.Real
