@@ -78,9 +78,12 @@ rounding test and its own second stage, called cold: the results are theirs (`qu
 [`Quick.lean`](../Mathri/Special/Sincos/F64/CR/Quick.lean)), so there is no proof of its error. Any other input, and every
 other mode, takes a program of all modes ([`Fn.lean`](../Mathri/Special/Sincos/F64/CR/Fn.lean)): the reduction and the two
 double-double kernels of the directed `mathri_sincos_p0`, and for each result the test that `h + l` moved down and up by
-more than its error rounds to one double. That test holds whatever the mode is (`bnd_spec`). Only where it fails does
-the program ask for the mode: to nearest it calls the second stage of the function, else the interval version, of whose
-two ends it takes the one of the mode ([`Slow.lean`](../Mathri/Special/Sincos/F64/CR/Slow.lean)). Without FMA the program
+more than its error rounds to one double. That test holds whatever the mode is (`bnd_spec`). Where it fails,
+on one input in 100 for each function, a second kernel of every mode takes over, on the same table
+([`Mid.lean`](../Mathri/Sin/F64/AnyMode/Mid.lean)): it also keeps `-s·r²/2` as an exact sum of two doubles, which brings the
+error from 2<sup>-60.5</sup> to 2<sup>-62.9</sup> of the value (`midRow_near`), and has the same test. Only where that
+fails too does the program ask for the mode: to nearest it calls the second stage of the function, else the interval
+version, of whose two ends it takes the one of the mode ([`Slow.lean`](../Mathri/Special/Sincos/F64/CR/Slow.lean)). Without FMA the program
 of all modes, on the FMA-free reduction and kernel ([`NoFma.lean`](../Mathri/Special/Sincos/F64/CR/NoFma.lean)), is the whole.
 
 **`mathri_sincosf_cr`** ([`Mathri/Special/Sincos/F32/CR`](../Mathri/Special/Sincos/F32/CR)). For `2^-12 ≤ |x| < 2^20` it runs

@@ -1,11 +1,12 @@
 /-
 `mathri_sincos_cr`: the correctly rounded binary64 `sin` and `cos` of one argument, on every input and in every
 rounding mode, with FMA and without. Axioms: those of `mathri_sin_cr`, `mathri_cos_cr`, `mathri_sin_in` and
-`mathri_cos_in`, whose programs are the slow path.
+`mathri_cos_in`, whose programs are the slow path, behind a second kernel (`Mathri.Special.Sincos.midSlow`).
 -/
 module
 
 public import Mathri.Special.Sincos.F64.CR.Fn
+public import Mathri.Special.Sincos.F64.CR.Mid
 public import Mathri.Special.Sincos.F64.CR.Quick
 public import Mathri.Special.Sincos.Promise
 public import Mathri.Special.Sincos.F64.CR.NoFma
@@ -13,6 +14,7 @@ public import Mathri.Sin.F64.AnyMode.SinCos
 public import Mathri.Sin.F64.AnyMode.Inst
 public import Mathri.Cos.F64.AnyMode.Inst
 public import Mathri.Sin.F64.AnyMode.NoFma.Inst
+public import Mathri.Sin.F64.AnyMode.NoFma.Mid
 public import Mathri.Cos.F64.AnyMode.NoFma.Inst
 public import Mathri.Sin.F64.CR.GenDd
 public import Mathri.Cos.F64.CR.GenDd
@@ -73,21 +75,37 @@ set_option compiler.extract_closed false in
 def cosSlow : Fn1D := slowFn "mathri_sincos_cr_cos" "cos_cr_stage2" "cos_any_in" Cos.F64.CR.GenDd.certified.fn
   Cos.F64.AnyMode.Inst.inFn
 
+/-- `h + l` of the second kernel. -/
+def midIR (off : BitVec 32) : Exp [.f64] (.tup [.f64, .f64]) :=
+  midHLIR T.ws true "trig64_any_stage2" "trig64_any_red" ahRedIR off (v# 0)
+
+set_option compiler.extract_closed false in
+def sinMid : Fn1D := midSlow true "mathri_sincos_cr_sin" "sincos_cr_sin_accurate" (midIR 0#32) sinSlow
+
+set_option compiler.extract_closed false in
+def cosMid : Fn1D := midSlow true "mathri_sincos_cr_cos" "sincos_cr_cos_accurate" (midIR 64#32) cosSlow
+
+theorem midIR_evalM (off : BitVec 32) (m : Mode) (x : Binary64) :
+    (midIR off).evalM m (fun w => ExecFloat.Binary.ofNatBits w) (.cons x .nil) =
+      ((midHL T.ws m off x).1, (midHL T.ws m off x).2, ()) :=
+  midHLIR_evalM T.ws true _ _ off (v# 0) m _ _ rfl (ahRedIR_evalM m x)
+
 def names : Names := ⟨"trig64_any_red", "sincos_any_head", "sincos_cr_sin", "sincos_cr_cos", "sincos_cr_rest"⟩
 
 set_option compiler.extract_closed false in
 /-- The program of every mode, with FMA. -/
-def anyFn : Fn1DI := ⟨"mathri_sincos_cr", crBody true wAhE names ahRedIR (ahSinCosKerIR T.ws) sinSlow.body cosSlow.body
-  (restFn "mathri_sincos_cr_rest" "sincos_cr_sin" "sincos_cr_cos" sinSlow cosSlow).body⟩
+def anyFn : Fn1DI := ⟨"mathri_sincos_cr", crBody true wAhE names ahRedIR (ahSinCosKerIR T.ws) sinMid.body cosMid.body
+  (restFn "mathri_sincos_cr_rest" "sincos_cr_sin" "sincos_cr_cos" sinMid cosMid).body⟩
 
 theorem anyFn_spec (m : Mode) : Spec64CRM m (anyFn.runM m) := by
-  refine cr_spec (fma := true) (E := ExecFloat.Binary.ofNatBits wAhE) (S := sinSlow) (C := cosSlow)
+  refine cr_spec (fma := true) (E := ExecFloat.Binary.ofNatBits wAhE) (S := sinMid) (C := cosMid)
     (name := "mathri_sincos_cr_rest") (sname := "sincos_cr_sin") (cname := "sincos_cr_cos")
     (hl := fun x => (ahHL T.ws m 0#32 x, ahCosHL T.ws m x)) (fun x => ?_)
     (fun x hx hlo => ahSin_near T_ok d1TabCR_ok m hx hlo) (fun x hx hlo => ahCosHL_near T_ok d1TabCR_ok ahTurn_ok m hx hlo)
-    (fun _ => ⟨?_, ?_⟩) (fun hm => slow_dir Sin.F64.AnyMode.Inst.inFn_spec Cos.F64.AnyMode.Inst.inFn_spec hm ..)
-  · have h := crBody_evalM true wAhE names (S := sinSlow.body) (C := cosSlow.body)
-      (rest := (restFn "mathri_sincos_cr_rest" "sincos_cr_sin" "sincos_cr_cos" sinSlow cosSlow).body) m
+    (fun _ => ⟨?_, ?_⟩) (fun hm => midSlow_dir (midIR_evalM 0#32 m) (midIR_evalM 64#32 m) (midSin_near T_ok d1TabCR_ok m)
+      (midCos_near T_ok d1TabCR_ok m) (slow_dir Sin.F64.AnyMode.Inst.inFn_spec Cos.F64.AnyMode.Inst.inFn_spec hm ..))
+  · have h := crBody_evalM true wAhE names (S := sinMid.body) (C := cosMid.body)
+      (rest := (restFn "mathri_sincos_cr_rest" "sincos_cr_sin" "sincos_cr_cos" sinMid cosMid).body) m
       (fun w => ExecFloat.Binary.ofNatBits w) x (ahRedIR_evalM m x)
       (ahSinCosKerIR_evalM T.ws m _ (ahRed m x).1 (ahRed m x).2.1 (ahRed m x).2.2 .nil)
     have e : ahHL T.ws m 0#32 x = ahKer T.ws m (ahRed m x).1 (ahRed m x).2.1 (ahRed m x).2.2 := by
@@ -98,8 +116,10 @@ theorem anyFn_spec (m : Mode) : Spec64CRM m (anyFn.runM m) := by
     dsimp only
     erw [h]
     split_ifs <;> rfl
-  · unfold sinSlow; rw [funext (slowFn_nearest _ _ _ _ _)]; exact Sin.F64.CR.GenDd.certified.sound
-  · unfold cosSlow; rw [funext (slowFn_nearest _ _ _ _ _)]; exact Cos.F64.CR.GenDd.certified.sound
+  · refine midSlow_sin (midIR_evalM _ .nearest) (midSin_near T_ok d1TabCR_ok .nearest) ?_
+    unfold sinSlow; rw [funext (slowFn_nearest _ _ _ _ _)]; exact Sin.F64.CR.GenDd.certified.sound
+  · refine midSlow_cos (midIR_evalM _ .nearest) (midCos_near T_ok d1TabCR_ok .nearest) ?_
+    unfold cosSlow; rw [funext (slowFn_nearest _ _ _ _ _)]; exact Cos.F64.CR.GenDd.certified.sound
 
 set_option compiler.extract_closed false in
 /-- The program with FMA: a shorter path to nearest in front of it. -/
@@ -119,23 +139,40 @@ set_option compiler.extract_closed false in
 def cosSlowNf : Fn1D := slowFn "mathri_sincos_cr_cos" "cos_cr_nf_full" "cos_any_nf_in" (Cos.nfCosCRFn "mathri_cos_cr")
   Cos.F64.AnyMode.NoFma.Inst.inFn
 
+/-- `h + l` of the second kernel. -/
+def midNfIR (off : BitVec 32) : Exp [.f64] (.tup [.f64, .f64]) :=
+  midHLIR T.ws false "trig64_any_nf_stage2" "trig64_any_nf_red" nfRedMIR off (v# 0)
+
+set_option compiler.extract_closed false in
+def sinMidNf : Fn1D := midSlow false "mathri_sincos_cr_sin" "sincos_cr_nf_sin_accurate" (midNfIR 0#32) sinSlowNf
+
+set_option compiler.extract_closed false in
+def cosMidNf : Fn1D := midSlow false "mathri_sincos_cr_cos" "sincos_cr_nf_cos_accurate" (midNfIR 64#32) cosSlowNf
+
+theorem midNfIR_evalM (off : BitVec 32) (m : Mode) (x : Binary64) :
+    (midNfIR off).evalM m (fun w => ExecFloat.Binary.ofNatBits w) (.cons x .nil) =
+      ((midNfHL T.ws m off x).1, (midNfHL T.ws m off x).2, ()) :=
+  midHLIR_evalM T.ws false _ _ off (v# 0) m _ _ rfl (nfRedMIR_evalM m x)
+
 def namesNf : Names :=
   ⟨"trig64_any_nf_red", "sincos_any_nf_head", "sincos_cr_nf_sin", "sincos_cr_nf_cos", "sincos_cr_nf_rest"⟩
 
 set_option compiler.extract_closed false in
 /-- The program without FMA. -/
-def fnNf : Fn1DI := ⟨"mathri_sincos_cr", crBody false wAnE namesNf nfRedMIR (nfSinCosKerIR T.ws) sinSlowNf.body
-  cosSlowNf.body (restFn "mathri_sincos_cr_rest" "sincos_cr_nf_sin" "sincos_cr_nf_cos" sinSlowNf cosSlowNf).body⟩
+def fnNf : Fn1DI := ⟨"mathri_sincos_cr", crBody false wAnE namesNf nfRedMIR (nfSinCosKerIR T.ws) sinMidNf.body
+  cosMidNf.body (restFn "mathri_sincos_cr_rest" "sincos_cr_nf_sin" "sincos_cr_nf_cos" sinMidNf cosMidNf).body⟩
 
 theorem fnNf_spec (m : Mode) : Spec64CRM m (fnNf.runM m) := by
-  refine cr_spec (fma := false) (E := ExecFloat.Binary.ofNatBits wAnE) (S := sinSlowNf) (C := cosSlowNf)
+  refine cr_spec (fma := false) (E := ExecFloat.Binary.ofNatBits wAnE) (S := sinMidNf) (C := cosMidNf)
     (name := "mathri_sincos_cr_rest") (sname := "sincos_cr_nf_sin") (cname := "sincos_cr_nf_cos")
     (hl := fun x => (anNfHL T.ws m 0#32 x, anNfHL T.ws m 64#32 x)) (fun x => ?_)
     (fun x hx hlo => anNfSin_near T_ok d1TabCR_ok m hx hlo) (fun x hx hlo => Cos.anNfCos_near T_ok d1TabCR_ok m hx hlo)
     (fun _ => ⟨?_, ?_⟩)
-    (fun hm => slow_dir Sin.F64.AnyMode.NoFma.Inst.inFn_spec Cos.F64.AnyMode.NoFma.Inst.inFn_spec hm ..)
-  · have h := crBody_evalM false wAnE namesNf (S := sinSlowNf.body) (C := cosSlowNf.body)
-      (rest := (restFn "mathri_sincos_cr_rest" "sincos_cr_nf_sin" "sincos_cr_nf_cos" sinSlowNf cosSlowNf).body) m
+    (fun hm => midSlow_dir (midNfIR_evalM 0#32 m) (midNfIR_evalM 64#32 m) (midNfSin_near T_ok d1TabCR_ok m)
+      (midNfCos_near T_ok d1TabCR_ok m)
+      (slow_dir Sin.F64.AnyMode.NoFma.Inst.inFn_spec Cos.F64.AnyMode.NoFma.Inst.inFn_spec hm ..))
+  · have h := crBody_evalM false wAnE namesNf (S := sinMidNf.body) (C := cosMidNf.body)
+      (rest := (restFn "mathri_sincos_cr_rest" "sincos_cr_nf_sin" "sincos_cr_nf_cos" sinMidNf cosMidNf).body) m
       (fun w => ExecFloat.Binary.ofNatBits w) x (nfRedMIR_evalM m x)
       (nfSinCosKerIR_evalM T.ws m _ (nfRedM m x).1 (nfRedM m x).2.1 (nfRedM m x).2.2)
     dsimp only
@@ -144,8 +181,10 @@ theorem fnNf_spec (m : Mode) : Spec64CRM m (fnNf.runM m) := by
     dsimp only
     erw [h]
     split_ifs <;> rfl
-  · unfold sinSlowNf; rw [funext (slowFn_nearest _ _ _ _ _)]; exact NoFma.nfCRFn_spec _
-  · unfold cosSlowNf; rw [funext (slowFn_nearest _ _ _ _ _)]; exact Cos.nfCosCRFn_spec _
+  · refine midSlow_sin (midNfIR_evalM _ .nearest) (midNfSin_near T_ok d1TabCR_ok .nearest) ?_
+    unfold sinSlowNf; rw [funext (slowFn_nearest _ _ _ _ _)]; exact NoFma.nfCRFn_spec _
+  · refine midSlow_cos (midNfIR_evalM _ .nearest) (midNfCos_near T_ok d1TabCR_ok .nearest) ?_
+    unfold cosSlowNf; rw [funext (slowFn_nearest _ _ _ _ _)]; exact Cos.nfCosCRFn_spec _
 
 /-! ## The registration -/
 

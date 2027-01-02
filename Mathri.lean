@@ -1855,6 +1855,9 @@ public import Mathri.Sin.F64.AnyMode.PHF
 public import Mathri.Sin.F64.AnyMode.PHFDir
 public import Mathri.Sin.F64.AnyMode.PHRed
 public import Mathri.Sin.F64.AnyMode.SinCos
+public import Mathri.Sin.F64.AnyMode.MidReal
+public import Mathri.Sin.F64.AnyMode.Mid
+public import Mathri.Sin.F64.AnyMode.MidFn
 public import Mathri.Sin.F64.CR.Far
 public import Mathri.Sin.F64.P0.SinCosPair
 public import Mathri.Sinh.F32.P2.NoFma.Bound
@@ -5227,6 +5230,7 @@ public import Mathri.Sin.F64.AnyMode.NoFma.Inst
 public import Mathri.Sin.F64.AnyMode.NoFma.PHF
 public import Mathri.Sin.F64.AnyMode.NoFma.Red
 public import Mathri.Sin.F64.AnyMode.NoFma.Spec
+public import Mathri.Sin.F64.AnyMode.NoFma.Mid
 public import Mathri.Sin.F64.AnyMode.PHVec
 public import Mathri.Sin.F64.AnyMode.PhfData
 public import Mathri.Sin.F64.AnyMode.PHVecSpec
@@ -6538,6 +6542,7 @@ public import Mathri.Special.Sincos.F32.CR.Fn
 public import Mathri.Special.Sincos.F32.CR.Gen
 public import Mathri.Special.Sincos.F64.CR.Slow
 public import Mathri.Special.Sincos.F64.CR.Fn
+public import Mathri.Special.Sincos.F64.CR.Mid
 public import Mathri.Special.Sincos.F64.CR.Quick
 public import Mathri.Special.Sincos.F64.CR.NoFma
 public import Mathri.Special.Sincos.F64.CR.Gen

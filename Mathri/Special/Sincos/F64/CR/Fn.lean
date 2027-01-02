@@ -195,11 +195,14 @@ def tested (fma : Bool) (m : Mode) (E h l s : Binary64) : Binary64 :=
   if BitVec.ofNat 64 (ExecFloat.Binary.toNatBits (bnd fma m E h l).1) =
       BitVec.ofNat 64 (ExecFloat.Binary.toNatBits (bnd fma m E h l).2) then (bnd fma m E h l).1 else s
 
-/-- `tested` of `h` and `l`, over the program `S` of `x`. -/
-def testedIR {Γ : List Ty} (fma : Bool) (wE : Nat) (sname : String) (S : Exp [.f64] .f64) (h l : Exp Γ .f64)
+/-- The name of the test of the first kernel. -/
+def boundsName (fma : Bool) : String := if fma then "trig64_any_bounds" else "trig64_any_nf_bounds"
+
+/-- `tested` of `h` and `l`, over the program `S` of `x`; `bname` names the test. -/
+def testedIR {Γ : List Ty} (fma : Bool) (wE : Nat) (bname sname : String) (S : Exp [.f64] .f64) (h l : Exp Γ .f64)
     (x : Exp (.f64 :: .f64 :: Γ) .f64) : Exp Γ .f64 :=
   .unpack (ts := [.f64, .f64]) (names := ["lb", "ub"])
-    (.call (ps := [.f64, .f64]) (params := ["h", "l"]) (if fma then "trig64_any_bounds" else "trig64_any_nf_bounds") .hot
+    (.call (ps := [.f64, .f64]) (params := ["h", "l"]) bname .hot
       (bndIR fma wE) (.tcons h (.tcons l .tnil)))
     (.ite (.expect (.eq (.bits64 (v# 1)) (.bits64 (v# 0))) true) (v# 1)
       (.call (ps := [.f64]) (params := ["x"]) sname .cold S (.tcons x .tnil)))
@@ -227,15 +230,15 @@ def crBody (fma : Bool) (wE : Nat) (n : Names) (red : Exp [.u64, .u64, .f64] (.t
         (.call (ps := [.u32, .f64, .f64]) (params := ["i", "rh", "rl"]) n.ker .hot ker
           (.tcons (v# 2) (.tcons (v# 1) (.tcons (v# 0) .tnil))))
         -- [lc, hc, ls, hs, rl, rh, i, ax, ux, x]
-        (.let_ "sinx" (testedIR fma wE n.sin S (v# 3) (v# 2) (v# 11))
-        (.let_ "cosx" (testedIR fma wE n.cos C (v# 2) (v# 1) (v# 12))
+        (.let_ "sinx" (testedIR fma wE (boundsName fma) n.sin S (v# 3) (v# 2) (v# 11))
+        (.let_ "cosx" (testedIR fma wE (boundsName fma) n.cos C (v# 2) (v# 1) (v# 12))
           (.tcons (v# 1) (.tcons (v# 0) .tnil))))))
       (.call (ps := [.f64]) (params := ["x"]) n.rest .dontCare rest (.tcons (v# 2) .tnil))))
 
-theorem testedIR_evalM {Γ : List Ty} (fma : Bool) (wE : Nat) (sname : String) (S : Exp [.f64] .f64)
+theorem testedIR_evalM {Γ : List Ty} (fma : Bool) (wE : Nat) (bname sname : String) (S : Exp [.f64] .f64)
     (h l : Exp Γ .f64) (x : Exp (.f64 :: .f64 :: Γ) .f64) (m : Mode) (pool : Nat → Binary32) (ρ : Env Γ)
     {X : Binary64} (hX : ∀ a b : Binary64, x.evalM m pool (.cons b (.cons a ρ)) = X) :
-    (testedIR fma wE sname S h l x).evalM m pool ρ =
+    (testedIR fma wE bname sname S h l x).evalM m pool ρ =
       tested fma m (ExecFloat.Binary.ofNatBits wE) (h.evalM m pool ρ) (l.evalM m pool ρ)
         (S.evalM m pool (.cons X .nil)) := by
   have e := bndIR_evalM fma wE m pool (h.evalM m pool ρ) (l.evalM m pool ρ)
@@ -274,7 +277,7 @@ theorem crBody_evalM (fma : Bool) (wE : Nat) (n : Names) {red : Exp [.u64, .u64,
 
 /-! ## The promise -/
 
-private theorem mid_iff (x : Binary64) : inMid x ↔ Fin64 x ∧ ¬ alt64Cond wAnLo x := by
+theorem mid_iff (x : Binary64) : inMid x ↔ Fin64 x ∧ ¬ alt64Cond wAnLo x := by
   have hw := toNatBits_lt64 x
   have hf := fin_iff_word64 x
   refine Iff.trans ?_ (and_congr_left' hf).symm
@@ -291,7 +294,7 @@ private theorem step_iff (x : Binary64) : inStep x ↔ alt64Cond wAnLo x ∧ ¬ 
   omega
 
 /-- To nearest, a rounding of a value of at most 1 is a finite rounding. -/
-private theorem rn_of_isRound {v : ℝ} (hv : |v| ≤ 1) {y : Binary64} (h : IsRound .nearest v y) :
+theorem rn_of_isRound {v : ℝ} (hv : |v| ≤ 1) {y : Binary64} (h : IsRound .nearest v y) :
     Fin64 y ∧ val y = Model.roundAt fmt v := by
   have g : OnGrid (1 : ℝ) := by simpa using onGrid_int 1 (by norm_num)
   obtain ⟨a, b⟩ := abs_le.1 hv

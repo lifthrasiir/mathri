@@ -263,7 +263,7 @@ theorem ahSinCosFn_runM (ws : List (BitVec 64)) (fix : Bool) (name : String) (m 
 /-! ## The promise -/
 
 /-- What the kernel needs of the reduction, for a value `s = sin(k·π/128 + r)`, `k` the row. -/
-private theorem ah_red {m : Mode} {x : Binary64} (hx : Fin64 x) (hlo : 1 / 2 ^ 27 ≤ |val x|) (off : ℤ) {s : ℝ}
+theorem ah_red {m : Mode} {x : Binary64} (hx : Fin64 x) (hlo : 1 / 2 ^ 27 ≤ |val x|) (off : ℤ) {s : ℝ}
     (hs : s = Real.sin (val x + off * Real.pi / 128)) (hs1 : 1 / 2 ^ 61 ≤ |s|)
     (hs2 : |val x| < 2 ^ 29 → |val x| ≤ 2 ^ 84 * |s|) :
     ∃ (K : ℤ) (r : ℝ), ((ahRed m x).1.toNat : ℤ) % 256 = K % 256 ∧ Fin64 (ahRed m x).2.1 ∧
