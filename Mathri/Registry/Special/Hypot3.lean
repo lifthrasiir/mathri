@@ -8,6 +8,7 @@ public import Mathri.Special.Hypot3.Promise
 public import Mathri.Special.Hypot3.F32.CR.Gen
 public import Mathri.Special.Hypot3.F32.IN.Gen
 public import Mathri.Special.Hypot3.F64.P0.Gen
+public import Mathri.Special.Hypot3.F32.IN.AnyMode
 
 @[expose] public section
 
@@ -30,6 +31,9 @@ def hypot3 : Fam where
 def hypot3Entries : Entries where
   fams := [hypot3f, hypot3]
   inFams := [⟨Hypot3.hypot3fIn, Hypot3.ofHypot3fIn Hypot3.F32.IN.Gen.hypot3f_in⟩]
+  -- what the interval versions try in the caller's mode outside round-to-nearest
+  tryInsNoFma := [Hypot3.F32.IN.AnyMode.hypot3fTryIn]
+  altInsFma := [("hypot3f_in", .both [1, 4, 8, 16])]
   dirs32Of3 := [
     ⟨"hypot3f", .mk Hypot3.norm3, fun _ _ _ => True, Hypot3.hypot3fIn,
       Hypot3.ofHypot3fIn Hypot3.F32.IN.Gen.hypot3f_in,

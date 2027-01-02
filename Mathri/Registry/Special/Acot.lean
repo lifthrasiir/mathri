@@ -9,6 +9,7 @@ public import Mathri.Special.Acot.Promise
 public import Mathri.Special.Acot.F32.CR.Gen
 public import Mathri.Special.Acot.F32.IN.Gen
 public import Mathri.Special.Acot.F64.P0.Gen
+public import Mathri.Special.Acot.F32.IN.AnyMode
 
 @[expose] public section
 
@@ -26,6 +27,9 @@ def acotEntries : Entries where
       ladder := [prog Acot.ofAcot Acot.F64.P0.Gen.certified]
       ladderNoFma := [prog Acot.ofAcot Acot.F64.P0.Gen.certified] }]
   inFams := [⟨Acot.acotfIn, Acot.ofAcotfIn Acot.F32.IN.Gen.certified⟩]
+  -- what the interval versions try in the caller's mode outside round-to-nearest
+  tryIns := [Acot.F32.IN.AnyMode.acotfTryInFma]
+  tryInsNoFma := [Acot.F32.IN.AnyMode.acotfTryIn]
   dirs32 := [⟨"acotf", .mk Acot.acotR, fun v => v ≠ 0, Acot.acotfIn,
     Acot.ofAcotfIn Acot.F32.IN.Gen.certified,
     fun _ h x hx hd => by rw [Erased.out_mk]; exact h.1 x hx hd⟩]

@@ -54,7 +54,7 @@ private theorem w1 : Fin32 (ExecFloat.Binary.ofNatBits 0x3f800000) ∧
   exact ⟨this.1, by rw [this.2]; norm_num⟩
 
 /-- The two arguments on a finite `x`. -/
-private theorem args_spec {x : Binary32} (hx : Fin32 x) :
+theorem args_spec {x : Binary32} (hx : Fin32 x) :
     Fin32 (one32 x) ∧ val (one32 x) ≠ 0 ∧ Fin32 (ExecFloat.Binary.abs x) ∧
       val (ExecFloat.Binary.abs x) = |val x| ∧
       (val x ≠ 0 → Mathri.Real.atan2R (val (one32 x)) |val x| = acotR (val x)) := by

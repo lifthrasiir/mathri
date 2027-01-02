@@ -32,5 +32,8 @@ keeps its accuracy, and its special values are those of `acot`. The programs (`M
 `Mathri/Special/Acot/F64/Fn.lean`) call `atan2f_cr`, `atan2f_in` and `atan2_p0` without FMA
 ([atan2f.md](atan2f.md), [atan2.md](atan2.md)).
 
+In the directed modes `acotf_in`, and `acotf_cr` by its ends, try the program of `atan2f_in` for these modes on `(±1, |x|)`,
+[without a change of mode](../DEVELOPING.md#ends-cut-from-a-kernel-or-nan) (`Mathri/Special/Acot/F32/IN/AnyMode.lean`).
+
 The binary32 programs add no axiom of their own: those of `atan2f` were decided for every pair of finite
 nonzero binary32 (`tools/tmd/tmd_atan2f.c`), the pairs `(±1, |x|)` among them.

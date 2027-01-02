@@ -32,7 +32,10 @@ Neither has an axiom (`Mathri/Special/Hypot3`).
   root is just above `h`, too near for that test; so the sum is raised to `h²·(1 + 2⁻²⁶)` where it is smaller, which stays
   inside the interval from `h` to the next float. Otherwise (a root that is a float, or as near to one, two zeros, results
   below `2⁻¹²⁴`) a cold path finds the side of the root from the `_cr` result `c` as for a midpoint, with `c` in place of
-  `m`: the ends are `c` and its neighbour on that side, and `[max, +∞]` above the largest float.
+  `m`: the ends are `c` and its neighbour on that side, and `[max, +∞]` above the largest float. In the directed modes the
+  root of the sum, each operation in the caller's mode, comes first
+  [without a change of mode](../DEVELOPING.md#ends-cut-from-a-kernel-or-nan) (`AnyMode.lean`); where one argument is more
+  than about `2¹²` times the others, the ends are its magnitude and the float above it.
 * **binary64** (`_p0`, within one ulp): `a` is the largest magnitude, chosen by selects, and `b`, `c` the others. The
   squares and their errors (FMA, or Dekker's split without it), and the exact errors of the two additions, give the
   radicand to within `2⁻¹⁰¹`, relatively, before its square root. One test sends `a` outside `[2⁻³⁰⁰, 2³⁰⁰)` and every

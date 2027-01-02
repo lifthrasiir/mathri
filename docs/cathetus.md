@@ -29,7 +29,9 @@ Neither has an axiom (`Mathri/Special/Cathetus`). The difficulty is the cancella
 * **binary32** (`_in`, and `_cr` in RD, RU and RZ) takes the `_cr` result `c`, the float nearest the root `h`, and
   finds the side of `h` from the exact sign of `x² - y² - c²`: with `s` the rounded `x² - y²` and `sl` its exact error,
   it is the sign of `(s - c²) + sl`, whose first difference is exact. The ends are `c` and its neighbour on that side
-  (`Mathri/Special/Cathetus/F32/IN`).
+  (`Mathri/Special/Cathetus/F32/IN`). In RD, RU and RZ it first tries the word of `√((a - b)(a + b))`, each operation in
+  the caller's mode, [without a change of mode](../DEVELOPING.md#ends-cut-from-a-kernel-or-nan) (`AnyMode.lean`); where
+  `|y| < 2⁻¹²·|x|`, about, the ends are `|x|` and the float below it.
 * **binary64** (`_p0`, within one ulp) writes `x² - y² = (x - y)(x + y)`. With `a = |x| > b = |y|`, both factors are split
   without error, `s + sl = a - b` and `t + tl = a + b`, and `s·t + (s·tl + sl·t)` is within `2⁻¹⁰¹` of the product,
   relatively, so that its square root is within one ulp. With FMA this is two FMA operations; without, `s·t` takes

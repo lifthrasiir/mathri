@@ -9,6 +9,7 @@ public import Mathri.Special.Cathetus.F32.CR.Gen
 public import Mathri.Special.Cathetus.F32.IN.Gen
 public import Mathri.Special.Cathetus.F64.P0.Gen
 public import Mathri.Special.Cathetus.F64.AnyMode
+public import Mathri.Special.Cathetus.F32.IN.AnyMode
 
 @[expose] public section
 
@@ -33,6 +34,9 @@ def cathetusEntries : Entries where
   inFams := [⟨Cathetus.cathetusfIn, Cathetus.ofCathetusfIn Cathetus.F32.IN.Gen.cathetusf_in⟩]
   -- what `mathri_cathetus_p0` runs outside round-to-nearest, with FMA
   tryModes := [Cathetus.F64.AnyMode.alt]
+  -- what the interval versions try in the caller's mode outside round-to-nearest
+  tryInsNoFma := [Cathetus.F32.IN.AnyMode.cathetusfTryIn]
+  altInsFma := [("cathetusf_in", .both [1, 4, 8, 16])]
   dirs32Of2 := [
     ⟨"cathetusf", .mk Cathetus.cath, fun x y => |y| ≤ |x|, Cathetus.cathetusfIn,
       Cathetus.ofCathetusfIn Cathetus.F32.IN.Gen.cathetusf_in,
