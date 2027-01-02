@@ -6575,6 +6575,7 @@ public import Mathri.Special.Sinmx.F64.AnyMode.Inst
 public import Mathri.Special.Sinmx.F64.AnyMode.Ker
 public import Mathri.Special.Sinmx.F64.AnyMode.Spec
 public import Mathri.Special.Sincpi.F32.P0.Any
+public import Mathri.Special.Sincpi.F32.IN.AnyMode
 public import Mathri.Special.Trigamma.F32.P0.Any
 public import Mathri.Special.Acot.F32.IN.AnyMode
 public import Mathri.Special.Asec.F32.IN.AnyKer
@@ -6591,6 +6592,10 @@ public import Mathri.Special.Beta.F32.Row
 public import Mathri.Special.Beta.F32.RowEval
 public import Mathri.Special.Beta.F32.RowSpec
 public import Mathri.Special.Cathetus.F32.IN.AnyMode
+public import Mathri.Special.Deg.F32.IN.AnyMode
+public import Mathri.Special.Deg.F32.IN.AnyModeExact
+public import Mathri.Special.Deg.F32.IN.AnyModeFma
+public import Mathri.Special.Deg.F32.IN.AnyModeRows
 public import Mathri.Special.Hypot3.F32.IN.AnyFn
 public import Mathri.Special.Hypot3.F32.IN.AnyMode
 public import Mathri.Special.Rerf.F32.IN.AnyMode

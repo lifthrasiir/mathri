@@ -614,7 +614,7 @@ private theorem no_grid {v : ℝ} (h0 : 0 < |v|) (h1 : |v| < 1 / 2 ^ 149) (z : B
   omega
 
 /-- The ends of `dgTinyF` around a value between 0 and `2^-149` in magnitude, of the sign of `x`. -/
-private theorem dgTiny_enclX {ux : BitVec 32} {v : ℝ} (h0 : 0 < |v|) (h1 : |v| < 1 / 2 ^ 149)
+theorem dgTiny_enclX {ux : BitVec 32} {v : ℝ} (h0 : 0 < |v|) (h1 : |v| < 1 / 2 ^ 149)
     (hs : if ux.toNat < (0x80000000#32).toNat then 0 < v else v < 0) :
     F32.EnclX (dgTinyF ux).1 (dgTinyF ux).2.1 v := by
   unfold dgTinyF
@@ -633,7 +633,7 @@ private theorem dgTiny_enclX {ux : BitVec 32} {v : ℝ} (h0 : 0 < |v|) (h1 : |v|
     decide +kernel
 
 /-- `sin θ` and `tan θ` between `θ(1 - 2^-100)` and `θ(1 + 2^-100)` for a tiny `θ`. -/
-private theorem tiny_fn {fn : PiFn} (hc : fn ≠ .cos) {A : ℝ} (h0 : 0 < A) (h1 : A ≤ 1 / 2 ^ 60) :
+theorem tiny_fn {fn : PiFn} (hc : fn ≠ .cos) {A : ℝ} (h0 : 0 < A) (h1 : A ≤ 1 / 2 ^ 60) :
     Real.pi * A * (1 - 1 / 2 ^ 100) ≤ pifR fn A ∧ pifR fn A ≤ Real.pi * A * (1 + 1 / 2 ^ 100) := by
   set t := Real.pi * A with ht
   have hpi := Real.pi_pos

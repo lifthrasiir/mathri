@@ -35,8 +35,10 @@ def wMH : Nat := 0xc036800000000000
 
 /-! ## The program -/
 
-/-- The reduction and the value of the binary32 `a`, in the context `[aw, ux, x]`. -/
-def mainIR (W : CRWords) (fn : PiFn) : Exp [.u32, .u32, .f32] .f32 :=
+/-- The reduction of the binary32 `a`, then `g` with the index at variable 0 and `t` at variable 1, in
+the context `[aw, ux, x]`. -/
+def redWith {t : Ty} (g : Exp [.u32, .f64, .f64, .f64, .f64, .f64, .f32, .u32, .u32, .f32] t) :
+    Exp [.u32, .u32, .f32] t :=
   .let_ "a" (.ofBits (v# 0))
   (.note (.rem "r = a below 2^30, a - 360n from there on (exact in every mode).") <|
   .let_ "r" dgRIR
@@ -49,8 +51,11 @@ def mainIR (W : CRWords) (fn : PiFn) : Exp [.u32, .u32, .f32] .f32 :=
   (.note (.rem "t = (32r - 45K)/45; i = low word of kf, the table index.") <|
   .let_ "t" (.div64 (.sub64 (.mul64 (v# 3) (.f64 w32)) (.mul64 (.sub64 (v# 0) (.f64 wC)) (.f64 w45)))
     (.f64 w45))
-  (.let_ "i" (.trunc (.bits64 (v# 1)))
-    (pfRndIR fn (pfValIRG KerImpl.plain W fn))))))))
+  (.let_ "i" (.trunc (.bits64 (v# 1))) g))))))
+
+/-- The reduction and the value of the binary32 `a`, in the context `[aw, ux, x]`. -/
+def mainIR (W : CRWords) (fn : PiFn) : Exp [.u32, .u32, .f32] .f32 :=
+  redWith (pfRndIR fn (pfValIRG KerImpl.plain W fn))
 
 /-- The whole program, `[x]`. -/
 def anyIR (W : CRWords) (fn : PiFn) : Exp [.f32] .f32 :=
@@ -128,7 +133,8 @@ theorem mainIR_evalM (m : Mode) (W : CRWords) (fn : PiFn) (aw ux : BitVec 32)
     (mainIR W fn).evalM m (fun w => ExecFloat.Binary.ofNatBits w)
         (.cons aw (.cons ux (.cons x .nil))) =
       posM m W fn (ExecFloat.Binary.ofNatBits aw.toNat) := by
-  simp only [mainIR, Exp.evalM, Env.get, rIR_evalM, rndIR_evalM, valIR_evalM, decide_eq_true_eq]
+  simp only [mainIR, redWith, Exp.evalM, Env.get, rIR_evalM, rndIR_evalM, valIR_evalM,
+    decide_eq_true_eq]
   rfl
 
 /-- The program in the mode `m`. -/

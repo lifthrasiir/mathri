@@ -11,6 +11,7 @@ public import Mathri.Special.Deg.Promise
 public import Mathri.Special.Deg.F32.Inst
 public import Mathri.Special.Deg.F32.IN.Inst
 public import Mathri.Special.Deg.F32.P0.Any
+public import Mathri.Special.Deg.F32.IN.AnyModeFma
 
 @[expose] public section
 
@@ -55,6 +56,9 @@ def degEntries : Entries where
   inFams := [⟨Deg.deg32In .sin, Deg.ofDeg32In Deg.F32.IN.Inst.sindf_in⟩,
     ⟨Deg.deg32In .cos, Deg.ofDeg32In Deg.F32.IN.Inst.cosdf_in⟩,
     ⟨Deg.deg32In .tan, Deg.ofDeg32In Deg.F32.IN.Inst.tandf_in⟩]
+  -- what the interval versions try in the caller's mode outside round-to-nearest
+  tryIns := [.sin, .cos, .tan].map Deg.F32.IN.AnyMode.tryInFma
+  tryInsNoFma := [.sin, .cos, .tan].map Deg.F32.IN.AnyMode.tryIn
   dirs32 := [Deg.degDir32 Deg.F32.IN.Inst.sindf_in, Deg.degDir32 Deg.F32.IN.Inst.cosdf_in,
     Deg.degDir32 Deg.F32.IN.Inst.tandf_in]
   anyModes32 := [Deg.F32.P0.Any.alt .sin, Deg.F32.P0.Any.alt .cos, Deg.F32.P0.Any.alt .tan]

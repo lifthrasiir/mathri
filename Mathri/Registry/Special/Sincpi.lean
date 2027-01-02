@@ -11,6 +11,7 @@ public import Mathri.Special.Sincpi.F32.P0.Row
 public import Mathri.Special.Sincpi.F32.CR.Gen
 public import Mathri.Special.Sincpi.F32.IN.Gen
 public import Mathri.Special.Sincpi.F64.P0.Gen
+public import Mathri.Special.Sincpi.F32.IN.AnyMode
 
 @[expose] public section
 
@@ -40,6 +41,9 @@ def sincpiEntries : Entries where
   anyModes32 := [Sincpi.F32.P0.Row.any, Sincpi.F32.P0.Any.alt]
   altModes32NoFma := [Sincpi.F32.P0.Any.altP0NoFma]
   inFams := [⟨Sincpi.sincpifIn, Sincpi.ofSincpifIn Sincpi.F32.IN.Gen.certified Sincpi.F32.IN.NoFma.certified⟩]
+  -- what the interval versions try in the caller's mode outside round-to-nearest
+  tryIns := [Sincpi.F32.IN.AnyMode.tryInFma]
+  tryInsNoFma := [Sincpi.F32.IN.AnyMode.tryIn]
   dirs32 := [⟨"sincpif", .mk Sincpi.sincpiR, fun _ => True, Sincpi.sincpifIn,
     Sincpi.ofSincpifIn Sincpi.F32.IN.Gen.certified Sincpi.F32.IN.NoFma.certified,
     fun _ h x hx _ => by rw [Erased.out_mk]; exact h.1 x hx⟩]

@@ -65,6 +65,8 @@ They are exceptions of the programs, looked up by a perfect hash. Most of those 
 
 The interval versions leave out of their axioms the points where the result is rational, `0`, `±1/2`, `±1` or a pole. The exact numerator `y` and the entry `K` tell them: `y = 0` on an entry `0 mod 64` (`0 mod 32` for `tand`), or `y = ±15`, a third of a table step, next to 30 and 150 degrees modulo 180 (60 and 120 for `cosd`). There both ends are the result itself. `cosd` below `2^-7` returns `[1⁻, 1]`, and `sind` and `tand` below `29·2^-149`, where the result is under half the least subnormal, `[+0, 2^-149]` or its negation.
 
+Outside round-to-nearest they first try a shorter program in the caller's mode, [without a change of mode](../DEVELOPING.md#ends-cut-from-a-kernel-or-nan): the exact reduction, then with FMA the rows of `sinpif` and `tanpif`, without it the kernel of `p0` ([`Mathri/Special/Deg/F32/IN/AnyMode.lean`](../Mathri/Special/Deg/F32/IN/AnyMode.lean), `AnyModeFma.lean`). Where the value is too near a binary32 it tests exactly for the rational results (`AnyModeExact.lean`) and leaves the rest, and the poles, to the program above: under 0.01% of the inputs of every magnitude. Only `|x| < 2^-113` of `sind` and `tand`, the ends of `x·π/180`, needs an axiom, `sindf_in_tmd` or `tandf_in_tmd`; the three functions share the theorem, so that it names both for `cosd` too.
+
 ## Tests
 
 [`tests/ext_deg.c`](../tests/ext_deg.c) compares every name and its SPMD versions with MPFR's `mpfr_sinu`, `mpfr_cosu` and `mpfr_tanu`, in the four rounding modes, on random inputs over the whole range and over `±720`, and at the multiples of 15 degrees where the result is rational, up to `2^127`.

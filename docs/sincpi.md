@@ -71,6 +71,8 @@ Without FMA both run the binary64 `mathri_sincpi_p0` below on the exact binary64
   above the function.
 * `_in`: the listed inputs are kept as exceptions; `[1⁻, 1]` below `2^-14`, two zeros at the nonzero integers. The
   directed modes of `_cr` take their results from its ends.
+* In the directed modes `_in` first tries the quotient in the caller's mode, [without a change of mode](../DEVELOPING.md#ends-cut-from-a-kernel-or-nan)
+  (`Mathri/Special/Sincpi/F32/IN/AnyMode.lean`), with no axiom: the sine of the rows with FMA, that of `_p0_any` without.
 
 ## The binary64 program
 

@@ -62,16 +62,17 @@ private theorem rndInf_fin {q : Binary64} (hq : Fin64 q) : pfRndInf q = F32.rndW
   have h2 := (Mathri.F64.fin_iff_word64 q).1 hq
   omega
 
-/-- The bound of the value. -/
-private theorem val_spec (m : Mode) (fn : PiFn) {A : ℝ} {K : ℤ} {i : BitVec 32}
+/-- The bound of the value: within `6τ` of `f`, where `f` is at least `L` and `τL ≥ 2^-188`. -/
+theorem val_spec (m : Mode) (fn : PiFn) {A τ L : ℝ} {K : ℤ} {i : BitVec 32} (τ0 : 1 / 2 ^ 46 ≤ τ)
+    (τ1 : τ ≤ 1 / 2 ^ 30) (hτL : 1 / 2 ^ 188 ≤ τ * L)
     (hi : i.toNat % 256 = (K % 256).toNat) {t : Binary64} (ht : Fin64 t)
     (htv : |val t - (128 * A - K)| ≤ 2 * u * |128 * A - K| + 1 / 2 ^ 200)
     (hT : |128 * A - K| ≤ 1 / 2 + 1 / 2 ^ 20)
-    (hlow : 1 / 2 ^ 156 ≤ |pifR .sin A| ∨ fn = .cos)
+    (hlow : L ≤ |pifR .sin A| ∨ fn = .cos)
     (hlowc : fn ≠ .sin → 1 / 2 ^ 25 ≤ |Real.cos (Real.pi * A)|)
-    (htan : fn = .tan → 1 / 2 ^ 156 ≤ |Real.tan (Real.pi * A)|) :
+    (htan : fn = .tan → L ≤ |Real.tan (Real.pi * A)|) :
     Fin64 (pfValGM m (KerImpl.plain.F m) W fn t i) ∧
-      |val (pfValGM m (KerImpl.plain.F m) W fn t i) - pifR fn A| ≤ 1 / 2 ^ 26 * |pifR fn A| := by
+      |val (pfValGM m (KerImpl.plain.F m) W fn t i) - pifR fn A| ≤ 6 * τ * |pifR fn A| := by
   obtain ⟨hP, ⟨hard, hW⟩, hencl, hoc, hos⟩ := (ok_p0 .sin).inst
   have harg : Real.pi * A * (128 / Real.pi) - K = 128 * A - K := by
     have := Real.pi_pos.ne'
@@ -103,39 +104,45 @@ private theorem val_spec (m : Mode) (fn : PiFn) {A : ℝ} {K : ℤ} {i : BitVec 
   have tiny : 3 * (Real.pi / 128 * (1 / 2 ^ 200)) + 1 / 2 ^ 189 ≤ 1 / 2 ^ 188 := by
     linarith only [Real.pi_lt_four]
   -- the relative error of the kernel
-  have rel : ∀ R v : ℝ, 1 / 2 ^ 156 ≤ |R| →
+  have τp : 0 < τ := lt_of_lt_of_le (by positivity) τ0
+  have c46 : (200 : ℝ) / 2 ^ 54 ≤ τ := le_trans (by norm_num) τ0
+  have rel : ∀ R v : ℝ, 1 / 2 ^ 188 ≤ τ * |R| →
       |v - R| ≤ 200 / 2 ^ 54 * |R| + 3 * (Real.pi / 128 * (1 / 2 ^ 200)) + 1 / 2 ^ 189 →
-      |v - R| ≤ 1 / 2 ^ 31 * |R| := fun R v hR hv => by linarith only [hR, hv, tiny]
+      |v - R| ≤ 2 * τ * |R| := fun R v hR hv => by
+    have := mul_le_mul_of_nonneg_right c46 (abs_nonneg R)
+    linarith only [hR, hv, tiny, this]
+  have ofL : ∀ R : ℝ, L ≤ |R| → 1 / 2 ^ 188 ≤ τ * |R| := fun R h =>
+    hτL.trans (mul_le_mul_of_nonneg_left h τp.le)
   have hC : 1 / 2 ^ 25 ≤ |Real.cos (Real.pi * A)| → _ := fun h =>
-    rel _ _ (le_trans (by norm_num) h) ec
+    rel _ _ (le_trans (by norm_num) (mul_le_mul τ0 h (by positivity) τp.le)) ec
+  have six : ∀ R : ℝ, 2 * τ * |R| ≤ 6 * τ * |R| := fun R =>
+    mul_le_mul_of_nonneg_right (by linarith only [τp]) (abs_nonneg _)
   cases fn with
   | sin =>
-    have hS : 1 / 2 ^ 156 ≤ |Real.sin (Real.pi * A)| := hlow.resolve_right (by decide)
+    have hS : L ≤ |Real.sin (Real.pi * A)| := hlow.resolve_right (by decide)
     obtain ⟨f, e⟩ := clean_spec fs
     refine ⟨f, ?_⟩
-    change |val (pfClean _) - Real.sin (Real.pi * A)| ≤ 1 / 2 ^ 26 * |Real.sin (Real.pi * A)|
+    change |val (pfClean _) - Real.sin (Real.pi * A)| ≤ 6 * τ * |Real.sin (Real.pi * A)|
     rw [e]
-    exact (rel _ _ hS es).trans
-      (mul_le_mul_of_nonneg_right (by norm_num) (abs_nonneg _))
+    exact (rel _ _ (ofL _ hS) es).trans (six _)
   | cos =>
     obtain ⟨f, e⟩ := clean_spec fc
     refine ⟨f, ?_⟩
-    change |val (pfClean _) - Real.cos (Real.pi * A)| ≤ 1 / 2 ^ 26 * |Real.cos (Real.pi * A)|
+    change |val (pfClean _) - Real.cos (Real.pi * A)| ≤ 6 * τ * |Real.cos (Real.pi * A)|
     rw [e]
-    exact (hC (hlowc (by decide))).trans
-      (mul_le_mul_of_nonneg_right (by norm_num) (abs_nonneg _))
+    exact (hC (hlowc (by decide))).trans (six _)
   | tan =>
-    have hS : 1 / 2 ^ 156 ≤ |Real.sin (Real.pi * A)| := hlow.resolve_right (by decide)
+    have hS : L ≤ |Real.sin (Real.pi * A)| := hlow.resolve_right (by decide)
     have hC25 := hlowc (by decide)
-    have hT156 := htan rfl
-    rw [Real.tan_eq_sin_div_cos] at hT156
+    have hTL := htan rfl
+    rw [Real.tan_eq_sin_div_cos] at hTL
     obtain ⟨sf, se⟩ := clean_spec fs
     obtain ⟨cf, ce⟩ := clean_spec fc
     change Fin64 (pfDiv64M m (pfClean _) (pfClean _)) ∧
       |val (pfDiv64M m (pfClean _) (pfClean _)) - Real.tan (Real.pi * A)| ≤
-        1 / 2 ^ 26 * |Real.tan (Real.pi * A)|
+        6 * τ * |Real.tan (Real.pi * A)|
     rw [Real.tan_eq_sin_div_cos]
-    have hs := rel _ _ hS es
+    have hs := rel _ _ (ofL _ hS) es
     have hc := hC hC25
     rw [← se] at hs
     rw [← ce] at hc
@@ -146,23 +153,28 @@ private theorem val_spec (m : Mode) (fn : PiFn) {A : ℝ} {K : ℤ} {i : BitVec 
     have hC0 : 0 < |C| := lt_of_lt_of_le (by norm_num) hC25
     have hCne : C ≠ 0 := abs_pos.1 hC0
     have hS1 : |S| ≤ 1 := Real.abs_sin_le_one _
-    have hc1 : (1 - 1 / 2 ^ 31) * |C| ≤ |val c| := by
+    have τ2 : 2 * τ ≤ 1 / 2 ^ 29 := le_trans (mul_le_mul_of_nonneg_left τ1 (by norm_num)) (by norm_num)
+    have τC := mul_le_mul_of_nonneg_right τ2 (abs_nonneg C)
+    have hc1 : (1 - 2 * τ) * |C| ≤ |val c| := by
       have := abs_sub_abs_le_abs_sub C (val c); rw [abs_sub_comm] at this
       linarith only [this, hc]
-    have hc26 : 1 / 2 ^ 26 ≤ |val c| := by linarith only [hc1, hC25]
+    have hc26 : 1 / 2 ^ 26 ≤ |val c| := by linarith only [hc1, hC25, τC]
     have hc0 : val c ≠ 0 := abs_pos.1 (lt_of_lt_of_le (by norm_num) hc26)
     have hs2 : |val s| ≤ 2 := by
-      have := abs_sub_abs_le_abs_sub (val s) S; linarith only [this, hs, hS1]
+      have := abs_sub_abs_le_abs_sub (val s) S
+      have τS := mul_le_mul τ2 hS1 (abs_nonneg _) (by norm_num)
+      linarith only [this, hs, hS1, τS]
     have hQ : |val s / val c| ≤ 2 ^ 27 := by
       rw [abs_div, div_le_iff₀ (lt_of_lt_of_le (by norm_num) hc26)]
       linarith only [hs2, hc26]
-    obtain ⟨fq, eq⟩ := divM_err m sf cf hc0 (big (hQ.trans (by norm_num)))
+    obtain ⟨fq, hq⟩ := divM_err m sf cf hc0 (big (hQ.trans (by norm_num)))
     refine ⟨fq, ?_⟩
     set T := S / C with hTd
-    have hd : |val s / val c - T| ≤ 1 / 2 ^ 30 * (1 + 1 / 2 ^ 20) * |T| := by
+    have hT0 := abs_nonneg T
+    have hd : |val s / val c - T| ≤ 9 / 2 * τ * |T| := by
       have e : (val s / val c - T) * val c = (val s - S) - T * (val c - C) := by
         rw [hTd]; field_simp; ring
-      have h1 : |val s / val c - T| * |val c| ≤ 2 / 2 ^ 31 * |T| * |C| := by
+      have h1 : |val s / val c - T| * |val c| ≤ 4 * τ * |T| * |C| := by
         rw [← abs_mul, e]
         refine (abs_sub _ _).trans ?_
         have hST : |S| = |T| * |C| := by rw [hTd, abs_div]; field_simp
@@ -170,26 +182,48 @@ private theorem val_spec (m : Mode) (fn : PiFn) {A : ℝ} {K : ℤ} {i : BitVec 
         rw [← abs_mul] at h2
         rw [hST] at hs
         linarith only [hs, h2]
-      have h3 : |val s / val c - T| * ((1 - 1 / 2 ^ 31) * |C|) ≤ 2 / 2 ^ 31 * |T| * |C| :=
+      have h3 : |val s / val c - T| * ((1 - 2 * τ) * |C|) ≤ 4 * τ * |T| * |C| :=
         (mul_le_mul_of_nonneg_left hc1 (abs_nonneg _)).trans h1
-      have h4 : |val s / val c - T| * (1 - 1 / 2 ^ 31) ≤ 2 / 2 ^ 31 * |T| := by
+      have h4 : |val s / val c - T| * (1 - 2 * τ) ≤ 4 * τ * |T| := by
         refine le_of_mul_le_mul_right ?_ hC0
         rw [mul_assoc]; exact h3
-      linarith only [h4, abs_nonneg T, abs_nonneg (val s / val c - T)]
+      have h5 : (8 : ℝ) / 9 ≤ 1 - 2 * τ := by linarith only [τ2]
+      have h6 := mul_le_mul_of_nonneg_left h5 (abs_nonneg (val s / val c - T))
+      linarith only [h4, h6]
     have hsc : |val s / val c| ≤ |T| + |val s / val c - T| := by
       have := abs_sub_abs_le_abs_sub (val s / val c) T; linarith only [this]
-    have := abs_add_le (val (pfDiv64M m s c) - val s / val c) (val s / val c - T)
+    have htri := abs_add_le (val (pfDiv64M m s c) - val s / val c) (val s / val c - T)
     rw [show val (pfDiv64M m s c) - val s / val c + (val s / val c - T) = val (pfDiv64M m s c) - T
-      by ring] at this
+      by ring] at htri
     have hu : 2 * u = 1 / 2 ^ 52 := by unfold u; norm_num
-    have hη : 2 * η ≤ 1 / 2 ^ 200 := by
+    have hη : 2 * η ≤ τ * |T| := by
+      refine le_trans ?_ (ofL _ hTL)
       unfold η
-      rw [show (1 : ℝ) / 2 ^ 200 = 2 * 2 ^ (-201 : ℤ) by norm_num]
+      rw [show (1 : ℝ) / 2 ^ 188 = 2 * 2 ^ (-189 : ℤ) by norm_num]
       exact mul_le_mul_of_nonneg_left
         (zpow_le_zpow_right₀ (by norm_num) (by norm_num)) (by norm_num)
-    rw [hu] at eq
-    change |val (pfDiv64M m s c) - val s / val c| ≤ _ at eq
-    linarith only [this, eq, hsc, hd, hη, hT156]
+    rw [hu] at hq
+    change |val (pfDiv64M m s c) - val s / val c| ≤ _ at hq
+    have h7 := mul_le_mul_of_nonneg_left hsc (by positivity : (0 : ℝ) ≤ 1 / 2 ^ 52)
+    have h8 : (1 : ℝ) / 2 ^ 52 * |val s / val c - T| ≤ 1 / 4 * (τ * |T|) := by
+      have := mul_le_mul_of_nonneg_left hd (by positivity : (0 : ℝ) ≤ 1 / 2 ^ 52)
+      refine this.trans ?_
+      have := mul_nonneg τp.le hT0
+      linarith only [this]
+    have h9 : (1 : ℝ) / 2 ^ 52 * |T| ≤ 1 / 4 * (τ * |T|) := by
+      have := mul_le_mul_of_nonneg_right
+        (show (1 : ℝ) / 2 ^ 52 ≤ 1 / 4 * τ from le_trans (by norm_num) (mul_le_mul_of_nonneg_left τ0
+          (by norm_num))) hT0
+      linarith only [this]
+    have hτT := mul_nonneg τp.le hT0
+    have h10 : |val (pfDiv64M m s c) - val s / val c| ≤ 3 / 2 * (τ * |T|) := by
+      refine hq.trans ((add_le_add h7 hη).trans ?_)
+      rw [mul_add]
+      linarith only [h8, h9]
+    have h11 : |val s / val c - T| ≤ 9 / 2 * (τ * |T|) := by rw [← mul_assoc]; exact hd
+    refine htri.trans ?_
+    rw [show 6 * τ * |T| = 3 / 2 * (τ * |T|) + 9 / 2 * (τ * |T|) by ring]
+    exact add_le_add h10 h11
 
 /-! ## The positive path -/
 
@@ -241,7 +275,8 @@ private theorem pos_acc (m : Mode) (fn : PiFn) {a : Binary32} (ha : F32.Fin32 a)
     have := mul_le_mul_of_nonneg_left (Real.abs_cos_le_one (Real.pi * (X / 180)))
       (by norm_num : (0 : ℝ) ≤ 1 / 2 ^ 156)
     linarith only [this, h1]
-  obtain ⟨vf, ve⟩ := val_spec m fn hidx hft htv hT
+  obtain ⟨vf, ve⟩ := val_spec m fn (τ := 1 / 2 ^ 31) (L := 1 / 2 ^ 156) (by norm_num) (by norm_num)
+    (by norm_num) hidx hft htv hT
     (by
       by_cases hc : fn = .cos
       · exact .inr hc
