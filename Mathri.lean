@@ -6365,10 +6365,17 @@ public import Mathri.Special.CompEllint2.F64.AnyMode.NoFma
 public import Mathri.Special.Cosm1.F32.P0.Any
 public import Mathri.Special.Cosm1.F64.P0.GenSpmd
 public import Mathri.Special.Cosm1.F64.Wide
+public import Mathri.Special.Cot.F32.CR.Front
+public import Mathri.Special.Cot.F32.CR.Mid
 public import Mathri.Special.Cot.F64.P0.GenSpmd
 public import Mathri.Special.Cot.F64.P0.Wide
+public import Mathri.Special.Cot.F32.IN.AnyKer
+public import Mathri.Special.Cot.F32.IN.AnyMode
+public import Mathri.Special.Cot.F32.IN.AnyTiny
+public import Mathri.Special.Cot.F32.IN.AnyTry
 public import Mathri.Special.Csc.F64.AnyMode.NoFma
 public import Mathri.Special.Csc.F64.AnyMode.NoFmaFn
+public import Mathri.Special.Csc.F32.IN.AnyMode
 public import Mathri.Special.Dawson.F64.AnyMode.NoFma
 public import Mathri.Special.Erfcx.F64.P3.NoFma
 public import Mathri.Special.Erfcx.F64.P3.NoFma.Err
@@ -6539,6 +6546,7 @@ public import Mathri.Special.Rgamma.F64.P2.AnyTiny
 public import Mathri.Special.Rgamma.F64.P2.AnyVal
 public import Mathri.Special.Sec.F64.AnyMode.NoFma
 public import Mathri.Special.Sec.F64.AnyMode.NoFmaFn
+public import Mathri.Special.Sec.F32.IN.AnyMode
 public import Mathri.Special.Sinc.F32.P0.Any
 public import Mathri.Special.Sinc.F64.AnyMode.Fma
 public import Mathri.Special.Sinc.F64.AnyMode.NoFma

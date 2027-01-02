@@ -25,7 +25,9 @@ The three functions are one quotient `N/D` (`Mathri.Special.Cot.Kind`), and shar
                             1 / crKer(t, i)                         (csc)
                             1 / crKer(t, i + 64)                    (sec)
 
-`t` and `i` come from the reductions of [`mathri_sinf_cr`](sinf.md) (Cody–Waite below `2^20`, 128-bit Payne–Hanek above), and `crKer` is its table kernel, `sin x` at the entry `i` and `cos x` at `i + 64`. `_cr` returns `round(y)`; `_in` returns the ends of `y`, by one comparison and two selects. The directed modes of `_cr` take the end of `_in` that the mode selects.
+`t` and `i` come from the reductions of [`mathri_sinf_cr`](sinf.md) (Cody–Waite below `2^20`, 128-bit Payne–Hanek above), and `crKer` is its table kernel, `sin x` at the entry `i` and `cos x` at `i + 64`. `_cr` returns `round(y)`; `_in` returns the ends of `y`, by one comparison and two selects. The directed modes of `_cr` take the end of `_in` that the mode selects. There `_in` first tries a shorter program [without a change of mode](../DEVELOPING.md#ends-cut-from-a-kernel-or-nan), with no axiom (`Mathri/Special/Cot/F32/IN/AnyMode.lean` and its like for `csc` and `sec`).
+
+With FMA, in round-to-nearest, a shorter path comes first where `2^-12 ≤ |x| < 2^20` ([`Mathri/Special/Cot/F32/CR/Front.lean`](../Mathri/Special/Cot/F32/CR/Front.lean)): a kernel on rows within `2^-42` of the function, and a test of the low 29 bits of its word, which tell whether a midpoint (for `_in`, a binary32) is that close. About one input in 65536 fails it and runs the program above, as does every input outside the range; the path itself needs no axiom.
 
 ## The proof
 
