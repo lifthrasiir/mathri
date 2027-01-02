@@ -7,7 +7,7 @@ program. `nfFix` is the faithful program, `nfCr` the correctly rounded one (`nfF
 -/
 module
 
-public import Mathri.Pow.F64.AnyMode.NoFma.Wide
+public import Mathri.Pow.F64.AnyMode.NoFma.Words
 public import Mathri.Pow.F64.AnyMode.OnN
 import Mathri.F64.Mode
 import Mathri.F64.SignBit
@@ -93,35 +93,9 @@ def nfCr : Fn2ND := onN 1#64 xNorm (v# 2) (onN 0#64 xNorm oneE ⟨"mathri_pown_c
 
 /-! ## The sign -/
 
-/-- `x^n` is negative: the sign of `x` and an odd `n`. -/
-def negN (x : Binary64) (n : BitVec 64) : Bool := (word64 x).msb && n.getLsbD 0
-
 /-- `w`, its sign flipped where `neg`. -/
 def flipB (neg : Bool) (w : Binary64) : Binary64 :=
   if neg then ExecFloat.Binary.ofNatBits (word64 w ^^^ 0x8000000000000000#64).toNat else w
-
-theorem sw_and (x : Binary64) (n : BitVec 64) :
-    (word64 x &&& (n <<< 63)) &&& wSgn = if negN x n then wSgn else 0#64 := by
-  have e : ∀ a b : BitVec 64, (a &&& (b <<< 63)) &&& wSgn = if a.msb && b.getLsbD 0 then wSgn else 0#64 := by
-    intro a b
-    apply BitVec.eq_of_getLsbD_eq
-    intro i hi
-    have s : wSgn.getLsbD i = decide (i = 63) := by
-      unfold wSgn
-      rw [show (0x8000000000000000#64) = BitVec.twoPow 64 63 from rfl, BitVec.getLsbD_twoPow]
-      by_cases h : i = 63
-      · subst h; rfl
-      · simp [h, Ne.symm h]
-    rw [BitVec.getLsbD_and, BitVec.getLsbD_and, BitVec.getLsbD_shiftLeft, s]
-    by_cases h : i = 63
-    · subst h
-      rw [BitVec.msb_eq_getLsbD_last]
-      cases ha : a.getLsbD 63 <;> cases hb : b.getLsbD 0 <;> simp [s]
-    · rw [decide_eq_false h, Bool.and_false]
-      split
-      · rw [s, decide_eq_false h]
-      · rw [BitVec.getLsbD_zero]
-  exact e _ _
 
 theorem flip_word (x : Binary64) (n : BitVec 64) (w : Binary64) :
     (ExecFloat.Binary.ofNatBits (word64 w ^^^ ((word64 x &&& (n <<< 63)) &&& wSgn)).toNat : Binary64) =
@@ -166,43 +140,7 @@ theorem sgOK_flip {X : ℝ} {h l tl : Binary64} (K : KerOK false X h l tl) (neg 
     rw [this, a]; exact S.err
   · rw [vl, a, a]; exact S.l_le
 
-/-- `x^n` from `|x|^n`. -/
-theorem zpow_sign {x : Binary64} (fx : Fin64 x) (_ : val x ≠ 0) (n : BitVec 64) :
-    val x ^ n.toInt = sg (negN x n) (|val x| ^ n.toInt) := by
-  have W := val_word_sign x fx
-  have w : (word64 x).toNat = ExecFloat.Binary.toNatBits x := by
-    rw [word64, BitVec.toNat_ofNat, Nat.mod_eq_of_lt (toNatBits_lt64 x)]
-  have m : (word64 x).msb = decide (2 ^ 63 ≤ ExecFloat.Binary.toNatBits x) := by
-    rw [BitVec.msb_eq_decide, w]
-  have o : n.getLsbD 0 = true ↔ Odd n.toInt := by
-    rw [BitVec.getLsbD, Nat.testBit_zero, decide_eq_true_eq, Int.odd_iff, BitVec.toInt_eq_toNat_cond]
-    split <;> omega
-  unfold negN
-  rw [m]
-  by_cases h : ExecFloat.Binary.toNatBits x < 2 ^ 63
-  · rw [decide_eq_false (not_le.2 h), Bool.false_and, abs_of_nonneg (W.1 h)]
-    rfl
-  have le : val x ≤ 0 := W.2.1 (not_lt.1 h)
-  rw [decide_eq_true (not_lt.1 h), Bool.true_and, abs_of_nonpos le]
-  cases hb : n.getLsbD 0
-  · have e : Even n.toInt := Int.not_odd_iff_even.1 fun c => by rw [o.2 c] at hb; cases hb
-    simp only [sg, Bool.false_eq_true, ite_false, e.neg_zpow]
-  · simp only [sg, ite_true, (o.1 hb).neg_zpow, neg_neg]
-
 /-! ## The guard -/
-
-/-- `|x|`. -/
-def axV (x : Binary64) : Binary64 := ExecFloat.Binary.ofNatBits (word64 x &&& wMag).toNat
-
-theorem axV_eq (x : Binary64) : axV x = ExecFloat.Binary.abs x := by
-  unfold axV
-  rw [abs_eq_word, word64, wMag, word64_abs_toNat]
-
-theorem word_axV (x : Binary64) : word64 (axV x) = word64 x &&& wMag := by
-  rw [axV_eq]
-  apply BitVec.eq_of_toNat_eq
-  rw [word64, word64, wMag, word64_abs_toNat, BitVec.toNat_ofNat, toNatBits_abs64, Nat.mod_eq_of_lt]
-  omega
 
 /-- What the guard gives. -/
 structure GdOK (x : Binary64) (n : BitVec 64) : Prop where

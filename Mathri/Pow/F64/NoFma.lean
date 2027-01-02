@@ -2,6 +2,7 @@
 The binary64 `pow`, `powr` and `pown` without FMA on the kernel in plain binary64 (`Mathri.Pow.F64.LiteRed`): `p12` and
 `p25`; and `p0`, `cr` and the interval versions on the kernel of `pow_cr`'s fast path (`Mathri.Pow.F64.CR.FastRed`). They
 call the FMA-free programs of `Mathri.Pow.F64.P0.Inst`, `CR.Inst` and `IN.Inst` cold.
+The interval versions have `Mathri.Pow.F64.IN.Outer` beside that kernel.
 -/
 module
 
@@ -9,6 +10,7 @@ public import Mathri.Pow.F64.LiteFns
 public import Mathri.Pow.F64.P0.Inst
 public import Mathri.Pow.F64.CR.Inst
 public import Mathri.Pow.F64.IN.Inst
+public import Mathri.Pow.F64.IN.Outer
 public import Mathri.Pow.F64.CR.DdData
 public import Mathri.Exp2.F64.P0.Data
 
@@ -57,7 +59,7 @@ def pow_cr : CertifiedPowCR :=
     "Mathri.Pow.F64.NoFma.pow_cr" CR.Inst.pow_crNoFma true
 
 def pow_in : CertifiedPowIn :=
-  Fs.powIn CR.DdData.ok Exp2.F64.P0.Data.tab256OK CR.DdData.expOK "mathri_pow_in" "pow_in_nofma_full"
+  IN.powIn CR.DdData.ok Exp2.F64.P0.Data.tab256OK CR.DdData.expOK "mathri_pow_in" "pow_in_nofma_full"
     "Mathri.Pow.F64.NoFma.pow_in" IN.Inst.pow_inNoFma true
 
 def powr_p0 : CertifiedPowr :=
@@ -69,7 +71,7 @@ def powr_cr : CertifiedPowrCR :=
     "Mathri.Pow.F64.NoFma.powr_cr" CR.Inst.powr_crNoFma true
 
 def powr_in : CertifiedPowrIn :=
-  Fs.powrIn CR.DdData.ok Exp2.F64.P0.Data.tab256OK CR.DdData.expOK "mathri_powr_in" "powr_in_nofma_full"
+  IN.powrIn CR.DdData.ok Exp2.F64.P0.Data.tab256OK CR.DdData.expOK "mathri_powr_in" "powr_in_nofma_full"
     "Mathri.Pow.F64.NoFma.powr_in" IN.Inst.powr_inNoFma true
 
 def pown_p0 : CertifiedPown :=
@@ -81,7 +83,7 @@ def pown_cr : CertifiedPownCR :=
     "Mathri.Pow.F64.NoFma.pown_cr" CR.Inst.pown_crNoFma true
 
 def pown_in : CertifiedPownIn :=
-  Fs.pownIn CR.DdData.ok Exp2.F64.P0.Data.tab256OK CR.DdData.expOK "mathri_pown_in" "pown_in_nofma_full"
+  IN.pownIn CR.DdData.ok Exp2.F64.P0.Data.tab256OK CR.DdData.expOK "mathri_pown_in" "pown_in_nofma_full"
     "Mathri.Pow.F64.NoFma.pown_in" IN.Inst.pown_inNoFma true
 
 end Mathri.Pow.F64.NoFma

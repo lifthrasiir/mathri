@@ -4845,6 +4845,7 @@ public import Mathri.Pow.F64.AnyMode.NoFma.Inst
 public import Mathri.Pow.F64.AnyMode.NoFma.Pown
 public import Mathri.Pow.F64.AnyMode.NoFma.Red
 public import Mathri.Pow.F64.AnyMode.NoFma.Spec
+public import Mathri.Pow.F64.AnyMode.NoFma.Words
 public import Mathri.Pow.F64.AnyMode.NoFma.Wide
 public import Mathri.Pow.F64.AnyMode.Parts
 public import Mathri.Pow.F64.AnyMode.Shift
@@ -4944,6 +4945,7 @@ public import Mathri.Pow.F64.IN.ExactSound
 public import Mathri.Pow.F64.IN.Fast
 public import Mathri.Pow.F64.IN.FastWrap
 public import Mathri.Pow.F64.IN.Fn
+public import Mathri.Pow.F64.IN.Outer
 public import Mathri.Pow.F64.IN.FnEval
 public import Mathri.Pow.F64.IN.FnN
 public import Mathri.Pow.F64.IN.FsInst

@@ -86,10 +86,11 @@ def tinyIn : Exp [.f64, .f64] (.tup [.f64, .f64]) :=
   (.tcons (.ite (.lt64 (.f64 0) (v# 0)) (.f64 0x3ff0000000000000) (.f64 0x3fefffffffffffff))
     (.tcons (.ite (.lt64 (.f64 0) (v# 0)) (.f64 0x3ff0000000000001) (.f64 0x3ff0000000000000)) .tnil))))
 
-theorem tiny_in {x y : Binary64} (h : tinyG.evalP P0 (.cons y (.cons x .nil)) = true) :
+/-- The ends for any finite `x > 0` but `1` and finite `y ≠ 0` with `|y·log2 x|` that small. -/
+theorem tinyIn_encl {x y : Binary64} (fx : Fin64 x) (x0 : 0 < val x) (fy : Fin64 y) (y0 : val y ≠ 0)
+    (x1 : val x ≠ 1) (t : |val y * Real.logb 2 (val x)| < 1 / 2 ^ 56) :
     EnclX (tinyIn.evalP P0 (.cons y (.cons x .nil))).1 (tinyIn.evalP P0 (.cons y (.cons x .nil))).2.1
       (powR (val x) (val y)) := by
-  obtain ⟨fx, x0, -, fy, y0, x1, t⟩ := tinyG_dom h
   have w0 : Fin64 (d64 0) ∧ val (d64 0) = 0 := by
     have := of_decodes (w := 0) (q := 0) (by decide +kernel)
     exact ⟨this.1, by rw [this.2]; norm_num⟩
@@ -120,5 +121,11 @@ theorem tiny_in {x y : Binary64} (h : tinyG.evalP P0 (.cons y (.cons x .nil)) = 
     exact a (k1 this)
   · rw [ite_eq_right g, ite_eq_right g]
     exact b (k2 fun h => g (decide_eq_true ((lt_iff w0.1 fu).2 (by rw [w0.2]; exact h))))
+
+theorem tiny_in {x y : Binary64} (h : tinyG.evalP P0 (.cons y (.cons x .nil)) = true) :
+    EnclX (tinyIn.evalP P0 (.cons y (.cons x .nil))).1 (tinyIn.evalP P0 (.cons y (.cons x .nil))).2.1
+      (powR (val x) (val y)) := by
+  obtain ⟨fx, x0, -, fy, y0, x1, t⟩ := tinyG_dom h
+  exact tinyIn_encl fx x0 fy y0 x1 t
 
 end Mathri.Pow.F64.Fs

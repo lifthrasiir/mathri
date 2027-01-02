@@ -277,21 +277,7 @@ private theorem tailN_evalM (m : Mode) (l h tl th ax : Binary64) (n : BitVec 64)
   have B : ∀ {Γ : List Ty} (e : Exp Γ .f64) (ρ : Env Γ),
       (Exp.bits64 e).evalM m P ρ = word64 (e.evalM m P ρ) := fun _ _ => rfl
   have S : (word64 x &&& (n <<< 63)) = 0#64 ↔ negN x n = false := by
-    have t : (n <<< 63) &&& wSgn = n <<< 63 := by
-      apply BitVec.eq_of_getLsbD_eq
-      intro i hi
-      have s : wSgn.getLsbD i = decide (i = 63) := by
-        unfold wSgn
-        rw [show (0x8000000000000000#64) = BitVec.twoPow 64 63 from rfl, BitVec.getLsbD_twoPow]
-        simp [eq_comm]
-      rw [BitVec.getLsbD_and, s, BitVec.getLsbD_shiftLeft]
-      by_cases c : i = 63
-      · simp [c]
-      · have : i < 63 := by omega
-        simp [this, c]
-    have e : word64 x &&& (n <<< 63) = if negN x n then wSgn else 0#64 := by
-      rw [← sw_and, BitVec.and_assoc, t]
-    rw [e]
+    rw [sw_eq]
     cases negN x n
     · exact iff_of_true rfl rfl
     · exact iff_of_false (by decide) (by decide)
