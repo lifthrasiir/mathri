@@ -51,6 +51,8 @@ listed.
   run in the kernel on this input, for both signs. Below `2^-14` it returns `RN(1 + x²) = 1`.
 * `_in`: two inputs are listed, which the program keeps as exceptions; `[1, 1⁺]` below `2^-12`, `[largest finite, +∞]` from the overflow
   threshold on. The directed modes of `_cr` take their results from its ends.
+* In the directed modes `_in` first tries `(E² - 1)/(2x·E)`, `E ≈ e^x`, and `1 + x²/6 + x⁴/120` below `2^-6`, in the caller's mode,
+  [without a change of mode](../DEVELOPING.md#ends-cut-from-a-kernel-or-nan) (`Mathri/Special/Sinhc/F32/IN/AnyMode.lean`), with no axiom.
 
 ## The binary64 program
 

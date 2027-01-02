@@ -6577,5 +6577,6 @@ public import Mathri.Special.Beta.F32.P0.Data
 public import Mathri.Special.Beta.F32.Row
 public import Mathri.Special.Beta.F32.RowEval
 public import Mathri.Special.Beta.F32.RowSpec
+public import Mathri.Special.Sinhc.F32.IN.AnyMode
 
 @[expose] public section
