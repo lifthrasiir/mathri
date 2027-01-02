@@ -90,18 +90,21 @@ def lg64IR (E : Fn1D) : Exp [.f64] .f64 :=
   (.ite (.eq (v# 0) (.word 0xfff0000000000000#64)) (.f64 0)
     (.ofBits64 (.word 0x7ff8000000000000#64)))))
 
-/-- `sp64`, in the context `[x]`. -/
-def sp64IR (E L : Fn1D) : Exp [.f64] .f64 :=
+/-- `sp64`, in the context `[x]`, with `E` and `L` called `nE` and `nL`. -/
+def sp64NamedIR (nE nL : String) (E L : Fn1D) : Exp [.f64] .f64 :=
   .let_ "" (.bits64 (v# 0))
   (.ite (.expect (.ult (.and (v# 0) (.word 0x7fffffffffffffff#64)) (.word 0x7ff0000000000000#64))
       true)
     (.ite (.lt64 (v# 1) (.f64 w40))
-      (.ite (.lt64 (v# 1) (.f64 wM40)) (callF "logistic_exp" E (v# 1))
-        (callF "logistic_log1p" L (callF "logistic_exp" E (v# 1))))
+      (.ite (.lt64 (v# 1) (.f64 wM40)) (callF nE E (v# 1))
+        (callF nL L (callF nE E (v# 1))))
       (v# 1))
   (.ite (.eq (v# 0) (.word 0x7ff0000000000000#64)) (v# 1)
   (.ite (.eq (v# 0) (.word 0xfff0000000000000#64)) (.f64 0)
     (.ofBits64 (.word 0x7ff8000000000000#64)))))
+
+/-- `sp64`, in the context `[x]`. -/
+def sp64IR (E L : Fn1D) : Exp [.f64] .f64 := sp64NamedIR "logistic_exp" "logistic_log1p" E L
 
 def logisticFn (E : Fn1D) (name : String) : Fn1D := ⟨name, lg64IR E⟩
 def log1pexpFn (E L : Fn1D) (name : String) : Fn1D := ⟨name, sp64IR E L⟩
@@ -116,7 +119,14 @@ theorem log1pexpFn_run (E L : Fn1D) (name : String) :
     (log1pexpFn E L name).run = sp64 E.run L.run := by
   funext x
   unfold log1pexpFn Fn1D.run Exp.eval
-  simp only [sp64IR, Exp.evalP, callF_eval]
+  simp only [sp64IR, sp64NamedIR, Exp.evalP, callF_eval]
+  rfl
+
+theorem sp64NamedFn_run (nE nL : String) (E L : Fn1D) (name : String) :
+    (Fn1D.mk name (sp64NamedIR nE nL E L)).run = sp64 E.run L.run := by
+  funext x
+  unfold Fn1D.run Exp.eval
+  simp only [sp64NamedIR, Exp.evalP, callF_eval]
   rfl
 
 /-! ## The word of `x` -/

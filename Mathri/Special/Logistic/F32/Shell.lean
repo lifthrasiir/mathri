@@ -1,10 +1,11 @@
 /-
-The promises of the binary32 programs of `Mathri.Special.Logistic.F32.Fn`, `_cr` (`Spec32CR`) and `_in`
-(`Spec32In`), in round-to-nearest, from the statement of the axioms (`FCell`), the checks of the
-exceptions and any `e^x` and `log(1 + x)` within one binary64 ulp: the binary64 `v` lies in the cell
-of the exact value (`Mathri.Special.Logistic.F32.Cell`), so its rounding is that of the exact value and its
-ends enclose it strictly. `log1pexp` from `24` on: `x < log1pexp x < x + 2^-30`, less than half an
-ulp above `x`. The special inputs by the word of `x`.
+The promises of the binary32 programs of `Mathri.Special.Logistic.F32.Fn`, `_cr` (`Spec32CR`) and
+`_in` (`Spec32In`), from the statement of the axioms (`FCell`), the checks of the exceptions and the
+kernels: `logistic`'s in every rounding mode, with an `e^x` within `15/4·2^-53` (`lg_rm`, `lg_in`),
+the others in round-to-nearest, with an `e^x` and a `log(1 + x)` within one binary64 ulp. In each,
+the binary64 `v` lies in the cell of the exact value (`Mathri.Special.Logistic.F32.Cell`), so its
+rounding is that of the exact value and its ends enclose it strictly. `log1pexp` from `24` on:
+`x < log1pexp x < x + 2^-30`, less than half an ulp above `x`. The special inputs by the word of `x`.
 -/
 module
 
@@ -68,9 +69,9 @@ theorem nan_word {x : Binary32} (hx : ExecFloat.Binary.isNaN x = true) :
 section
 variable {β : Type} {out : Binary64 → β} {c : BitVec 32 → β} {X : List (ℕ × ℕ)}
 
-theorem lgG_fin {E : Binary64 → Binary64} {x : Binary32} (hx : F32.Fin32 x) :
-    lgG E X out c x = if F32.val x = 0 then c 0x3f000000#32 else
-      out (lgV E X (BitVec.ofNat 32 (ExecFloat.Binary.toNatBits x)) (extF x)) := by
+theorem lgG_fin {md : IR.Mode} {E : Binary64 → Binary64} {x : Binary32} (hx : F32.Fin32 x) :
+    lgG md E X out c x = if F32.val x = 0 then c 0x3f000000#32 else
+      out (lgV md E X (BitVec.ofNat 32 (ExecFloat.Binary.toNatBits x)) (extF x)) := by
   have hb := F32.bits32_lt x
   have h1 := fin_word.1 hx
   obtain ⟨-, -, s3, s4⟩ := F32.val_word_sign x hx
@@ -78,6 +79,7 @@ theorem lgG_fin {E : Binary64 → Binary64} {x : Binary32} (hx : F32.Fin32 x) :
   have hz : ExecFloat.Binary.toNatBits x % 2 ^ 31 = 0 ↔ F32.val x = 0 :=
     ⟨s4, fun h => by by_contra h2; exact s3 h2 h⟩
   unfold lgG lgV
+  rw [extM_eq md hx]
   by_cases hm : lgMain (BitVec.ofNat 32 (ExecFloat.Binary.toNatBits x)) = true
   · have h0 : F32.val x ≠ 0 := by
       intro h
@@ -98,8 +100,8 @@ theorem lgG_fin {E : Binary64 → Binary64} {x : Binary32} (hx : F32.Fin32 x) :
       simp only [h, not_true, ite_false, e, ite_true]
     · simp only [h, not_false_eq_true, ite_true, ite_false]
 
-theorem lgG_nan {E : Binary64 → Binary64} {x : Binary32} (hx : ExecFloat.Binary.isNaN x = true) :
-    lgG E X out c x = c 0x7fc00000#32 := by
+theorem lgG_nan {md : IR.Mode} {E : Binary64 → Binary64} {x : Binary32}
+    (hx : ExecFloat.Binary.isNaN x = true) : lgG md E X out c x = c 0x7fc00000#32 := by
   have hb := F32.bits32_lt x
   have ha := F32.word_abs_toNat _ hb
   have h1 : 0x7f800000 < ExecFloat.Binary.toNatBits x % 2 ^ 31 := by
@@ -128,10 +130,10 @@ theorem lgG_nan {E : Binary64 → Binary64} {x : Binary32} (hx : ExecFloat.Binar
     rw [ha]; exact h1
   simp only [m, f, z, n, decide_false, decide_true, Bool.false_eq_true, ite_false, ite_true]
 
-theorem lgG_inf {E : Binary64 → Binary64} : lgG E X out c inf32 = c 0x3f800000#32 := by
+theorem lgG_inf {md : IR.Mode} {E : Binary64 → Binary64} : lgG md E X out c inf32 = c 0x3f800000#32 := by
   unfold lgG lgMain inf32; simp +decide only [ite_true, ite_false]
 
-theorem lgG_ninf {E : Binary64 → Binary64} : lgG E X out c ninf32 = c 0#32 := by
+theorem lgG_ninf {md : IR.Mode} {E : Binary64 → Binary64} : lgG md E X out c ninf32 = c 0#32 := by
   unfold lgG lgMain ninf32; simp +decide only [ite_false]
 
 theorem spG_fin {E L : Binary64 → Binary64} {big : BitVec 32 → β} {x : Binary32} (hx : F32.Fin32 x) :
@@ -298,26 +300,44 @@ theorem grid16 {a b : ℝ} (ha : F32.OnGrid a) (hb : F32.OnGrid b) (h1 : 16 ≤ 
 section
 variable {E L : Binary64 → Binary64} {X near : List (ℕ × ℕ)}
 
-theorem lg_cr (hE : ExpRel E 690) (hax : FCell LgDom logistic near)
+/-- **`logistic` is correctly rounded in every mode.** -/
+theorem lg_rm (md : IR.Mode) (hE : ExpRelW E 690) (hax : FCell LgDom logistic near)
+    (hX : excOK X near = true) (hC : excCover near X = true) (hT : excLt18 X = true)
+    {x : Binary32} (hx : F32.Fin32 x) :
+    F32.IsRound md (logistic (F32.val x)) (lgG md E X (rndM md) cF32 x) := by
+  rw [lgG_fin hx]
+  by_cases h0 : F32.val x = 0
+  · rw [ite_eq_left h0, h0, logistic_zero, ← half32_val.2]
+    have e : rndM md (f64w wHalf) = (cF32 0x3f000000#32 : Binary32) := by
+      cases md <;> decide +kernel
+    obtain ⟨hf, hv⟩ := of_decodes dHalf
+    have v : val (f64w wHalf) = F32.val (ExecFloat.Binary.ofNatBits 0x3f000000 : Binary32) := by
+      rw [half32_val.2, hv]; norm_num
+    rw [← e, half32_val.2]
+    rw [half32_val.2] at v
+    have h127 : (1 : ℝ) / 2 ≤ 2 ^ 127 := by norm_num
+    exact rndM_isRound md hf (by rw [v]; norm_num) (by rw [v]; exact h127.trans maxR_ge)
+      (by norm_num) (by rw [v])
+  · rw [ite_eq_right h0]
+    obtain ⟨n, af, a1, a2, a3, v1, v2⟩ := lgV_cell md hE hax hX hC hT hx h0
+    exact isRound_of_cell md af a3 a1 a2 v1 v2
+
+theorem lg_cr (hE : ExpRelW E 690) (hax : FCell LgDom logistic near)
     (hX : excOK X near = true) (hC : excCover near X = true) (hT : excLt18 X = true) :
-    Spec32CR DomAll logistic LogisticEnds32 (lgG E X (rndM .nearest) cF32) := by
+    Spec32CR DomAll logistic LogisticEnds32 (lgG .nearest E X (rndM .nearest) cF32) := by
   refine ⟨fun x hx _ => ?_, fun x hx => ?_, ?_, ?_, fun x hx h0 => ?_⟩
-  · rw [lgG_fin hx]
-    by_cases h0 : F32.val x = 0
-    · rw [ite_eq_left h0, h0, logistic_zero]
-      exact rn_val half32_val.1 half32_val.2
-    · rw [ite_eq_right h0]
-      obtain ⟨n, hn⟩ := lgV_cell hE hax hX hC hT hx h0
-      exact cell_rn hn ((logistic_lt_one _).le.trans (by norm_num))
+  · refine rn_of_isRound (lg_rm .nearest hE hax hX hC hT hx) ?_
+    rw [abs_of_pos (logistic_pos _)]
+    exact (logistic_lt_one _).le.trans (by norm_num)
   · rw [lgG_nan hx]; exact nan32
   · rw [lgG_inf]; rfl
   · rw [lgG_ninf]; rfl
   · rw [lgG_fin hx, ite_eq_left h0]; rfl
 
-theorem lg_in (hE : ExpRel E 690) (hax : FCell LgDom logistic near)
+theorem lg_in (md : IR.Mode) (hE : ExpRelW E 690) (hax : FCell LgDom logistic near)
     (hX : excOK X near = true) (hC : excCover near X = true) (hT : excLt18 X = true) :
     Spec32In DomAll logistic LogisticEnds32 (fun x =>
-      ((lgG E X (posEnds .nearest) cEnds x).1, (lgG E X (posEnds .nearest) cEnds x).2.1)) := by
+      ((lgG md E X (posEnds md) cEnds x).1, (lgG md E X (posEnds md) cEnds x).2.1)) := by
   refine ⟨fun x hx _ => ?_, ⟨fun x hx => ?_, ?_, ?_, fun x hx h0 => ?_⟩,
     ⟨fun x hx => ?_, ?_, ?_, fun x hx h0 => ?_⟩⟩
   · dsimp only
@@ -326,8 +346,8 @@ theorem lg_in (hE : ExpRel E 690) (hax : FCell LgDom logistic near)
     · rw [ite_eq_left h0, h0, logistic_zero, ← half32_val.2]
       exact F32.enclX_self half32_val.1
     · rw [ite_eq_right h0]
-      obtain ⟨n, af, a1, a2, a3, v1, v2⟩ := lgV_cell hE hax hX hC hT hx h0
-      exact posEnds_cell .nearest af a1 a2 a3 v1 v2
+      obtain ⟨n, af, a1, a2, a3, v1, v2⟩ := lgV_cell md hE hax hX hC hT hx h0
+      exact posEnds_cell md af a1 a2 a3 v1 v2
   · dsimp only; rw [lgG_nan hx]; exact nan32
   · dsimp only; rw [lgG_inf]; rfl
   · dsimp only; rw [lgG_ninf]; rfl
@@ -468,6 +488,27 @@ theorem lt_cr (hL : L1pRel L (2 ^ 1000))
   · rw [ltG_one]; rfl
   · rw [ltG_half]; rfl
 
+/-- A binary32 in `(0, 1)` other than `1/2` has `|2x - 1| ≥ 2^-60`. -/
+theorem unit_gap {x : Binary32} (hx : F32.Fin32 x) (h0 : 0 < F32.val x)
+    (hh : F32.val x ≠ 1 / 2) : 1 / 2 ^ 60 ≤ |2 * F32.val x - 1| := by
+  have hw := F32.onGrid_val hx
+  by_cases hq : 1 / 4 ≤ F32.val x
+  · obtain ⟨n, hn⟩ := F32.exists_int_of_le hw (-2) (by
+      rw [abs_of_pos h0]; norm_num; exact hq)
+    have e : 2 * F32.val x - 1 = ((n - 2 ^ 24 : ℤ) : ℝ) * (1 / 2 ^ 24) := by
+      rw [hn]; push_cast; norm_num; ring
+    have hne : (n - 2 ^ 24 : ℤ) ≠ 0 := by
+      intro hc; rw [hc] at e; exact hh (by push_cast at e; linarith only [e])
+    have h1' : (1 : ℝ) ≤ |((n - 2 ^ 24 : ℤ) : ℝ)| := by
+      rw [← Int.cast_abs]; exact_mod_cast Int.one_le_abs hne
+    rw [e, abs_mul, abs_of_pos (by positivity : (0 : ℝ) < 1 / 2 ^ 24)]
+    have := mul_le_mul_of_nonneg_right h1' (by positivity : (0 : ℝ) ≤ 1 / 2 ^ 24)
+    exact le_trans (by norm_num) this
+  · push Not at hq
+    rw [abs_of_neg (by linarith only [hq])]
+    have : (1 : ℝ) / 2 ^ 60 ≤ 1 / 2 := by norm_num
+    linarith only [hq, this]
+
 /-- `|logit x| ≥ 2^-149`, from its cell: `logit x` is `4(x - 1/2)` or more in magnitude. -/
 theorem logit_min {x : Binary32} (hx : F32.Fin32 x) (h0 : 0 < F32.val x) (h1 : F32.val x < 1)
     (hh : F32.val x ≠ 1 / 2) : 2 ^ (-149 : ℤ) ≤ |logit (F32.val x)| := by
@@ -478,25 +519,7 @@ theorem logit_min {x : Binary32} (hx : F32.Fin32 x) (h0 : 0 < F32.val x) (h1 : F
       Real.log_le_log (by positivity) (by linarith only [ht])
     have h3 := log1p_ge (a := 1 / 2 ^ 60) (by positivity) (by norm_num)
     exact le_trans (le_trans (by norm_num) h3) h2
-  -- `|2x - 1| ≥ 2^-60`
-  have hw := F32.onGrid_val hx
-  have gap : 1 / 2 ^ 60 ≤ |2 * F32.val x - 1| := by
-    by_cases hq : 1 / 4 ≤ F32.val x
-    · obtain ⟨n, hn⟩ := F32.exists_int_of_le hw (-2) (by
-        rw [abs_of_pos h0]; norm_num; exact hq)
-      have e : 2 * F32.val x - 1 = ((n - 2 ^ 24 : ℤ) : ℝ) * (1 / 2 ^ 24) := by
-        rw [hn]; push_cast; norm_num; ring
-      have hne : (n - 2 ^ 24 : ℤ) ≠ 0 := by
-        intro hc; rw [hc] at e; exact hh (by push_cast at e; linarith only [e])
-      have h1' : (1 : ℝ) ≤ |((n - 2 ^ 24 : ℤ) : ℝ)| := by
-        rw [← Int.cast_abs]; exact_mod_cast Int.one_le_abs hne
-      rw [e, abs_mul, abs_of_pos (by positivity : (0 : ℝ) < 1 / 2 ^ 24)]
-      have := mul_le_mul_of_nonneg_right h1' (by positivity : (0 : ℝ) ≤ 1 / 2 ^ 24)
-      exact le_trans (by norm_num) this
-    · push Not at hq
-      rw [abs_of_neg (by linarith only [hq])]
-      have : (1 : ℝ) / 2 ^ 60 ≤ 1 / 2 := by norm_num
-      linarith only [hq, this]
+  have gap := unit_gap hx h0 hh
   have fin : 1 / 2 ^ 100 ≤ |logit (F32.val x)| := by
     rcases lt_or_gt_of_ne hh with h | h
     · rw [logit_lo h0 h1, abs_neg]

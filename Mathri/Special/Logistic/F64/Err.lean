@@ -1,9 +1,9 @@
 /-
 Relative errors of the binary64 operations behind the family, in round-to-nearest, on values from
 `2^-1000` on: a rounding within `1.01u` (`u = 2^-53`, `round_rel`), an ulp within `2u` (`ulp_rel`), the
-sum, difference and quotient; `e^x` from any `E` within one ulp (`exp_rel`) or within `2^-52`
-relatively (`ExpRel`); and the quotient of
-two rounded values (`quot_real`).
+sum, difference and quotient; `e^x` from any `E` within one ulp (`exp_rel`), within `2^-52`
+relatively (`ExpRel`) or within `15/4·u` (`ExpRelW`); and the quotient of two rounded values
+(`quot_real`).
 -/
 module
 
@@ -92,6 +92,16 @@ theorem half_spec : Fin64 (f64w 0x3fe0000000000000) ∧ val (f64w 0x3fe000000000
 def ExpRel (E : Binary64 → Binary64) (R : ℝ) : Prop :=
   ∀ y : Binary64, Fin64 y → |val y| ≤ R →
     Fin64 (E y) ∧ |val (E y) - Real.exp (val y)| ≤ 1 / 2 ^ 52 * Real.exp (val y)
+
+/-- `E` is `e^y` within `15/4·u` (`u = 2^-53`), relatively, for `|y| ≤ R`: what an `e^x` of any
+rounding mode keeps. -/
+def ExpRelW (E : Binary64 → Binary64) (R : ℝ) : Prop :=
+  ∀ y : Binary64, Fin64 y → |val y| ≤ R →
+    Fin64 (E y) ∧ |val (E y) - Real.exp (val y)| ≤ 15 / 4 / 2 ^ 53 * Real.exp (val y)
+
+theorem ExpRel.weak {E : Binary64 → Binary64} {R : ℝ} (hE : ExpRel E R) : ExpRelW E R :=
+  fun y hy hb => ⟨(hE y hy hb).1,
+    (hE y hy hb).2.trans (mul_le_mul_of_nonneg_right (by norm_num) (Real.exp_pos _).le)⟩
 
 /-- A kernel within one ulp is. -/
 theorem ExpRel.of_spec {E : Binary64 → Binary64} (hE : Mathri.Exp.ExpSpec64 E 0) :

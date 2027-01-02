@@ -54,7 +54,26 @@ private theorem spEvery (x : Binary64) : alt64Cond wEvery64 x := by
   rw [word64_abs_toNat, show wEvery64.toNat = 2 ^ 64 - 1 by rfl]
   omega
 
-/-- The entry for `Mathri.Registry.altModes64`. -/
+/-- A program right in round-to-nearest is right in every mode with `spAnyFn` outside it. -/
+theorem spAlt_spec {fn : Fn1D} (hf : Spec64 DomAll Mathri.Special.Logistic.log1pexp Log1pexpEnds64 fn.run 2)
+    (m : Mode) (hm : m.InC) : Spec64 DomAll Mathri.Special.Logistic.log1pexp Log1pexpEnds64
+      (fn.runAlt64 spAnyFn wEvery64 m) 2 := by
+  by_cases hn : m = .nearest
+  · have e : fn.runAlt64 spAnyFn wEvery64 m = fn.run :=
+      funext fun x => by unfold Fn1D.runAlt64; exact ite_eq_right (fun h => h.1 hn)
+    rw [e]; exact hf
+  have hd := hm.resolve_left hn
+  have e : fn.runAlt64 spAnyFn wEvery64 m = sp64 (spExp.runM m) (spLog1p.runM m) := by
+    rw [← spAnyIR_runM spExp spLog1p "mathri_log1pexp_p2_any" m]
+    funext x
+    unfold Fn1D.runAlt64
+    rw [ite_eq_left ⟨hn, spEvery x⟩]
+    rfl
+  rw [e]
+  exact sp64_spec (Mathri.Exp.F64.AnyMode.NoFma.Inst.wide_spec "exp_any_nf_wide" m hd)
+    (Mathri.Log1p.F64.AnyMode.NoFma.Inst.any_spec "log1p_any_nf" hd)
+
+/-- The entry for `Mathri.Registry.altModes64NoFma`: outside the program without FMA. -/
 def log1pexp : AltMode64 where
   F := log1pexp64
   onRun g := fun | .cr => False | .p n => Spec64 DomAll Mathri.Special.Logistic.log1pexp Log1pexpEnds64 g n
@@ -62,24 +81,18 @@ def log1pexp : AltMode64 where
   impl := ofLog1pexp P2.Inst.log1pexp_p2
   alt := spAnyFn
   bound := wEvery64
-  anyMode m hm := by
-    have hf := P2.Inst.log1pexp_p2.sound
-    change Spec64 DomAll Mathri.Special.Logistic.log1pexp Log1pexpEnds64 (P2.Inst.log1pexp_p2.fn.runAlt64 spAnyFn wEvery64 m) 2
-    by_cases hn : m = .nearest
-    · have e : P2.Inst.log1pexp_p2.fn.runAlt64 spAnyFn wEvery64 m = P2.Inst.log1pexp_p2.fn.run :=
-        funext fun x => by unfold Fn1D.runAlt64; exact ite_eq_right (fun h => h.1 hn)
-      rw [e]; exact hf
-    have hd := hm.resolve_left hn
-    have e : P2.Inst.log1pexp_p2.fn.runAlt64 spAnyFn wEvery64 m =
-        sp64 (spExp.runM m) (spLog1p.runM m) := by
-      rw [← spAnyIR_runM spExp spLog1p "mathri_log1pexp_p2_any" m]
-      funext x
-      unfold Fn1D.runAlt64
-      rw [ite_eq_left ⟨hn, spEvery x⟩]
-      rfl
-    rw [e]
-    exact sp64_spec (Mathri.Exp.F64.AnyMode.NoFma.Inst.wide_spec "exp_any_nf_wide" m hd)
-      (Mathri.Log1p.F64.AnyMode.NoFma.Inst.any_spec "log1p_any_nf" hd)
+  anyMode := spAlt_spec P2.Inst.log1pexp_p2.sound
   theorem_ := "Mathri.Special.Logistic.F64.AnyMode.log1pexp"
+
+/-- The entry for `Mathri.Registry.altModes64`: outside the program with FMA. -/
+def log1pexpFma : AltMode64 where
+  F := log1pexp64
+  onRun g := fun | .cr => False | .p n => Spec64 DomAll Mathri.Special.Logistic.log1pexp Log1pexpEnds64 g n
+  promise_iff _ a := by cases a <;> exact Iff.rfl
+  impl := ofLog1pexp P2.Inst.log1pexp_p2Fma
+  alt := spAnyFn
+  bound := wEvery64
+  anyMode := spAlt_spec P2.Inst.log1pexp_p2Fma.sound
+  theorem_ := "Mathri.Special.Logistic.F64.AnyMode.log1pexpFma"
 
 end Mathri.Special.Logistic.F64.AnyMode

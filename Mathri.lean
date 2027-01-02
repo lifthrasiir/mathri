@@ -6519,6 +6519,13 @@ public import Mathri.Special.Logistic.F64.AnyMode.NoFmaLogitFn
 public import Mathri.Special.Logistic.F64.P2.Tab
 public import Mathri.Special.Logistic.F64.P2.TabFn
 public import Mathri.Special.Logistic.F64.P2.TabInst
+public import Mathri.Special.Logistic.F32.Front
+public import Mathri.Special.Logistic.F32.ExpModePoly
+public import Mathri.Special.Logistic.F32.ExpMode
+public import Mathri.Special.Logistic.F32.IN.LogM
+public import Mathri.Special.Logistic.F32.IN.Log1pM
+public import Mathri.Special.Logistic.F32.IN.AnyMode
+public import Mathri.Special.Logistic.F64.P2.Front
 public import Mathri.Special.Ndtr.F64.AnyMode.NoFma
 public import Mathri.Special.Ndtri.F64.AnyMode.NoFma
 public import Mathri.Special.Ndtri.F64.AnyMode.NoFmaFn

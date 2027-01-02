@@ -1,9 +1,11 @@
 /-
-The binary32 `logistic`, `log1pexp` and `logit` as MathriIR programs and their Lean models, in
-round-to-nearest, around a binary64 `e^x` (`E`) and `log(1 + x)` (`L`) as C functions of their own.
+The binary32 `logistic`, `log1pexp` and `logit` as MathriIR programs and their Lean models
+(`logistic`'s in every rounding mode, the others in round-to-nearest), around a binary64 `e^x` (`E`)
+and `log(1 + x)` (`L`) as C functions of their own.
 `logistic` tests the word of `|x|` once for its main range and clamps at `18` with a select; outside
 it, both arms are computed; `logit` chooses its quotient's operands with selects. `E` need only be
-within one ulp on `|y| ≤ 690` (`ExpRel`), and `L` within `5.2u` (`L1pRel`).
+within `15/4·2^-53` on `|y| ≤ 690` for `logistic` (`ExpRelW`), within one ulp for `log1pexp`
+(`ExpRel`), and `L` within `5.2u` (`L1pRel`).
 Each computes one binary64 `v` in the cell of the 25-bit grid that holds the exact value, and
 returns its rounding (`_cr`) or its ends (`_in`), with `y = (double)x`:
 
@@ -61,25 +63,27 @@ def lgMain (ux : BitVec 32) : Bool :=
 def lgClamp (y : Binary64) : Binary64 := if decide (y < f64w w18) then y else f64w w18
 
 /-- `logistic` outside the main range, for a finite nonzero `x`. -/
-def lgEdge (ux : BitVec 32) (y : Binary64) : Binary64 :=
+def lgEdge (md : Mode) (ux : BitVec 32) (y : Binary64) : Binary64 :=
   let m := if decide (y < f64w 0) then (if decide (f64w wM38 < y) then f64w wM38 else y)
     else (if decide (y < f64w wP38) then f64w wP38 else y)
-  let p := f64w wHalf + f64w wQuarter * m
-  let lin := if decide (y < f64w 0) then p + f64w wP52 else p - f64w wP52
+  let p := ExecFloat.Binary.add (f64w wHalf) (ExecFloat.Binary.mul (f64w wQuarter) m md) md
+  let lin := if decide (y < f64w 0) then ExecFloat.Binary.add p (f64w wP52) md
+    else ExecFloat.Binary.sub p (f64w wP52) md
   let big := if decide (y < f64w 0) then f64w wTiny else f64w wOneM
   if decide ((ux &&& 0x7fffffff#32).toNat < (0x38000000#32).toNat) then lin else big
 
-/-- The binary64 of `logistic` for the word `ux` of `x` and `y = x`. -/
-def lgV (E : Binary64 → Binary64) (X : List (Nat × Nat)) (ux : BitVec 32) (y : Binary64) : Binary64 :=
-  if lgMain ux then pick X ux (lgQ E (lgClamp y)) else lgEdge ux y
+/-- The binary64 of `logistic` for the word `ux` of `x` and `y = x`, in the mode `md`. -/
+def lgV (md : Mode) (E : Binary64 → Binary64) (X : List (Nat × Nat)) (ux : BitVec 32) (y : Binary64) :
+    Binary64 :=
+  if lgMain ux then pick X ux (lgQM md E (lgClamp y)) else lgEdge md ux y
 
 /-- `logistic`, with the output `out` on the binary64 and `c` on a constant word. -/
-def lgG {β : Type} (E : Binary64 → Binary64) (X : List (Nat × Nat)) (out : Binary64 → β)
+def lgG {β : Type} (md : Mode) (E : Binary64 → Binary64) (X : List (Nat × Nat)) (out : Binary64 → β)
     (c : BitVec 32 → β) (x : Binary32) : β :=
   let ux := BitVec.ofNat 32 (ExecFloat.Binary.toNatBits x)
   let ax := ux &&& 0x7fffffff#32
-  if lgMain ux then out (pick X ux (lgQ E (lgClamp (extF x))))
-  else if decide ((ax - 1#32).toNat < (0x7f7fffff#32).toNat) then out (lgEdge ux (extF x))
+  if lgMain ux then out (pick X ux (lgQM md E (lgClamp (extM md x))))
+  else if decide ((ax - 1#32).toNat < (0x7f7fffff#32).toNat) then out (lgEdge md ux (extM md x))
   else if decide (ax = 0#32) then c 0x3f000000#32
   else if decide ((0x7f800000#32).toNat < ax.toNat) then c 0x7fc00000#32
   else if decide (ux.toNat < (0x80000000#32).toNat) then c 0x3f800000#32
@@ -134,10 +138,6 @@ theorem call1_eval (name : String) (h : Inline) (k : Exp [.f64] .f64) {Γ : List
 theorem body_eval (f : Fn1D) (y : Binary64) :
     f.body.evalM .nearest (fun w => ExecFloat.Binary.ofNatBits w) (.cons y .nil) = f.run y :=
   Fn1D.runM_nearest f y
-
-/-- `lgQ`, in the context `[y]`. -/
-def lgQIR (e : String) (E : Fn1D) : Exp [.f64] .f64 :=
-  .div64 (.f64 0x3ff0000000000000) (.add64 (.f64 0x3ff0000000000000) (call1 e .hot E.body (.neg64 (v# 0))))
 
 /-- `spQ`, in the context `[y, …]`. -/
 def spQIR (E L : Fn1D) {Γ : List Ty} : Exp (.f64 :: Γ) .f64 := call1 L.name .hot L.body (call1 E.name .hot E.body (v# 0))
@@ -229,12 +229,6 @@ def ltIR (L : Fn1D) (X : List (Nat × Nat)) (H : ExHash) {t : Ty}
 
 /-! ## They agree -/
 
-theorem lgQIR_eval (e : String) (E : Fn1D) (y : Binary64) :
-    (lgQIR e E).evalM .nearest (fun w => ExecFloat.Binary.ofNatBits w) (.cons y .nil) =
-      lgQ E.run y := by
-  simp only [lgQIR, Exp.evalM, call1_eval, body_eval, Env.get]
-  rfl
-
 theorem spQIR_eval (E L : Fn1D) {Γ : List Ty} (y : Binary64) (ρ : Env Γ) :
     (spQIR E L).evalM .nearest (fun w => ExecFloat.Binary.ofNatBits w) (.cons y ρ) =
       spQ E.run L.run y := by
@@ -255,9 +249,9 @@ theorem ltQIR_eval (L : Fn1D) {Γ : List Ty} (y : Binary64) (ρ : Env Γ) :
     simp only [h', ite_false]
     rfl
 
-theorem lgEdgeIR_eval (ux : BitVec 32) (y : Binary64) (x : Binary32) :
-    lgEdgeIR.evalM .nearest (fun w => ExecFloat.Binary.ofNatBits w) (.cons ux (.cons y (.cons x .nil))) =
-      lgEdge ux y := by
+theorem lgEdgeIR_eval (md : Mode) (ux : BitVec 32) (y : Binary64) (x : Binary32) :
+    lgEdgeIR.evalM md (fun w => ExecFloat.Binary.ofNatBits w) (.cons ux (.cons y (.cons x .nil))) =
+      lgEdge md ux y := by
   simp only [lgEdgeIR, Exp.evalM, Env.get]
   rfl
 
@@ -265,13 +259,15 @@ section
 variable {t : Ty} {out : Exp [.f64, .u32, .f64, .f32] t} {c : BitVec 32 → Exp [.u32, .f64, .f32] t}
   {outF : Binary64 → t.denote} {cF : BitVec 32 → t.denote} {X : List (Nat × Nat)} {H : ExHash}
 
-theorem lgIR_eval (E : Fn1D) (hok : cpHashOK H X = true)
-    (hout : ∀ v ρ, out.evalM .nearest (fun w => ExecFloat.Binary.ofNatBits w) (.cons v ρ) = outF v)
-    (hc : ∀ w ρ, (c w).evalM .nearest (fun w => ExecFloat.Binary.ofNatBits w) ρ = cF w) (x : Binary32) :
-    (lgIR E X H out c).evalM .nearest (fun w => ExecFloat.Binary.ofNatBits w) (.cons x .nil) =
-      lgG E.run X outF cF x := by
-  simp only [lgIR, Exp.evalM, hout, hc, pickIR_evalM .nearest hok, call1_eval, body_eval,
-    lgEdgeIR_eval, Env.get]
+theorem lgIR_eval (md : Mode) (E : Fn1D) (hok : cpHashOK H X = true)
+    (hout : ∀ v ρ, out.evalM md (fun w => ExecFloat.Binary.ofNatBits w) (.cons v ρ) = outF v)
+    (hc : ∀ w ρ, (c w).evalM md (fun w => ExecFloat.Binary.ofNatBits w) ρ = cF w) (x : Binary32) :
+    (lgIR E X H out c).evalM md (fun w => ExecFloat.Binary.ofNatBits w) (.cons x .nil) =
+      lgG md (E.runM md) X outF cF x := by
+  have hE : ∀ {Γ : List Ty} (a : Exp Γ .f64) (ρ : Env Γ),
+      (call1 E.name .hot E.body a).evalM md (fun w => ExecFloat.Binary.ofNatBits w) ρ =
+        E.runM md (a.evalM md (fun w => ExecFloat.Binary.ofNatBits w) ρ) := fun _ _ => rfl
+  simp only [lgIR, Exp.evalM, hout, hc, pickIR_evalM md hok, hE, lgEdgeIR_eval, Env.get]
   rfl
 
 theorem spIR_eval (E L : Fn1D) (hok : cpHashOK H X = true) {big : Exp [.u32, .f64, .f32] t}
@@ -324,26 +320,26 @@ def logitCRFn (L : Fn1D) (X : List (Nat × Nat)) (H : ExHash) (name : String) : 
 def logitInFn (L : Fn1D) (X : List (Nat × Nat)) (H : ExHash) (name : String) : Fn1I :=
   ⟨name, ltIR L X H tail2IR (fun w => endsWIR w w)⟩
 
-theorem posEndsIR_eval {Γ : List Ty} (v : Binary64) (ρ : Env Γ) :
-    posEndsIR.evalM .nearest (fun w => ExecFloat.Binary.ofNatBits w) (.cons v ρ) =
-      posEnds .nearest v := by
+theorem posEndsIR_eval (md : Mode) {Γ : List Ty} (v : Binary64) (ρ : Env Γ) :
+    posEndsIR.evalM md (fun w => ExecFloat.Binary.ofNatBits w) (.cons v ρ) =
+      posEnds md v := by
   unfold posEndsIR posEnds
   simp only [Exp.evalM, Env.get, endsWIR, endsW, tail2IR_evalM]
 
 variable {X : List (Nat × Nat)} {H : ExHash}
 
-theorem logisticCRFn_run (E : Fn1D) (h : cpHashOK H X = true) (name : String) :
-    (logisticCRFn E X H name).run = lgG E.run X (rndM .nearest) cF32 := by
-  funext x; rw [← Fn1.runM_nearest]
-  exact lgIR_eval E h (fun _ _ => rfl) (fun _ _ => rfl) x
+theorem logisticCRFn_runM (md : Mode) (E : Fn1D) (h : cpHashOK H X = true) (name : String) :
+    (logisticCRFn E X H name).runM md = lgG md (E.runM md) X (rndM md) cF32 := by
+  funext x
+  exact lgIR_eval md E h (fun _ _ => rfl) (fun _ _ => rfl) x
 
-theorem logisticInFn_run (E : Fn1D) (h : cpHashOK H X = true) (name : String) :
-    (logisticInFn E X H name).run = fun x => ((lgG E.run X (posEnds .nearest) cEnds x).1,
-      (lgG E.run X (posEnds .nearest) cEnds x).2.1) := by
-  rw [← Fn1I.runM_nearest]; funext x
+theorem logisticInFn_runM (md : Mode) (E : Fn1D) (h : cpHashOK H X = true) (name : String) :
+    (logisticInFn E X H name).runM md = fun x => ((lgG md (E.runM md) X (posEnds md) cEnds x).1,
+      (lgG md (E.runM md) X (posEnds md) cEnds x).2.1) := by
+  funext x
   unfold Fn1I.runM logisticInFn
-  have h1 := lgIR_eval (out := posEndsIR) (c := fun w => endsWIR w w) (outF := posEnds .nearest)
-    (cF := cEnds) E h (fun v ρ => posEndsIR_eval v ρ) (fun _ _ => rfl) x
+  have h1 := lgIR_eval (out := posEndsIR) (c := fun w => endsWIR w w) (outF := posEnds md)
+    (cF := cEnds) md E h (fun v ρ => posEndsIR_eval md v ρ) (fun _ _ => rfl) x
   simp only [h1]
 
 theorem log1pexpCRFn_run (E L : Fn1D) (h : cpHashOK H X = true) (name : String) :
@@ -358,7 +354,8 @@ theorem log1pexpInFn_run (E L : Fn1D) (h : cpHashOK H X = true) (name : String) 
   rw [← Fn1I.runM_nearest]; funext x
   unfold Fn1I.runM log1pexpInFn
   have h1 := spIR_eval (out := posEndsIR) (c := fun w => endsWIR w w) (outF := posEnds .nearest)
-    (cF := cEnds) (big := nextInIR) (bigF := nextIn) E L h (fun v ρ => posEndsIR_eval v ρ) (fun _ _ => rfl) (fun _ _ => rfl) x
+    (cF := cEnds) (big := nextInIR) (bigF := nextIn) E L h
+    (fun v ρ => posEndsIR_eval .nearest v ρ) (fun _ _ => rfl) (fun _ _ => rfl) x
   simp only [h1]
 
 theorem logitCRFn_run (L : Fn1D) (h : cpHashOK H X = true) (name : String) :
