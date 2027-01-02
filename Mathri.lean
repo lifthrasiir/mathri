@@ -6528,6 +6528,10 @@ public import Mathri.Special.Sinc.F64.AnyMode.NoFmaFn
 public import Mathri.Special.Sincos.F32.Any
 public import Mathri.Special.Sincos.F32.Far
 public import Mathri.Special.Sincos.F32.CR.Full
+public import Mathri.Special.Sincos.F32.CR.RowPH
+public import Mathri.Special.Sincos.F32.CR.Lane
+public import Mathri.Special.Sincos.F32.CR.LaneCert.Sin
+public import Mathri.Special.Sincos.F32.CR.LaneCert.Cos
 public import Mathri.Special.Sincos.F32.CR.RowRn
 public import Mathri.Special.Sincos.F32.CR.RowCert
 public import Mathri.Special.Sincos.F32.CR.Fn

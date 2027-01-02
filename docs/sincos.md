@@ -90,11 +90,14 @@ the [row kernel of `mathri_sinf_cr`](sinf.md#the-row-kernel-in-the-directed-mode
 rounds correctly wherever `sinf_cell` or `cosf_cell` does not list the input, and where they do evaluation shows that it does
 ([`RowCert.lean`](../Mathri/Special/Sincos/F32/CR/RowCert.lean)); no input is an exception. In the other modes it is that of
 `mathri_sinf_cr` and `mathri_cosf_cr`, with their exceptions behind perfect hashes. Other inputs, and every input without
-FMA, go to [`Full.lean`](../Mathri/Special/Sincos/F32/CR/Full.lean): to nearest one Cody–Waite or Payne–Hanek reduction and
-the kernel of the FMA-free `mathri_sinf_cr` at two indices, in the other modes the CellPoly programs of the two functions.
-The SPMD versions with FMA run that path to nearest on every input (`laneFn` in
-[`Fn.lean`](../Mathri/Special/Sincos/F32/CR/Fn.lean)), and the row kernel in the other modes only: a row is eight words for
-each lane and result to fetch, the entry of the other table two.
+FMA, go to [`Full.lean`](../Mathri/Special/Sincos/F32/CR/Full.lean): one Cody–Waite or Payne–Hanek reduction, and after it
+to nearest the kernel of the FMA-free `mathri_sinf_cr` at two indices, in the other modes the CellPoly tails of the two
+functions, each with its exceptions. The SPMD versions with FMA (`laneFn` in
+[`Fn.lean`](../Mathri/Special/Sincos/F32/CR/Fn.lean)) have one path for every input. To nearest it is that one, as a row is
+eight words for each lane and result to fetch, the entry of the other table two. In the other modes it is the
+row kernel at two rows, after the Cody–Waite reduction below `2^20` and a Payne–Hanek one above
+([`Lane.lean`](../Mathri/Special/Sincos/F32/CR/Lane.lean)). Where a listed cell leaves the rounding open, evaluation shows
+that it is right ([`LaneCert`](../Mathri/Special/Sincos/F32/CR/LaneCert)).
 
 There is no `_in`: call the functions one by one.
 
