@@ -1786,6 +1786,7 @@ public import Mathri.Pow.F64.AnyMode.NoFma.TryIn
 public import Mathri.Pow.F64.AnyMode.NoFma.TryInSpec
 public import Mathri.Promise.AltIn
 public import Mathri.Promise.TryInF
+public import Mathri.Promise.CRModeIn
 public import Mathri.Real.ArcGeo
 public import Mathri.Real.Log2Red
 public import Mathri.Log.F64.AnyMode.CrBias
@@ -6526,6 +6527,16 @@ public import Mathri.Sin.F32.AnyMode.RowErr
 public import Mathri.Special.Sinc.F64.AnyMode.NoFmaFn
 public import Mathri.Special.Sincos.F32.Any
 public import Mathri.Special.Sincos.F32.Far
+public import Mathri.Special.Sincos.F32.CR.Full
+public import Mathri.Special.Sincos.F32.CR.RowRn
+public import Mathri.Special.Sincos.F32.CR.RowCert
+public import Mathri.Special.Sincos.F32.CR.Fn
+public import Mathri.Special.Sincos.F32.CR.Gen
+public import Mathri.Special.Sincos.F64.CR.Slow
+public import Mathri.Special.Sincos.F64.CR.Fn
+public import Mathri.Special.Sincos.F64.CR.Quick
+public import Mathri.Special.Sincos.F64.CR.NoFma
+public import Mathri.Special.Sincos.F64.CR.Gen
 public import Mathri.Special.Sinmx.F64.AnyMode.Inst
 public import Mathri.Special.Sinmx.F64.AnyMode.Ker
 public import Mathri.Special.Sinmx.F64.AnyMode.Spec

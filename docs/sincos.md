@@ -4,7 +4,8 @@
 
 The result is a struct, `mathri_f32_sincos` or `mathri_f64_sincos` with the members `sin` and `cos`, returned in registers;
 the SPMD versions return one of two vectors (`mathri_f64x4_sincos`). Each member keeps the promise of the function alone:
-[`sin`](sin.md), [`cos`](cos.md), [`sinf`](sinf.md), [`cosf`](cosf.md). `±0` give `(±0, 1)`; `±∞` and NaN give NaN in both.
+[`sin`](sin.md), [`cos`](cos.md), [`sinf`](sinf.md), [`cosf`](cosf.md). `mathri_sincos_cr` and `mathri_sincosf_cr` round both
+correctly in the caller's rounding mode. `±0` give `(±0, 1)`; `±∞` and NaN give NaN in both.
 
 ## Timings
 
@@ -19,6 +20,14 @@ Measured as in [timings.md](timings.md). Black dots are the programs of Mathri, 
 <a href="https://lifthrasiir.github.io/mathri/speed/?cpu=ryzen-9700x#sincos"><img src="https://lifthrasiir.github.io/mathri/speed/inserts/sincos.ryzen-9700x.svg" alt="sincos on AMD Ryzen 7 9700X" width="49%"></a>
 <a href="https://lifthrasiir.github.io/mathri/speed/?cpu=apple-m4#sincos"><img src="https://lifthrasiir.github.io/mathri/speed/inserts/sincos.apple-m4.svg" alt="sincos on Apple M4" width="49%"></a>
 </p>
+
+## Axioms
+
+What `_cr` assumes beyond the standard axioms of Lean (see the [README](../README.md#axioms)) is what the functions of one
+result assume; there is no axiom of its own:
+
+* `sincosf`: [`sinf_tmd`, `sinf_cell`](sinf.md#axioms), [`cosf_tmd`, `cosf_cell`](cosf.md#axioms);
+* `sincos`: [`sin_tmd`](sin.md#axioms), [`cos_tmd`](cos.md#axioms) and, for the directed modes, `sin_in_tmd` and `cos_in_tmd`.
 
 ## The binary64 program
 
@@ -57,8 +66,40 @@ on the two rows, and round by `mathri_snapd` and the conversion, which is faithf
 `Mathri.Special.Sincos.F32.P0.Gen.spec` ([`Any.lean`](../Mathri/Special/Sincos/F32/Any.lean)), with no axiom. Without FMA
 a call in a directed mode changes the mode.
 
-There is no `_cr` and no `_in`: call the functions one by one.
+## Correct rounding
+
+Neither program changes the rounding mode: each is proved in every mode (`Mathri.CRModeIn`, listed in
+`Mathri.Registry.crModesIn`). So are the FMA-free ones. The printer refuses a `_cr` of two results without such a proof,
+since a guard that changes the mode would round to nearest.
+
+**`mathri_sincos_cr`** ([`Mathri/Special/Sincos/F64/CR`](../Mathri/Special/Sincos/F64/CR)). In round-to-nearest, for
+`2^-26 ≤ |x| < 2^30`, it runs the first stages of `mathri_sin_cr` and `mathri_cos_cr` on one reduction, each with its own
+rounding test and its own second stage, called cold: the results are theirs (`quickIR_eval` in
+[`Quick.lean`](../Mathri/Special/Sincos/F64/CR/Quick.lean)), so there is no proof of its error. Any other input, and every
+other mode, takes a program of all modes ([`Fn.lean`](../Mathri/Special/Sincos/F64/CR/Fn.lean)): the reduction and the two
+double-double kernels of the directed `mathri_sincos_p0`, and for each result the test that `h + l` moved down and up by
+more than its error rounds to one double. That test holds whatever the mode is (`bnd_spec`). Only where it fails does
+the program ask for the mode: to nearest it calls the second stage of the function, else the interval version, of whose
+two ends it takes the one of the mode ([`Slow.lean`](../Mathri/Special/Sincos/F64/CR/Slow.lean)). Without FMA the program
+of all modes, on the FMA-free reduction and kernel ([`NoFma.lean`](../Mathri/Special/Sincos/F64/CR/NoFma.lean)), is the whole.
+
+**`mathri_sincosf_cr`** ([`Mathri/Special/Sincos/F32/CR`](../Mathri/Special/Sincos/F32/CR)). For `2^-12 ≤ |x| < 2^20` it runs
+the [row kernel of `mathri_sinf_cr`](sinf.md#the-row-kernel-in-the-directed-modes), eight coefficients a row, on rows `j` and
+`j + 32` after one reduction. To nearest that is the reduction of `mathri_sinf_p0`
+([`RowRn.lean`](../Mathri/Special/Sincos/F32/CR/RowRn.lean)): the value is within 2<sup>-48</sup> of the function, so it
+rounds correctly wherever `sinf_cell` or `cosf_cell` does not list the input, and where they do evaluation shows that it does
+([`RowCert.lean`](../Mathri/Special/Sincos/F32/CR/RowCert.lean)); no input is an exception. In the other modes it is that of
+`mathri_sinf_cr` and `mathri_cosf_cr`, with their exceptions behind perfect hashes. Other inputs, and every input without
+FMA, go to [`Full.lean`](../Mathri/Special/Sincos/F32/CR/Full.lean): to nearest one Cody–Waite or Payne–Hanek reduction and
+the kernel of the FMA-free `mathri_sinf_cr` at two indices, in the other modes the CellPoly programs of the two functions.
+The SPMD versions with FMA run that path to nearest on every input (`laneFn` in
+[`Fn.lean`](../Mathri/Special/Sincos/F32/CR/Fn.lean)), and the row kernel in the other modes only: a row is eight words for
+each lane and result to fetch, the entry of the other table two.
+
+There is no `_in`: call the functions one by one.
 
 ## Tests
 
 `tests/ext_sincos.c` compares both results with MPFR in the four rounding modes, scalar and SPMD (`tools/check_ext.py`).
+Both `_cr` were also compared with the functions of one result in those modes, with and without FMA: `sincosf` on all
+2<sup>32</sup> inputs, `sincos` on random ones.

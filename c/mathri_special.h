@@ -5555,6 +5555,36 @@ mathri_f64x4_sincos mathri_sincos_p51_x4(mathri_f64x4 x);
 mathri_f64x8_sincos mathri_sincos_p51_x8(mathri_f64x8 x);
 #endif
 
+/* sincosf_cr: for every finite binary32 x, .sin is sin(x) and .cos is cos(x) correctly rounded, in the caller's
+   rounding mode; NaN and infinities give NaN in both; +-0 gives +-0 and 1.
+   mathri_sincosf_cr runs mathri_sincosf_cr (Lean: Mathri.Special.Sincos.F32.CR.Gen.fn_spec (axiom: Mathri.TMD.sinf_tmd, Mathri.TMD.cosf_tmd, Mathri.TMD.sinf_cell, Mathri.TMD.cosf_cell)).
+   The versions _x4/_x8/_x16 run the same program lane by lane. */
+mathri_f32_sincos mathri_sincosf_cr(float x);
+#ifdef MATHRI_VEC128
+mathri_f32x4_sincos mathri_sincosf_cr_x4(mathri_f32x4 x);
+#endif
+#ifdef MATHRI_VEC256
+mathri_f32x8_sincos mathri_sincosf_cr_x8(mathri_f32x8 x);
+#endif
+#ifdef MATHRI_VEC512
+mathri_f32x16_sincos mathri_sincosf_cr_x16(mathri_f32x16 x);
+#endif
+
+/* sincos_cr: for every finite binary64 x, .sin is sin(x) and .cos is cos(x) correctly rounded, in the caller's
+   rounding mode; NaN and infinities give NaN in both; +-0 gives +-0 and 1.
+   mathri_sincos_cr runs mathri_sincos_cr (Lean: Mathri.Special.Sincos.F64.CR.Gen.fn_spec (axiom: Mathri.TMD.sin_tmd, Mathri.TMD.cos_tmd, Mathri.TMD.sin_in_tmd, Mathri.TMD.cos_in_tmd)).
+   The versions _x2/_x4/_x8 run the same program lane by lane. */
+mathri_f64_sincos mathri_sincos_cr(double x);
+#ifdef MATHRI_VEC128
+mathri_f64x2_sincos mathri_sincos_cr_x2(mathri_f64x2 x);
+#endif
+#ifdef MATHRI_VEC256
+mathri_f64x4_sincos mathri_sincos_cr_x4(mathri_f64x4 x);
+#endif
+#ifdef MATHRI_VEC512
+mathri_f64x8_sincos mathri_sincos_cr_x8(mathri_f64x8 x);
+#endif
+
 /* sincospif_p0: for every finite binary32 x, .sin is within 1 ulp of sin(pi x) and .cos of cos(pi x); sin(pi x)
    is a zero with the sign of x at an integer, cos(pi x) is +0 at n + 1/2; NaN and infinities give NaN in both.
    mathri_sincospif_p0 runs mathri_sincospif_p0 (Lean: Mathri.Special.Sincospi.F32.P0.Gen.p0).
@@ -9903,6 +9933,26 @@ mathri_f64x4_sincos mathri_impl_sincos_p0_x4(mathri_f64x4 x);
 #endif
 #ifdef MATHRI_VEC512
 mathri_f64x8_sincos mathri_impl_sincos_p0_x8(mathri_f64x8 x);
+#endif
+mathri_f32_sincos mathri_impl_sincosf_cr(float x);
+#ifdef MATHRI_VEC128
+mathri_f32x4_sincos mathri_impl_sincosf_cr_x4(mathri_f32x4 x);
+#endif
+#ifdef MATHRI_VEC256
+mathri_f32x8_sincos mathri_impl_sincosf_cr_x8(mathri_f32x8 x);
+#endif
+#ifdef MATHRI_VEC512
+mathri_f32x16_sincos mathri_impl_sincosf_cr_x16(mathri_f32x16 x);
+#endif
+mathri_f64_sincos mathri_impl_sincos_cr(double x);
+#ifdef MATHRI_VEC128
+mathri_f64x2_sincos mathri_impl_sincos_cr_x2(mathri_f64x2 x);
+#endif
+#ifdef MATHRI_VEC256
+mathri_f64x4_sincos mathri_impl_sincos_cr_x4(mathri_f64x4 x);
+#endif
+#ifdef MATHRI_VEC512
+mathri_f64x8_sincos mathri_impl_sincos_cr_x8(mathri_f64x8 x);
 #endif
 mathri_f32_sincos mathri_impl_sincospif_p0(float x);
 #ifdef MATHRI_VEC128

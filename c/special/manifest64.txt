@@ -90,4 +90,5 @@ mathri_sinhc_p0 0 any
 mathri_sinmx_p0 0 any
 mathri_trigamma_p0 0 any
 mathri_sincos_p0 sincos any
+mathri_sincos_cr sincos any
 mathri_sincospi_p0 sincos any

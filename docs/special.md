@@ -247,8 +247,8 @@ Most of these functions are not in ISO C. Their timings are on each function's p
 | **[`siluf`](siluf.md)** | x/(1+e<sup>-x</sup>) | yes | `_p0` | yes | [`siluf_cell`](../Mathri/Special/Silu/F32/CR/TMD.lean#L207) |
 | **[`sinc`](sinc.md)** | sin(x)/x | — | `_p0` | — |  |
 | **[`sincf`](sinc.md)** | sin(x)/x | — | `_p0` | — |  |
-| **[`sincos`](sincos.md)** | sin(x) and cos(x) at once | — | `_p0` | — |  |
-| **[`sincosf`](sincos.md)** | sin(x) and cos(x) at once | — | `_p0` | — |  |
+| **[`sincos`](sincos.md)** | sin(x) and cos(x) at once | yes | `_p0` | — | [`sin_tmd`](../Mathri/Sin/F64/CR/TMD.lean#L43), [`sin_in_tmd`](../Mathri/Sin/F64/IN/TMD.lean#L69), [`cos_tmd`](../Mathri/Cos/F64/CR/TMD.lean#L43), [`cos_in_tmd`](../Mathri/Cos/F64/IN/TMD.lean#L74) |
+| **[`sincosf`](sincos.md)** | sin(x) and cos(x) at once | yes | `_p0` | — | [`sinf_tmd`](../Mathri/Sin/F32/CR/TMD.lean#L95), [`sinf_cell`](../Mathri/Sin/F32/CR/CellPoly/TMD.lean#L320), [`cosf_tmd`](../Mathri/Cos/F32/CR/TMD.lean#L98), [`cosf_cell`](../Mathri/Cos/F32/CR/CellPoly/TMD.lean#L343) |
 | **[`sincospi`](sincospi.md)** | sin(πx) and cos(πx) at once | — | `_p0` | — |  |
 | **[`sincospif`](sincospi.md)** | sin(πx) and cos(πx) at once | — | `_p0` | — |  |
 | **[`sincpi`](sincpi.md)** | sin(πx)/(πx) | — | `_p0` | — |  |

@@ -161,6 +161,7 @@ mathri_cschf_in full in any
 mathri_cothf_in full in any
 mathri_siluf_in full in any
 mathri_sincosf_p0 full sincos any
+mathri_sincosf_cr full sincos any
 mathri_sincospif_p0 full sincos any
 mathri_sincpif_in full in any
 mathri_sinhcf_in full in any

@@ -68,7 +68,7 @@ theorem red20 {w : ℕ} {c : ℤ} (hw : Fin64 (ExecFloat.Binary.ofNatBits w : Bi
     ∃ K : ℤ, (ExecFloat.Binary.toNatBits (r20K w x) : ℤ) % 128 = (K + c) % 128 ∧ Fin64 (r20R w x) ∧
       |F32.val x / Real.pi - K / 64| ≤ 1 / 2 ^ 7 + 1 / 2 ^ 30 ∧
       |val (r20R w x) - (F32.val x / Real.pi - K / 64)| ≤
-        1 / 2 ^ 51 * |F32.val x / Real.pi - K / 64| + |F32.val x| / 2 ^ 100 := by
+        1 / 2 ^ 51 * |F32.val x / Real.pi - K / 64| + |F32.val x| / 2 ^ 105 := by
   obtain ⟨fP, vP⟩ := of_decodes (w := 0x3fd45f306dc9c883) (q := qP) (by decide +kernel)
   obtain ⟨fQ, vQ⟩ := of_decodes (w := 0xbc76b01ec5417056) (q := qQ) (by decide +kernel)
   obtain ⟨xf, xv⟩ := ext_spec hx
@@ -171,7 +171,7 @@ theorem red20 {w : ℕ} {c : ℤ} (hw : Fin64 (ExecFloat.Binary.ofNatBits w : Bi
   have vr := roundAt_err (X * qQ + val a)
   rw [← eb, show Model.roundAt fmt _ = val (r20R w x) from (fma_val fr).symm, eb, hu] at vr
   -- tiny values: the absolute parts of the roundings
-  have hηX : 3 * η ≤ |X| / 2 ^ 102 ∨ X = 0 := by
+  have hηX : 3 * η ≤ |X| / 2 ^ 110 ∨ X = 0 := by
     by_cases h0 : X = 0
     · exact .inr h0
     · left
@@ -185,12 +185,12 @@ theorem red20 {w : ℕ} {c : ℤ} (hw : Fin64 (ExecFloat.Binary.ofNatBits w : Bi
         exact h3.trans (le_mul_of_one_le_left (by positivity) h1)
       have e1 : (2 : ℝ) ^ (-149 : ℤ) = 1 / 2 ^ 149 := by norm_num
       rw [e1] at hm
-      have : η ≤ 1 / 2 ^ 260 := by
-        rw [show (1 : ℝ) / 2 ^ 260 = 2 ^ (-260 : ℤ) by norm_num]
+      have : η ≤ 1 / 2 ^ 270 := by
+        rw [show (1 : ℝ) / 2 ^ 270 = 2 ^ (-270 : ℤ) by norm_num]
         exact zpow_le_zpow_right₀ (by norm_num) (by norm_num)
       linarith only [this, hm]
   refine ⟨K, by omega, fr, hρb, ?_⟩
-  change |val (r20R w x) - ρ| ≤ 1 / 2 ^ 51 * |ρ| + |X| / 2 ^ 100
+  change |val (r20R w x) - ρ| ≤ 1 / 2 ^ 51 * |ρ| + |X| / 2 ^ 105
   rcases hηX with hηX | h0
   · have t1 := abs_add_le (X * qQ) (val a)
     have e : val (r20R w x) - ρ = (val (r20R w x) - (X * qQ + val a)) + (val a - (X * qP - K / 64)) +
@@ -220,6 +220,8 @@ theorem red20 {w : ℕ} {c : ℤ} (hw : Fin64 (ExecFloat.Binary.ofNatBits w : Bi
 /-- The reduction with FMA. -/
 def r20 (w : Nat) (x : Binary32) : Binary64 × Binary64 := (r20K w x, r20R w x)
 
-theorem r20_ok : RedOK r20 := fun hw vw h1 h2 _ hx hb => red20 hw vw h1 h2 hx hb
+theorem r20_ok : RedOK r20 := fun hw vw h1 h2 x hx hb => by
+  obtain ⟨K, a, b, c, d⟩ := red20 hw vw h1 h2 hx hb
+  exact ⟨K, a, b, c, d.trans (by linarith only [abs_nonneg (F32.val x)])⟩
 
 end Mathri.Sin.Row

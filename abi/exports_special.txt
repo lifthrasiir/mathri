@@ -32934,6 +32934,14 @@ mathri_sincos_p51 any
 mathri_sincos_p51_x2 any
 mathri_sincos_p51_x4 any
 mathri_sincos_p51_x8 any
+mathri_sincosf_cr any
+mathri_sincosf_cr_x4 any
+mathri_sincosf_cr_x8 any
+mathri_sincosf_cr_x16 any
+mathri_sincos_cr any
+mathri_sincos_cr_x2 any
+mathri_sincos_cr_x4 any
+mathri_sincos_cr_x8 any
 mathri_sincospif_p0 any
 mathri_sincospif_p0_x4 any
 mathri_sincospif_p0_x8 any

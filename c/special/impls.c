@@ -5956,6 +5956,54 @@ const mathri_impl mathri_special_impls[] = {
 #endif
 #endif
 #if MATHRI_FMA
+  {"mathri_sincosf_cr", "sincosf", 32, -3, 0.0, 1, 1, 0u, "Mathri.Special.Sincos.F32.CR.Gen.fn_spec", "Mathri.TMD.sinf_tmd, Mathri.TMD.cosf_tmd, Mathri.TMD.sinf_cell, Mathri.TMD.cosf_cell", (mathri_fnptr)mathri_impl_sincosf_cr},
+#else
+  {"mathri_sincosf_cr", "sincosf", 32, -3, 0.0, 1, 1, MATHRI_IMPL_NOFMA, "Mathri.Special.Sincos.F32.CR.Gen.full_spec", "Mathri.TMD.sinf_tmd, Mathri.TMD.cosf_tmd, Mathri.TMD.sinf_cell, Mathri.TMD.cosf_cell", (mathri_fnptr)mathri_impl_sincosf_cr},
+#endif
+#if MATHRI_FMA
+  {"mathri_sincosf_cr", "sincosf", 32, -3, 0.0, 4, 1, 0u, "Mathri.Special.Sincos.F32.CR.Gen.lanes_spec", "Mathri.TMD.sinf_tmd, Mathri.TMD.cosf_tmd, Mathri.TMD.sinf_cell, Mathri.TMD.cosf_cell", (mathri_fnptr)mathri_impl_sincosf_cr_x4},
+#else
+  {"mathri_sincosf_cr", "sincosf", 32, -3, 0.0, 4, 1, MATHRI_IMPL_NOFMA, "Mathri.Special.Sincos.F32.CR.Gen.full_spec", "Mathri.TMD.sinf_tmd, Mathri.TMD.cosf_tmd, Mathri.TMD.sinf_cell, Mathri.TMD.cosf_cell", (mathri_fnptr)mathri_impl_sincosf_cr_x4},
+#endif
+#ifdef MATHRI_VEC256
+#if MATHRI_FMA
+  {"mathri_sincosf_cr", "sincosf", 32, -3, 0.0, 8, 1, 0u, "Mathri.Special.Sincos.F32.CR.Gen.lanes_spec", "Mathri.TMD.sinf_tmd, Mathri.TMD.cosf_tmd, Mathri.TMD.sinf_cell, Mathri.TMD.cosf_cell", (mathri_fnptr)mathri_impl_sincosf_cr_x8},
+#else
+  {"mathri_sincosf_cr", "sincosf", 32, -3, 0.0, 8, 1, MATHRI_IMPL_NOFMA, "Mathri.Special.Sincos.F32.CR.Gen.full_spec", "Mathri.TMD.sinf_tmd, Mathri.TMD.cosf_tmd, Mathri.TMD.sinf_cell, Mathri.TMD.cosf_cell", (mathri_fnptr)mathri_impl_sincosf_cr_x8},
+#endif
+#endif
+#ifdef MATHRI_VEC512
+#if MATHRI_FMA
+  {"mathri_sincosf_cr", "sincosf", 32, -3, 0.0, 16, 1, 0u, "Mathri.Special.Sincos.F32.CR.Gen.lanes_spec", "Mathri.TMD.sinf_tmd, Mathri.TMD.cosf_tmd, Mathri.TMD.sinf_cell, Mathri.TMD.cosf_cell", (mathri_fnptr)mathri_impl_sincosf_cr_x16},
+#else
+  {"mathri_sincosf_cr", "sincosf", 32, -3, 0.0, 16, 1, MATHRI_IMPL_NOFMA, "Mathri.Special.Sincos.F32.CR.Gen.full_spec", "Mathri.TMD.sinf_tmd, Mathri.TMD.cosf_tmd, Mathri.TMD.sinf_cell, Mathri.TMD.cosf_cell", (mathri_fnptr)mathri_impl_sincosf_cr_x16},
+#endif
+#endif
+#if MATHRI_FMA
+  {"mathri_sincos_cr", "sincos", 64, -3, 0.0, 1, 1, 0u, "Mathri.Special.Sincos.F64.CR.Gen.fn_spec", "Mathri.TMD.sin_tmd, Mathri.TMD.cos_tmd, Mathri.TMD.sin_in_tmd, Mathri.TMD.cos_in_tmd", (mathri_fnptr)mathri_impl_sincos_cr},
+#else
+  {"mathri_sincos_cr", "sincos", 64, -3, 0.0, 1, 1, MATHRI_IMPL_NOFMA, "Mathri.Special.Sincos.F64.CR.Gen.fnNf_spec", "Mathri.TMD.sin_tmd, Mathri.TMD.cos_tmd, Mathri.TMD.sin_in_tmd, Mathri.TMD.cos_in_tmd", (mathri_fnptr)mathri_impl_sincos_cr},
+#endif
+#if MATHRI_FMA
+  {"mathri_sincos_cr", "sincos", 64, -3, 0.0, 2, 1, 0u, "Mathri.Special.Sincos.F64.CR.Gen.fn_spec", "Mathri.TMD.sin_tmd, Mathri.TMD.cos_tmd, Mathri.TMD.sin_in_tmd, Mathri.TMD.cos_in_tmd", (mathri_fnptr)mathri_impl_sincos_cr_x2},
+#else
+  {"mathri_sincos_cr", "sincos", 64, -3, 0.0, 2, 1, MATHRI_IMPL_NOFMA, "Mathri.Special.Sincos.F64.CR.Gen.fnNf_spec", "Mathri.TMD.sin_tmd, Mathri.TMD.cos_tmd, Mathri.TMD.sin_in_tmd, Mathri.TMD.cos_in_tmd", (mathri_fnptr)mathri_impl_sincos_cr_x2},
+#endif
+#ifdef MATHRI_VEC256
+#if MATHRI_FMA
+  {"mathri_sincos_cr", "sincos", 64, -3, 0.0, 4, 1, 0u, "Mathri.Special.Sincos.F64.CR.Gen.fn_spec", "Mathri.TMD.sin_tmd, Mathri.TMD.cos_tmd, Mathri.TMD.sin_in_tmd, Mathri.TMD.cos_in_tmd", (mathri_fnptr)mathri_impl_sincos_cr_x4},
+#else
+  {"mathri_sincos_cr", "sincos", 64, -3, 0.0, 4, 1, MATHRI_IMPL_NOFMA, "Mathri.Special.Sincos.F64.CR.Gen.fnNf_spec", "Mathri.TMD.sin_tmd, Mathri.TMD.cos_tmd, Mathri.TMD.sin_in_tmd, Mathri.TMD.cos_in_tmd", (mathri_fnptr)mathri_impl_sincos_cr_x4},
+#endif
+#endif
+#ifdef MATHRI_VEC512
+#if MATHRI_FMA
+  {"mathri_sincos_cr", "sincos", 64, -3, 0.0, 8, 1, 0u, "Mathri.Special.Sincos.F64.CR.Gen.fn_spec", "Mathri.TMD.sin_tmd, Mathri.TMD.cos_tmd, Mathri.TMD.sin_in_tmd, Mathri.TMD.cos_in_tmd", (mathri_fnptr)mathri_impl_sincos_cr_x8},
+#else
+  {"mathri_sincos_cr", "sincos", 64, -3, 0.0, 8, 1, MATHRI_IMPL_NOFMA, "Mathri.Special.Sincos.F64.CR.Gen.fnNf_spec", "Mathri.TMD.sin_tmd, Mathri.TMD.cos_tmd, Mathri.TMD.sin_in_tmd, Mathri.TMD.cos_in_tmd", (mathri_fnptr)mathri_impl_sincos_cr_x8},
+#endif
+#endif
+#if MATHRI_FMA
   {"mathri_sincospif_p0", "sincospif", 32, -3, 0.0, 1, 1, 0u, "Mathri.Special.Sincospi.F32.P0.Gen.p0", 0, (mathri_fnptr)mathri_impl_sincospif_p0},
 #else
   {"mathri_sincospif_p0", "sincospif", 32, -3, 0.0, 1, 1, MATHRI_IMPL_NOFMA, "Mathri.Special.Sincospi.F32.P0.Gen.p0NoFma", 0, (mathri_fnptr)mathri_impl_sincospif_p0},
@@ -16097,6 +16145,22 @@ MATHRI_EXPORT64(zeta, p51, zeta_p0_nofma)
 #endif
 #ifdef MATHRI_VEC512
   {"mathri_sincos_p51", "mathri_sincos_p0", 8, (mathri_fnptr)mathri_sincos_p51_x8},
+#endif
+  {"mathri_sincosf_cr", "mathri_sincosf_cr", 1, (mathri_fnptr)mathri_sincosf_cr},
+  {"mathri_sincosf_cr", "mathri_sincosf_cr", 4, (mathri_fnptr)mathri_sincosf_cr_x4},
+#ifdef MATHRI_VEC256
+  {"mathri_sincosf_cr", "mathri_sincosf_cr", 8, (mathri_fnptr)mathri_sincosf_cr_x8},
+#endif
+#ifdef MATHRI_VEC512
+  {"mathri_sincosf_cr", "mathri_sincosf_cr", 16, (mathri_fnptr)mathri_sincosf_cr_x16},
+#endif
+  {"mathri_sincos_cr", "mathri_sincos_cr", 1, (mathri_fnptr)mathri_sincos_cr},
+  {"mathri_sincos_cr", "mathri_sincos_cr", 2, (mathri_fnptr)mathri_sincos_cr_x2},
+#ifdef MATHRI_VEC256
+  {"mathri_sincos_cr", "mathri_sincos_cr", 4, (mathri_fnptr)mathri_sincos_cr_x4},
+#endif
+#ifdef MATHRI_VEC512
+  {"mathri_sincos_cr", "mathri_sincos_cr", 8, (mathri_fnptr)mathri_sincos_cr_x8},
 #endif
   {"mathri_sincospif_p0", "mathri_sincospif_p0", 1, (mathri_fnptr)mathri_sincospif_p0},
   {"mathri_sincospif_p0", "mathri_sincospif_p0", 4, (mathri_fnptr)mathri_sincospif_p0_x4},
