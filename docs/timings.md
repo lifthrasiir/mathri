@@ -412,6 +412,8 @@ So were, at commit `04a04710c`, the 33 programs of the `_pN` of `sin`, `cos` and
 The functions with a program that was new after that, or whose machine code or that of what it runs had changed (234 with FMA and 133
 without, of 390), were timed on 2027-01-02 at commit `e762eca9d`, and those more than 10% slower than before in some cell (54 and 9) in
 six more runs, each of its own link order.
+`sincos` and `sincosf` were timed again the same day, in three runs, with their new `_cr`; their `_p0` had not changed
+(within 4% in every cell).
 
 ### The Ryzen 7 9700X
 
