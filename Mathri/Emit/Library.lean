@@ -781,9 +781,11 @@ def withAny (p : Prog) : Except String Prog := do
     q := { q with nf := some (anyCode p.name c, v', t), nvAnyMode, nfAnyMode := some n.theorem_ }
   return q
 
-/-- The entries of `Mathri.Registry.anyModesIn`: interval versions proved in every mode. -/
+/-- The entries of `Mathri.Registry.anyModesIn`, interval versions proved in every mode, and of
+`Mathri.Registry.crModesIn`, programs of two correctly rounded results. -/
 def inAnyRefs : List AnyRef :=
-  reg.anyModesIn.map fun a => ⟨a.F.progs.name a.fn, a.implThm, .cr, a.theorem_, false⟩
+  (reg.anyModesIn.map fun a => ⟨a.F.progs.name a.fn, a.implThm, .cr, a.theorem_, false⟩) ++
+    reg.crModesIn.map fun a => ⟨a.F.progs.name a.fn, a.implThm, .cr, a.theorem_, false⟩
 
 /-- The interval version `p` without the rounding-mode guard when an entry of
 `Mathri.Registry.anyModesIn` proves it in every mode: the scalar program and its SPMD versions (which run
@@ -791,6 +793,10 @@ the same program, or one that has an entry too). Its FMA-free variant keeps the 
 `implThm` the variant's theorem) proves the variant in every mode too. -/
 def withAnyIn (p : Prog) : Except String Prog := do
   let rs := inAnyRefs.filter (·.name == p.name)
+  -- the guard changes to round-to-nearest, whose correct rounding is not that of the caller's mode
+  if p.sincos == some .cr then
+    for t in p.theorem_ :: (p.vtheorem.toList ++ (p.nf.map (·.2.2)).toList) do
+      if !rs.any (·.implThm == t) then throw s!"{p.name}: {t} is not in Registry.crModesIn"
   if rs.isEmpty then return p
   if !p.ival then throw s!"{p.name}: in Registry.anyModesIn, but no interval version"
   let some a := rs.find? (·.implThm == p.theorem_)
@@ -2069,12 +2075,14 @@ def emitIn1 (p : Prog) (sfx doc : String) : Array (String × When × Arch × Str
   return (#[(p.name, if only then .fma else .any, .any, defs)], hdoc ++ fmaOnly only decls, lines,
     fmaOnly only rows)
 
-/-- The same; for a program that returns a sine and a cosine, under its accuracy and every weaker one. -/
-def emitIn (p : Prog) (doc : String) : Array (String × When × Arch × String) × String × String × String :=
+/-- The same; for a program that returns a sine and a cosine, under its accuracy and every weaker one that no
+weaker program of the function (`others`: their accuracies) has. -/
+def emitIn (p : Prog) (doc : String) (others : List Acc) : Array (String × When × Arch × String) × String × String × String :=
   match p.sincos with
   | none => emitIn1 p "in" doc
   | some a =>
-    ((grid p.is64).filter fun b => decide (a.le b)).foldl (fun (d, h, l, r) b =>
+    ((grid p.is64).filter fun b => decide (a.le b) &&
+        !others.any fun a' => a' != a && decide (a.le a') && decide (a'.le b)).foldl (fun (d, h, l, r) b =>
       let (d', h', l', r') := emitIn1 p b.suffix (if b == a then doc else s!"as {p.func}_{a.suffix}.")
       (d ++ d', h ++ h', l ++ l', r ++ r')) (#[], "", "", "")
 
@@ -2402,7 +2410,8 @@ def check : IO (Option Checked) := do
       exportRow := exportRow ++ rows
   for (p0, doc) in ins do
     for p in p0 :: (aliases p0.func).map fun f => { p0 with func := f } do
-      let (defs, decls, lines, rows) := emitIn p doc
+      let (defs, decls, lines, rows) := emitIn p doc <|
+        ins.toList.filterMap fun (q, _) => if q.func == p0.func then q.sincos else none
       thunks := thunks ++ defs
       decls_ := decls_ ++ decls ++ "\n"
       exports := exports ++ lines
