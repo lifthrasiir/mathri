@@ -49,7 +49,7 @@ Its axiom `Mathri.TMD.cos_in_tmd` ([`Mathri/Cos/F64/IN/TMD.lean`](../Mathri/Cos/
 
 ## Directed rounding modes
 
-As for `sin` ([sin.md](sin.md#directed-rounding-modes)), with the table row `k + 64`: with FMA a program of the caller's mode on every finite `x` ([`Mathri/Cos/F64/AnyMode/`](../Mathri/Cos/F64/AnyMode/)), faithful for `p0`, within 4 ulps for the other `pN`, with a rounding test for `cr`, and with its own test for `_in`. Below 2<sup>-27</sup> the `pN` return 1, and `cr` steps down from it as the mode rounds. What the test of `cr` does not decide takes the end of `mathri_cos_in` that the mode selects (`Mathri.Dir64.isRound`).
+As for `sin` ([sin.md](sin.md#directed-rounding-modes)), with the table row `k + 64`: with FMA a program of the caller's mode on every finite `x` ([`Mathri/Cos/F64/AnyMode/`](../Mathri/Cos/F64/AnyMode/)), faithful for `p0`, within 4 ulps for the other `pN`, with a rounding test for `cr`, and with its own test and a second kernel for `_in`. Below 2<sup>-27</sup> the `pN` return 1, and `cr` steps down from it as the mode rounds. What the test of `cr` does not decide takes the end of `mathri_cos_in` that the mode selects (`Mathri.Dir64.isRound`).
 
 Without FMA, as for `sin` too: the `pN`, `cr`'s first test and `_in` run in the caller's mode on every finite `x` ([`Mathri/Cos/F64/AnyMode/`](../Mathri/Cos/F64/AnyMode/), kernels in [`Mathri/Sin/F64/AnyMode/NoFma/`](../Mathri/Sin/F64/AnyMode/NoFma/)), with the same bound 336·2<sup>-69</sup>.
 

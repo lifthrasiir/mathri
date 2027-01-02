@@ -1,7 +1,6 @@
 /-
 `cos` without FMA in every rounding mode: the programs of `Mathri.Sin.F64.AnyMode.NoFma.Fn` at the row `i + 64`.
-`anNfF` is faithful in the directed modes (`anNfCos_spec`), and the interval version encloses strictly in all
-(`anNfCosIn_spec`).
+`anNfF` is faithful in the directed modes (`anNfCos_spec`).
 -/
 module
 
@@ -81,11 +80,5 @@ theorem anNfCosCR_spec {T : D1Tab} (hok : T.ok = true)
     rw [abs_mul_abs_self] at h2
     rw [abs_of_neg (by linarith only [lt1])]
     linarith only [low, h2]
-
-/-- **`cos_in` in every mode without FMA** (axiom `Mathri.TMD.cos_in_tmd`). -/
-theorem anNfCosIn_spec {T : D1Tab} (hok : T.ok = true)
-    (hcr : d1TabCR T.qs Mathri.Sin.F64.CR.AccTableData.c64T = true) (name : String) (m : Mode) :
-    CosSpec64In ((cosInFnM (anNfHLIR T.ws 64#32) wAnE name).runM m) :=
-  cosInM_spec m (anNfHLIR_evalM T.ws 64#32 m) (fun hx hlo => anNfCos_near hok hcr m hx hlo) name
 
 end Mathri.Cos

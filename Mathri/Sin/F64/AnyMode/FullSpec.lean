@@ -1,7 +1,7 @@
 /-
 The programs of `Mathri.Sin.F64.AnyMode.Full` for `sin`: those of the `_pN` are faithful or within 4 ulps in the
-directed modes on every finite `x` (`ahSin_spec`, `ahSin_sum`), that of `_cr` is NaN or rounded in the mode
-(`ahSinCR_spec`), and the interval version on the same `h + l` encloses strictly in every mode (`ahSinIn_spec`).
+directed modes on every finite `x` (`ahSin_spec`, `ahSin_sum`), and that of `_cr` is NaN or rounded in the
+mode (`ahSinCR_spec`).
 -/
 module
 
@@ -86,12 +86,5 @@ theorem ahSinCR_spec {T : D1Tab} (hok : T.ok = true)
       (one_le_zpow₀ (by norm_num) (by norm_num)))) both.1 both.2)
   · rw [ite_eq_right h]
     exact zivDD_near (ahSin_near hok hcr m hx ((anLo_cond hx).2 h))
-
-/-- **`sin_in` in every mode** (axiom `Mathri.TMD.sin_in_tmd`). -/
-theorem ahSinIn_spec {T : D1Tab} (hok : T.ok = true)
-    (hcr : d1TabCR T.qs Mathri.Sin.F64.CR.AccTableData.c64T = true) (name : String) (m : Mode) :
-    SinSpec64In ((sinInFnM (ahHLIR T.ws 0#32) wAhE name).runM m) :=
-  sinInM_spec m (ahHLIR_evalM T.ws 0#32 m)
-    (fun hx hlo => ahSin_near hok hcr m hx (le_trans (by norm_num) hlo)) name
 
 end Mathri.Sin

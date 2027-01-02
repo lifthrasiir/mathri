@@ -5,6 +5,7 @@ The binary64 `cos` with FMA outside round-to-nearest, in the caller's mode on ev
 -/
 module
 
+public import Mathri.Sin.F64.AnyMode.MidFn
 public import Mathri.Sin.F64.AnyMode.FullV
 public import Mathri.Cos.F64.AnyMode.FullSpec
 public import Mathri.Sin.F64.TableData
@@ -58,11 +59,15 @@ def altDir : AltDir64 where
     exact ahCosCR_spec T_ok d1TabCR_ok hm hx hl⟩
 
 set_option compiler.extract_closed false in
-/-- `mathri_cos_in` in the caller's mode. -/
-def inFn : Fn1DI := cosInFnM (ahHLIR T.ws 64#32) wAhE "mathri_cos_in"
+/-- `mathri_cos_in` in the caller's mode, with the second kernel of `Mathri.Sin.F64.AnyMode.MidFn`. -/
+def inFn : Fn1DI := cosInFnM (ahHLIR T.ws 64#32) wAhE "cos_in_stage2"
+  (midHLIR T.ws true "trig64_any_stage2" "trig64_any_red" ahRedIR 64#32 (v# 0)) wMidE "mathri_cos_in"
 
 theorem inFn_spec (m : Mode) : CosSpec64In (inFn.runM m) :=
-  ahCosIn_spec T_ok d1TabCR_ok "mathri_cos_in" m
+  cosInM_spec m (ahHLIR_evalM T.ws 64#32 m)
+    (fun x => midHLIR_evalM T.ws true _ _ 64#32 (v# 0) m _ _ rfl (ahRedIR_evalM m x))
+    (ahCos_near T_ok d1TabCR_ok m)
+    (midCos_near T_ok d1TabCR_ok m) _ _
 
 /-- `mathri_cos_in` with FMA in every rounding mode. -/
 def inAny : AnyModeIn where

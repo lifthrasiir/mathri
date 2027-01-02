@@ -5259,6 +5259,7 @@ public import Mathri.Sin.F64.CR.LinKernel
 public import Mathri.F64.FixOut
 public import Mathri.F64.Hi26
 public import Mathri.F64.InShellM
+public import Mathri.F64.InShellMid
 public import Mathri.F64.ModeBias
 public import Mathri.F64.ModeAbs
 public import Mathri.F64.ModeDD

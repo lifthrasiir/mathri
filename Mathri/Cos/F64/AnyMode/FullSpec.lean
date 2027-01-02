@@ -1,8 +1,7 @@
 /-
 The programs of `Mathri.Sin.F64.AnyMode.Full` for `cos`, at the row `i + 64`: those of the `_pN` are faithful or
-within 4 ulps in the directed modes on every finite `x` (`ahCos_spec`, `ahCos_sum`), that of `_cr` is NaN or
-rounded in the mode (`ahCosCR_spec`), and the interval version on the same `h + l` encloses strictly in every
-mode (`ahCosIn_spec`).
+within 4 ulps in the directed modes on every finite `x` (`ahCos_spec`, `ahCos_sum`), and that of `_cr` is NaN
+or rounded in the mode (`ahCosCR_spec`).
 -/
 module
 
@@ -73,11 +72,5 @@ theorem ahCosCR_spec {T : D1Tab} (hok : T.ok = true)
     exact this
   · rw [ite_eq_right h]
     exact zivDD_near (ahCos_near hok hcr m hx ((anLo_cond hx).2 h))
-
-/-- **`cos_in` in every mode** (axiom `Mathri.TMD.cos_in_tmd`). -/
-theorem ahCosIn_spec {T : D1Tab} (hok : T.ok = true)
-    (hcr : d1TabCR T.qs Mathri.Sin.F64.CR.AccTableData.c64T = true) (name : String) (m : Mode) :
-    CosSpec64In ((cosInFnM (ahHLIR T.ws 64#32) wAhE name).runM m) :=
-  cosInM_spec m (ahHLIR_evalM T.ws 64#32 m) (fun hx hlo => ahCos_near hok hcr m hx hlo) name
 
 end Mathri.Cos

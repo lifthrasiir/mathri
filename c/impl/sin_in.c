@@ -219,6 +219,44 @@ static MATHRI_NOINLINE MATHRI_COLD MATHRI_UNUSED struct mathri_sin_in_full_retry
 }
 #endif
 
+#if MATHRI_FMA
+struct mathri_sin_in_stage2_r { double r0; double r1; };
+static MATHRI_NOINLINE MATHRI_COLD MATHRI_UNUSED struct mathri_sin_in_stage2_r mathri_sin_in_stage2(double x) {
+  MATHRI_FP_EXCEPT
+  static const double k_f64_tab[1] MATHRI_POOL_ALIGN(1 * sizeof(double)) = {0x1.bp-63};
+  const double *k_f64 = k_f64_tab;
+  MATHRI_OPAQUE(k_f64);
+  const double kd0 = k_f64[0];
+  // What the test on the first h + l left open.
+  const struct mathri_trig64_any_stage2_r res = mathri_trig64_any_stage2(x, 0);
+  const double h = res.r0;
+  const double l = res.r1;
+  // Rounding test: lb and ub are h + l moved down and up by w, more than its error. If they
+  // are equal, no double lies strictly between lb and the result, whatever the rounding
+  // mode.
+  const double w = h * kd0;
+  const double lb = h + (l - w);
+  const double ub = h + (l + w);
+  // If d, what lb lacks of h + l, exceeds w too, its sign tells on which side of lb the
+  // result lies. Else the accurate path decides.
+  const double d = h - lb + l;
+  if (mathri_abits64(w) < mathri_sel64_eq64(mathri_bits64(lb), mathri_bits64(ub), mathri_abits64(d), 0)) {
+    const double c = lb;
+    const uint64_t e = mathri_bits64(d);
+    const struct mathri_ends64_r res_1 = mathri_ends64(c, e);
+    return (struct mathri_sin_in_stage2_r){ res_1.r0, res_1.r1 };
+  } else {
+    // z is the result rounded toward zero, and not exact: the ends are z and the next double
+    // away from zero.
+    const uint64_t ux = mathri_bits64(x);
+    const double z = mathri_c64_sin_in_accurate(ux);
+    const uint64_t e_1 = mathri_bits64(z);
+    const struct mathri_ends64_r res_2 = mathri_ends64(z, e_1);
+    return (struct mathri_sin_in_stage2_r){ res_2.r0, res_2.r1 };
+  }
+}
+#endif
+
 struct mathri_sin_in_nf_pair_r { double r0; double r1; };
 static MATHRI_UNUSED struct mathri_sin_in_nf_pair_r mathri_sin_in_nf_pair(double x) {
   MATHRI_FP_EXCEPT
@@ -268,6 +306,42 @@ static MATHRI_NOINLINE MATHRI_COLD MATHRI_UNUSED struct mathri_sin_in_nf_pair_re
   MATHRI_FP_EXCEPT
   const struct mathri_sin_in_nf_pair_r res = mathri_sin_in_nf_pair(x);
   return (struct mathri_sin_in_nf_pair_retry_r){ res.r0, res.r1 };
+}
+
+struct mathri_sin_in_nf_stage2_r { double r0; double r1; };
+static MATHRI_NOINLINE MATHRI_COLD MATHRI_UNUSED struct mathri_sin_in_nf_stage2_r mathri_sin_in_nf_stage2(double x) {
+  MATHRI_FP_EXCEPT
+  static const double k_f64_tab[1] MATHRI_POOL_ALIGN(1 * sizeof(double)) = {0x1.bp-63};
+  const double *k_f64 = k_f64_tab;
+  MATHRI_OPAQUE(k_f64);
+  const double kd0 = k_f64[0];
+  // What the test on the first h + l left open.
+  const struct mathri_trig64_any_nf_stage2_r res = mathri_trig64_any_nf_stage2(x, 0);
+  const double h = res.r0;
+  const double l = res.r1;
+  // Rounding test: lb and ub are h + l moved down and up by w, more than its error. If they
+  // are equal, no double lies strictly between lb and the result, whatever the rounding
+  // mode.
+  const double w = h * kd0;
+  const double lb = h + (l - w);
+  const double ub = h + (l + w);
+  // If d, what lb lacks of h + l, exceeds w too, its sign tells on which side of lb the
+  // result lies. Else the accurate path decides.
+  const double d = h - lb + l;
+  if (mathri_abits64(w) < mathri_sel64_eq64(mathri_bits64(lb), mathri_bits64(ub), mathri_abits64(d), 0)) {
+    const double c = lb;
+    const uint64_t e = mathri_bits64(d);
+    const struct mathri_ends64_r res_1 = mathri_ends64(c, e);
+    return (struct mathri_sin_in_nf_stage2_r){ res_1.r0, res_1.r1 };
+  } else {
+    // z is the result rounded toward zero, and not exact: the ends are z and the next double
+    // away from zero.
+    const uint64_t ux = mathri_bits64(x);
+    const double z = mathri_c64_sin_in_accurate(ux);
+    const uint64_t e_1 = mathri_bits64(z);
+    const struct mathri_ends64_r res_2 = mathri_ends64(z, e_1);
+    return (struct mathri_sin_in_nf_stage2_r){ res_2.r0, res_2.r1 };
+  }
 }
 
 #if MATHRI_FMA
@@ -574,6 +648,29 @@ static MATHRI_UNUSED struct mathri_sin_in_full_x4_r mathri_sin_in_full_x4(mv_f64
 }
 #endif
 
+#if MATHRI_FMA
+struct mathri_sin_in_stage2_lanes_x4_r { mv_f64x4 r0; mv_f64x4 r1; };
+static MATHRI_NOINLINE MATHRI_COLD MATHRI_UNUSED struct mathri_sin_in_stage2_lanes_x4_r mathri_sin_in_stage2_lanes_x4(mv_f64x4 x, mv_mx4 act) {
+  double v0[4];
+  mv_store_f64x4(v0, x);
+  double v2[4] = {0};
+  double v3[4] = {0};
+  int32_t v5[4];
+  mv_store_mx4(v5, act);
+  MV_UNROLL
+  for (int v1 = 0; v1 < 4; v1++) {
+    if (v5[v1]) {
+      const struct mathri_sin_in_stage2_r v4 = mathri_sin_in_stage2(v0[v1]);
+      v2[v1] = v4.r0;
+      v3[v1] = v4.r1;
+    }
+  }
+  const mv_f64x4 v6 = mv_load_f64x4(v2);
+  const mv_f64x4 v7 = mv_load_f64x4(v3);
+  return (struct mathri_sin_in_stage2_lanes_x4_r){ v6, v7 };
+}
+#endif
+
 struct mathri_sin_in_nf_pair_retry_lanes_x4_r { mv_f64x4 r0; mv_f64x4 r1; };
 static MATHRI_NOINLINE MATHRI_COLD MATHRI_UNUSED struct mathri_sin_in_nf_pair_retry_lanes_x4_r mathri_sin_in_nf_pair_retry_lanes_x4(mv_f64x4 x, mv_mx4 act) {
   double v0[4];
@@ -655,6 +752,27 @@ static MATHRI_UNUSED struct mathri_sin_in_nf_pair_x4_r mathri_sin_in_nf_pair_x4(
   v17 = mv_seld_f64x4(v0, v17, mv_ofbits_u64x4(mv_k_u64x4(k_u64x4[4])));
   v18 = mv_seld_f64x4(v0, v18, mv_ofbits_u64x4(mv_k_u64x4(k_u64x4[4])));
   return (struct mathri_sin_in_nf_pair_x4_r){ v17, v18 };
+}
+
+struct mathri_sin_in_nf_stage2_lanes_x4_r { mv_f64x4 r0; mv_f64x4 r1; };
+static MATHRI_NOINLINE MATHRI_COLD MATHRI_UNUSED struct mathri_sin_in_nf_stage2_lanes_x4_r mathri_sin_in_nf_stage2_lanes_x4(mv_f64x4 x, mv_mx4 act) {
+  double v0[4];
+  mv_store_f64x4(v0, x);
+  double v2[4] = {0};
+  double v3[4] = {0};
+  int32_t v5[4];
+  mv_store_mx4(v5, act);
+  MV_UNROLL
+  for (int v1 = 0; v1 < 4; v1++) {
+    if (v5[v1]) {
+      const struct mathri_sin_in_nf_stage2_r v4 = mathri_sin_in_nf_stage2(v0[v1]);
+      v2[v1] = v4.r0;
+      v3[v1] = v4.r1;
+    }
+  }
+  const mv_f64x4 v6 = mv_load_f64x4(v2);
+  const mv_f64x4 v7 = mv_load_f64x4(v3);
+  return (struct mathri_sin_in_nf_stage2_lanes_x4_r){ v6, v7 };
 }
 
 #if MATHRI_FMA
@@ -786,6 +904,29 @@ static MATHRI_UNUSED struct mathri_sin_in_full_x8_r mathri_sin_in_full_x8(mv_f64
 }
 #endif
 
+#if MATHRI_FMA
+struct mathri_sin_in_stage2_lanes_x8_r { mv_f64x8 r0; mv_f64x8 r1; };
+static MATHRI_NOINLINE MATHRI_COLD MATHRI_UNUSED struct mathri_sin_in_stage2_lanes_x8_r mathri_sin_in_stage2_lanes_x8(mv_f64x8 x, mv_mx8 act) {
+  double v0[8];
+  mv_store_f64x8(v0, x);
+  double v2[8] = {0};
+  double v3[8] = {0};
+  int32_t v5[8];
+  mv_store_mx8(v5, act);
+  MV_UNROLL
+  for (int v1 = 0; v1 < 8; v1++) {
+    if (v5[v1]) {
+      const struct mathri_sin_in_stage2_r v4 = mathri_sin_in_stage2(v0[v1]);
+      v2[v1] = v4.r0;
+      v3[v1] = v4.r1;
+    }
+  }
+  const mv_f64x8 v6 = mv_load_f64x8(v2);
+  const mv_f64x8 v7 = mv_load_f64x8(v3);
+  return (struct mathri_sin_in_stage2_lanes_x8_r){ v6, v7 };
+}
+#endif
+
 struct mathri_sin_in_nf_pair_retry_lanes_x8_r { mv_f64x8 r0; mv_f64x8 r1; };
 static MATHRI_NOINLINE MATHRI_COLD MATHRI_UNUSED struct mathri_sin_in_nf_pair_retry_lanes_x8_r mathri_sin_in_nf_pair_retry_lanes_x8(mv_f64x8 x, mv_mx8 act) {
   double v0[8];
@@ -867,6 +1008,27 @@ static MATHRI_UNUSED struct mathri_sin_in_nf_pair_x8_r mathri_sin_in_nf_pair_x8(
   v17 = mv_seld_f64x8(v0, v17, mv_ofbits_u64x8(mv_k_u64x8(k_u64x8[4])));
   v18 = mv_seld_f64x8(v0, v18, mv_ofbits_u64x8(mv_k_u64x8(k_u64x8[4])));
   return (struct mathri_sin_in_nf_pair_x8_r){ v17, v18 };
+}
+
+struct mathri_sin_in_nf_stage2_lanes_x8_r { mv_f64x8 r0; mv_f64x8 r1; };
+static MATHRI_NOINLINE MATHRI_COLD MATHRI_UNUSED struct mathri_sin_in_nf_stage2_lanes_x8_r mathri_sin_in_nf_stage2_lanes_x8(mv_f64x8 x, mv_mx8 act) {
+  double v0[8];
+  mv_store_f64x8(v0, x);
+  double v2[8] = {0};
+  double v3[8] = {0};
+  int32_t v5[8];
+  mv_store_mx8(v5, act);
+  MV_UNROLL
+  for (int v1 = 0; v1 < 8; v1++) {
+    if (v5[v1]) {
+      const struct mathri_sin_in_nf_stage2_r v4 = mathri_sin_in_nf_stage2(v0[v1]);
+      v2[v1] = v4.r0;
+      v3[v1] = v4.r1;
+    }
+  }
+  const mv_f64x8 v6 = mv_load_f64x8(v2);
+  const mv_f64x8 v7 = mv_load_f64x8(v3);
+  return (struct mathri_sin_in_nf_stage2_lanes_x8_r){ v6, v7 };
 }
 
 /* mathri_impl_sin_in: mathri_sin_in, an enclosure.
@@ -953,12 +1115,7 @@ MATHRI_IMPL mathri_f64_in mathri_impl_sin_in_any(double x) {
       const struct mathri_ends64_r res_2 = mathri_ends64(c, e);
       return (struct mathri_f64_in){ res_2.r0, res_2.r1 };
     } else {
-      // z is the result rounded toward zero, and not exact: the ends are z and the next double
-      // away from zero.
-      const uint64_t ux_1 = ux;
-      const double z = mathri_c64_sin_in_accurate(ux_1);
-      const uint64_t e_1 = mathri_bits64(z);
-      const struct mathri_ends64_r res_3 = mathri_ends64(z, e_1);
+      const struct mathri_sin_in_stage2_r res_3 = mathri_sin_in_stage2(x);
       return (struct mathri_f64_in){ res_3.r0, res_3.r1 };
     }
   } else {
@@ -966,8 +1123,8 @@ MATHRI_IMPL mathri_f64_in mathri_impl_sin_in_any(double x) {
       // |x| < 2^-26: sin x is between x and the next double toward zero (zeros: both ends are
       // x).
       const double x_1 = x;
-      const uint64_t e_2 = mathri_bits64(-x);
-      const struct mathri_ends64_r res_4 = mathri_ends64(x_1, e_2);
+      const uint64_t e_1 = mathri_bits64(-x);
+      const struct mathri_ends64_r res_4 = mathri_ends64(x_1, e_1);
       return (struct mathri_f64_in){ res_4.r0, res_4.r1 };
     } else {
       // Infinity or NaN: both ends are NaN.
@@ -1072,12 +1229,7 @@ MATHRI_IMPL mathri_f64_in mathri_impl_sin_in_any(double x) {
       const struct mathri_ends64_r res_2 = mathri_ends64(c, e);
       return (struct mathri_f64_in){ res_2.r0, res_2.r1 };
     } else {
-      // z is the result rounded toward zero, and not exact: the ends are z and the next double
-      // away from zero.
-      const uint64_t ux_1 = ux;
-      const double z = mathri_c64_sin_in_accurate(ux_1);
-      const uint64_t e_1 = mathri_bits64(z);
-      const struct mathri_ends64_r res_3 = mathri_ends64(z, e_1);
+      const struct mathri_sin_in_nf_stage2_r res_3 = mathri_sin_in_nf_stage2(x);
       return (struct mathri_f64_in){ res_3.r0, res_3.r1 };
     }
   } else {
@@ -1085,8 +1237,8 @@ MATHRI_IMPL mathri_f64_in mathri_impl_sin_in_any(double x) {
       // |x| < 2^-26: sin x is between x and the next double toward zero (zeros: both ends are
       // x).
       const double x_1 = x;
-      const uint64_t e_2 = mathri_bits64(-x);
-      const struct mathri_ends64_r res_4 = mathri_ends64(x_1, e_2);
+      const uint64_t e_1 = mathri_bits64(-x);
+      const struct mathri_ends64_r res_4 = mathri_ends64(x_1, e_1);
       return (struct mathri_f64_in){ res_4.r0, res_4.r1 };
     } else {
       // Infinity or NaN: both ends are NaN.
@@ -1215,8 +1367,8 @@ MATHRI_IMPL mathri_f64x2_in mathri_impl_sin_in_any_x2(mathri_f64x2 x) {
   const mv_mdx2 v0 = mv_ult_u64x2(mv_sub_u64x2(ax, mv_k_u64x2(k_u64x2[0])), mv_k_u64x2(k_u64x2[1]));
   const mv_mdx2 v1 = v0;
   const mv_mdx2 v2 = mv_not_mdx2(v0);
-  mv_f64x2 v22 = mv_zero_f64x2();
-  mv_f64x2 v23 = mv_zero_f64x2();
+  mv_f64x2 v24 = mv_zero_f64x2();
+  mv_f64x2 v25 = mv_zero_f64x2();
   if (mv_any_mdx2(v1)) {
     const struct mathri_trig64_any_red_x2_r res = mathri_trig64_any_red_x2(xv, ux, ax, mv_narrow_mdx2(v1));
     const mv_u32x2 i = res.r0;
@@ -1238,60 +1390,58 @@ MATHRI_IMPL mathri_f64x2_in mathri_impl_sin_in_any_x2(mathri_f64x2 x) {
     const mv_mdx2 v6 = mv_ult_u64x2(mv_and_u64x2(mv_bits_f64x2(w), mv_k_u64x2(k_u64x2[2])), mv_seld_u64x2(v3, mv_and_u64x2(mv_bits_f64x2(d), mv_k_u64x2(k_u64x2[2])), mv_k_u64x2(k_u64x2[3])));
     const mv_mdx2 v7 = mv_and_mdx2(v1, v6);
     const mv_mdx2 v8 = mv_andn_mdx2(v1, v6);
-    mv_f64x2 v15 = mv_zero_f64x2();
-    mv_f64x2 v16 = mv_zero_f64x2();
+    mv_f64x2 v17 = mv_zero_f64x2();
+    mv_f64x2 v18 = mv_zero_f64x2();
     if (mv_any_mdx2(v7)) {
       const mv_f64x2 c = lb;
       const mv_u64x2 e = mv_bits_f64x2(d);
       const struct mathri_ends64_x2_r res_2 = mathri_ends64_x2(c, e, mv_narrow_mdx2(v7));
-      v15 = res_2.r0;
-      v16 = res_2.r1;
+      v17 = res_2.r0;
+      v18 = res_2.r1;
     }
     if (mv_any_mdx2(v8)) {
-      // z is the result rounded toward zero, and not exact: the ends are z and the next double
-      // away from zero.
-      const mv_u64x2 ux_1 = ux;
-      uint64_t v9[2];
-      mv_store_u64x2(v9, ux_1);
+      double v9[2];
+      mv_store_f64x2(v9, xv);
       double v11[2] = {0};
-      int32_t v13[2];
-      mv_store_mdx2(v13, v8);
+      double v12[2] = {0};
+      int32_t v14[2];
+      mv_store_mdx2(v14, v8);
       MV_UNROLL
       for (int v10 = 0; v10 < 2; v10++) {
-        if (v13[v10]) {
-          const double v12 = mathri_c64_sin_in_accurate(v9[v10]);
-          v11[v10] = v12;
+        if (v14[v10]) {
+          const struct mathri_sin_in_stage2_r v13 = mathri_sin_in_stage2(v9[v10]);
+          v11[v10] = v13.r0;
+          v12[v10] = v13.r1;
         }
       }
-      const mv_f64x2 z = mv_load_f64x2(v11);
-      const mv_u64x2 e_1 = mv_bits_f64x2(z);
-      const struct mathri_ends64_x2_r res_3 = mathri_ends64_x2(z, e_1, mv_narrow_mdx2(v8));
-      v15 = mv_seld_f64x2(v6, v15, res_3.r0);
-      v16 = mv_seld_f64x2(v6, v16, res_3.r1);
+      const mv_f64x2 v15 = mv_load_f64x2(v11);
+      const mv_f64x2 v16 = mv_load_f64x2(v12);
+      v17 = mv_seld_f64x2(v6, v17, v15);
+      v18 = mv_seld_f64x2(v6, v18, v16);
     }
-    v22 = v15;
-    v23 = v16;
+    v24 = v17;
+    v25 = v18;
   }
   if (mv_any_mdx2(v2)) {
-    const mv_mdx2 v17 = mv_ult_u64x2(ax, mv_k_u64x2(k_u64x2[4]));
-    const mv_mdx2 v18 = mv_and_mdx2(v2, v17);
-    mv_f64x2 v20 = mv_zero_f64x2();
-    mv_f64x2 v21 = mv_zero_f64x2();
-    if (mv_any_mdx2(v18)) {
+    const mv_mdx2 v19 = mv_ult_u64x2(ax, mv_k_u64x2(k_u64x2[4]));
+    const mv_mdx2 v20 = mv_and_mdx2(v2, v19);
+    mv_f64x2 v22 = mv_zero_f64x2();
+    mv_f64x2 v23 = mv_zero_f64x2();
+    if (mv_any_mdx2(v20)) {
       // |x| < 2^-26: sin x is between x and the next double toward zero (zeros: both ends are
       // x).
       const mv_f64x2 x_1 = xv;
-      const mv_u64x2 e_2 = mv_bits_f64x2(mv_neg_f64x2(xv));
-      const struct mathri_ends64_x2_r res_4 = mathri_ends64_x2(x_1, e_2, mv_narrow_mdx2(v18));
-      v20 = res_4.r0;
-      v21 = res_4.r1;
+      const mv_u64x2 e_1 = mv_bits_f64x2(mv_neg_f64x2(xv));
+      const struct mathri_ends64_x2_r res_3 = mathri_ends64_x2(x_1, e_1, mv_narrow_mdx2(v20));
+      v22 = res_3.r0;
+      v23 = res_3.r1;
     }
-    v20 = mv_seld_f64x2(v17, v20, mv_ofbits_u64x2(mv_k_u64x2(k_u64x2[5])));
-    v21 = mv_seld_f64x2(v17, v21, mv_ofbits_u64x2(mv_k_u64x2(k_u64x2[5])));
-    v22 = mv_seld_f64x2(v0, v22, v20);
-    v23 = mv_seld_f64x2(v0, v23, v21);
+    v22 = mv_seld_f64x2(v19, v22, mv_ofbits_u64x2(mv_k_u64x2(k_u64x2[5])));
+    v23 = mv_seld_f64x2(v19, v23, mv_ofbits_u64x2(mv_k_u64x2(k_u64x2[5])));
+    v24 = mv_seld_f64x2(v0, v24, v22);
+    v25 = mv_seld_f64x2(v0, v25, v23);
   }
-  return (mathri_f64x2_in){ mv_out_f64x2(v22), mv_out_f64x2(v23) };
+  return (mathri_f64x2_in){ mv_out_f64x2(v24), mv_out_f64x2(v25) };
 }
 #else
 MATHRI_IMPL mathri_f64x2_in mathri_impl_sin_in_any_x2(mathri_f64x2 x);
@@ -1416,8 +1566,8 @@ MATHRI_IMPL mathri_f64x2_in mathri_impl_sin_in_any_x2(mathri_f64x2 x) {
   const mv_mdx2 v0 = mv_ult_u64x2(mv_sub_u64x2(ax, mv_k_u64x2(k_u64x2[0])), mv_k_u64x2(k_u64x2[1]));
   const mv_mdx2 v1 = v0;
   const mv_mdx2 v2 = mv_not_mdx2(v0);
-  mv_f64x2 v22 = mv_zero_f64x2();
-  mv_f64x2 v23 = mv_zero_f64x2();
+  mv_f64x2 v24 = mv_zero_f64x2();
+  mv_f64x2 v25 = mv_zero_f64x2();
   if (mv_any_mdx2(v1)) {
     const struct mathri_trig64_any_nf_red_x2_r res = mathri_trig64_any_nf_red_x2(xv, ux, ax, mv_narrow_mdx2(v1));
     const mv_u32x2 i = res.r0;
@@ -1439,60 +1589,58 @@ MATHRI_IMPL mathri_f64x2_in mathri_impl_sin_in_any_x2(mathri_f64x2 x) {
     const mv_mdx2 v6 = mv_ult_u64x2(mv_and_u64x2(mv_bits_f64x2(w), mv_k_u64x2(k_u64x2[2])), mv_seld_u64x2(v3, mv_and_u64x2(mv_bits_f64x2(d), mv_k_u64x2(k_u64x2[2])), mv_k_u64x2(k_u64x2[3])));
     const mv_mdx2 v7 = mv_and_mdx2(v1, v6);
     const mv_mdx2 v8 = mv_andn_mdx2(v1, v6);
-    mv_f64x2 v15 = mv_zero_f64x2();
-    mv_f64x2 v16 = mv_zero_f64x2();
+    mv_f64x2 v17 = mv_zero_f64x2();
+    mv_f64x2 v18 = mv_zero_f64x2();
     if (mv_any_mdx2(v7)) {
       const mv_f64x2 c = lb;
       const mv_u64x2 e = mv_bits_f64x2(d);
       const struct mathri_ends64_x2_r res_2 = mathri_ends64_x2(c, e, mv_narrow_mdx2(v7));
-      v15 = res_2.r0;
-      v16 = res_2.r1;
+      v17 = res_2.r0;
+      v18 = res_2.r1;
     }
     if (mv_any_mdx2(v8)) {
-      // z is the result rounded toward zero, and not exact: the ends are z and the next double
-      // away from zero.
-      const mv_u64x2 ux_1 = ux;
-      uint64_t v9[2];
-      mv_store_u64x2(v9, ux_1);
+      double v9[2];
+      mv_store_f64x2(v9, xv);
       double v11[2] = {0};
-      int32_t v13[2];
-      mv_store_mdx2(v13, v8);
+      double v12[2] = {0};
+      int32_t v14[2];
+      mv_store_mdx2(v14, v8);
       MV_UNROLL
       for (int v10 = 0; v10 < 2; v10++) {
-        if (v13[v10]) {
-          const double v12 = mathri_c64_sin_in_accurate(v9[v10]);
-          v11[v10] = v12;
+        if (v14[v10]) {
+          const struct mathri_sin_in_nf_stage2_r v13 = mathri_sin_in_nf_stage2(v9[v10]);
+          v11[v10] = v13.r0;
+          v12[v10] = v13.r1;
         }
       }
-      const mv_f64x2 z = mv_load_f64x2(v11);
-      const mv_u64x2 e_1 = mv_bits_f64x2(z);
-      const struct mathri_ends64_x2_r res_3 = mathri_ends64_x2(z, e_1, mv_narrow_mdx2(v8));
-      v15 = mv_seld_f64x2(v6, v15, res_3.r0);
-      v16 = mv_seld_f64x2(v6, v16, res_3.r1);
+      const mv_f64x2 v15 = mv_load_f64x2(v11);
+      const mv_f64x2 v16 = mv_load_f64x2(v12);
+      v17 = mv_seld_f64x2(v6, v17, v15);
+      v18 = mv_seld_f64x2(v6, v18, v16);
     }
-    v22 = v15;
-    v23 = v16;
+    v24 = v17;
+    v25 = v18;
   }
   if (mv_any_mdx2(v2)) {
-    const mv_mdx2 v17 = mv_ult_u64x2(ax, mv_k_u64x2(k_u64x2[4]));
-    const mv_mdx2 v18 = mv_and_mdx2(v2, v17);
-    mv_f64x2 v20 = mv_zero_f64x2();
-    mv_f64x2 v21 = mv_zero_f64x2();
-    if (mv_any_mdx2(v18)) {
+    const mv_mdx2 v19 = mv_ult_u64x2(ax, mv_k_u64x2(k_u64x2[4]));
+    const mv_mdx2 v20 = mv_and_mdx2(v2, v19);
+    mv_f64x2 v22 = mv_zero_f64x2();
+    mv_f64x2 v23 = mv_zero_f64x2();
+    if (mv_any_mdx2(v20)) {
       // |x| < 2^-26: sin x is between x and the next double toward zero (zeros: both ends are
       // x).
       const mv_f64x2 x_1 = xv;
-      const mv_u64x2 e_2 = mv_bits_f64x2(mv_neg_f64x2(xv));
-      const struct mathri_ends64_x2_r res_4 = mathri_ends64_x2(x_1, e_2, mv_narrow_mdx2(v18));
-      v20 = res_4.r0;
-      v21 = res_4.r1;
+      const mv_u64x2 e_1 = mv_bits_f64x2(mv_neg_f64x2(xv));
+      const struct mathri_ends64_x2_r res_3 = mathri_ends64_x2(x_1, e_1, mv_narrow_mdx2(v20));
+      v22 = res_3.r0;
+      v23 = res_3.r1;
     }
-    v20 = mv_seld_f64x2(v17, v20, mv_ofbits_u64x2(mv_k_u64x2(k_u64x2[5])));
-    v21 = mv_seld_f64x2(v17, v21, mv_ofbits_u64x2(mv_k_u64x2(k_u64x2[5])));
-    v22 = mv_seld_f64x2(v0, v22, v20);
-    v23 = mv_seld_f64x2(v0, v23, v21);
+    v22 = mv_seld_f64x2(v19, v22, mv_ofbits_u64x2(mv_k_u64x2(k_u64x2[5])));
+    v23 = mv_seld_f64x2(v19, v23, mv_ofbits_u64x2(mv_k_u64x2(k_u64x2[5])));
+    v24 = mv_seld_f64x2(v0, v24, v22);
+    v25 = mv_seld_f64x2(v0, v25, v23);
   }
-  return (mathri_f64x2_in){ mv_out_f64x2(v22), mv_out_f64x2(v23) };
+  return (mathri_f64x2_in){ mv_out_f64x2(v24), mv_out_f64x2(v25) };
 }
 #endif
 
@@ -1586,8 +1734,8 @@ MATHRI_IMPL mathri_f64x4_in mathri_impl_sin_in_any_x4(mathri_f64x4 x) {
   const mv_mdx4 v0 = mv_ult_u64x4(mv_sub_u64x4(ax, mv_k_u64x4(k_u64x4[0])), mv_k_u64x4(k_u64x4[1]));
   const mv_mdx4 v1 = v0;
   const mv_mdx4 v2 = mv_not_mdx4(v0);
+  mv_f64x4 v16 = mv_zero_f64x4();
   mv_f64x4 v17 = mv_zero_f64x4();
-  mv_f64x4 v18 = mv_zero_f64x4();
   if (mv_any_mdx4(v1)) {
     const struct mathri_trig64_any_red_x4_r res = mathri_trig64_any_red_x4(xv, ux, ax, mv_narrow_mdx4(v1));
     const mv_u32x4 i = res.r0;
@@ -1609,48 +1757,43 @@ MATHRI_IMPL mathri_f64x4_in mathri_impl_sin_in_any_x4(mathri_f64x4 x) {
     const mv_mdx4 v6 = mv_ult_u64x4(mv_and_u64x4(mv_bits_f64x4(w), mv_k_u64x4(k_u64x4[2])), mv_seld_u64x4(v3, mv_and_u64x4(mv_bits_f64x4(d), mv_k_u64x4(k_u64x4[2])), mv_k_u64x4(k_u64x4[3])));
     const mv_mdx4 v7 = mv_and_mdx4(v1, v6);
     const mv_mdx4 v8 = mv_andn_mdx4(v1, v6);
+    mv_f64x4 v9 = mv_zero_f64x4();
     mv_f64x4 v10 = mv_zero_f64x4();
-    mv_f64x4 v11 = mv_zero_f64x4();
     if (mv_any_mdx4(v7)) {
       const mv_f64x4 c = lb;
       const mv_u64x4 e = mv_bits_f64x4(d);
       const struct mathri_ends64_x4_r res_2 = mathri_ends64_x4(c, e, mv_narrow_mdx4(v7));
-      v10 = res_2.r0;
-      v11 = res_2.r1;
+      v9 = res_2.r0;
+      v10 = res_2.r1;
     }
     if (mv_any_mdx4(v8)) {
-      // z is the result rounded toward zero, and not exact: the ends are z and the next double
-      // away from zero.
-      const mv_u64x4 ux_1 = ux;
-      const mv_f64x4 z = mathri_c64_sin_in_accurate_lanes_x4(ux_1, mv_narrow_mdx4(v8));
-      const mv_u64x4 e_1 = mv_bits_f64x4(z);
-      const struct mathri_ends64_x4_r res_3 = mathri_ends64_x4(z, e_1, mv_narrow_mdx4(v8));
-      v10 = mv_seld_f64x4(v6, v10, res_3.r0);
-      v11 = mv_seld_f64x4(v6, v11, res_3.r1);
+      const struct mathri_sin_in_stage2_lanes_x4_r res_3 = mathri_sin_in_stage2_lanes_x4(xv, mv_narrow_mdx4(v8));
+      v9 = mv_seld_f64x4(v6, v9, res_3.r0);
+      v10 = mv_seld_f64x4(v6, v10, res_3.r1);
     }
+    v16 = v9;
     v17 = v10;
-    v18 = v11;
   }
   if (mv_any_mdx4(v2)) {
-    const mv_mdx4 v12 = mv_ult_u64x4(ax, mv_k_u64x4(k_u64x4[4]));
-    const mv_mdx4 v13 = mv_and_mdx4(v2, v12);
+    const mv_mdx4 v11 = mv_ult_u64x4(ax, mv_k_u64x4(k_u64x4[4]));
+    const mv_mdx4 v12 = mv_and_mdx4(v2, v11);
+    mv_f64x4 v14 = mv_zero_f64x4();
     mv_f64x4 v15 = mv_zero_f64x4();
-    mv_f64x4 v16 = mv_zero_f64x4();
-    if (mv_any_mdx4(v13)) {
+    if (mv_any_mdx4(v12)) {
       // |x| < 2^-26: sin x is between x and the next double toward zero (zeros: both ends are
       // x).
       const mv_f64x4 x_1 = xv;
-      const mv_u64x4 e_2 = mv_bits_f64x4(mv_neg_f64x4(xv));
-      const struct mathri_ends64_x4_r res_4 = mathri_ends64_x4(x_1, e_2, mv_narrow_mdx4(v13));
-      v15 = res_4.r0;
-      v16 = res_4.r1;
+      const mv_u64x4 e_1 = mv_bits_f64x4(mv_neg_f64x4(xv));
+      const struct mathri_ends64_x4_r res_4 = mathri_ends64_x4(x_1, e_1, mv_narrow_mdx4(v12));
+      v14 = res_4.r0;
+      v15 = res_4.r1;
     }
-    v15 = mv_seld_f64x4(v12, v15, mv_ofbits_u64x4(mv_k_u64x4(k_u64x4[5])));
-    v16 = mv_seld_f64x4(v12, v16, mv_ofbits_u64x4(mv_k_u64x4(k_u64x4[5])));
+    v14 = mv_seld_f64x4(v11, v14, mv_ofbits_u64x4(mv_k_u64x4(k_u64x4[5])));
+    v15 = mv_seld_f64x4(v11, v15, mv_ofbits_u64x4(mv_k_u64x4(k_u64x4[5])));
+    v16 = mv_seld_f64x4(v0, v16, v14);
     v17 = mv_seld_f64x4(v0, v17, v15);
-    v18 = mv_seld_f64x4(v0, v18, v16);
   }
-  return (mathri_f64x4_in){ mv_out_f64x4(v17), mv_out_f64x4(v18) };
+  return (mathri_f64x4_in){ mv_out_f64x4(v16), mv_out_f64x4(v17) };
 }
 #else
 MATHRI_IMPL mathri_f64x4_in mathri_impl_sin_in_any_x4(mathri_f64x4 x);
@@ -1760,8 +1903,8 @@ MATHRI_IMPL mathri_f64x4_in mathri_impl_sin_in_any_x4(mathri_f64x4 x) {
   const mv_mdx4 v0 = mv_ult_u64x4(mv_sub_u64x4(ax, mv_k_u64x4(k_u64x4[0])), mv_k_u64x4(k_u64x4[1]));
   const mv_mdx4 v1 = v0;
   const mv_mdx4 v2 = mv_not_mdx4(v0);
+  mv_f64x4 v16 = mv_zero_f64x4();
   mv_f64x4 v17 = mv_zero_f64x4();
-  mv_f64x4 v18 = mv_zero_f64x4();
   if (mv_any_mdx4(v1)) {
     const struct mathri_trig64_any_nf_red_x4_r res = mathri_trig64_any_nf_red_x4(xv, ux, ax, mv_narrow_mdx4(v1));
     const mv_u32x4 i = res.r0;
@@ -1783,48 +1926,43 @@ MATHRI_IMPL mathri_f64x4_in mathri_impl_sin_in_any_x4(mathri_f64x4 x) {
     const mv_mdx4 v6 = mv_ult_u64x4(mv_and_u64x4(mv_bits_f64x4(w), mv_k_u64x4(k_u64x4[2])), mv_seld_u64x4(v3, mv_and_u64x4(mv_bits_f64x4(d), mv_k_u64x4(k_u64x4[2])), mv_k_u64x4(k_u64x4[3])));
     const mv_mdx4 v7 = mv_and_mdx4(v1, v6);
     const mv_mdx4 v8 = mv_andn_mdx4(v1, v6);
+    mv_f64x4 v9 = mv_zero_f64x4();
     mv_f64x4 v10 = mv_zero_f64x4();
-    mv_f64x4 v11 = mv_zero_f64x4();
     if (mv_any_mdx4(v7)) {
       const mv_f64x4 c = lb;
       const mv_u64x4 e = mv_bits_f64x4(d);
       const struct mathri_ends64_x4_r res_2 = mathri_ends64_x4(c, e, mv_narrow_mdx4(v7));
-      v10 = res_2.r0;
-      v11 = res_2.r1;
+      v9 = res_2.r0;
+      v10 = res_2.r1;
     }
     if (mv_any_mdx4(v8)) {
-      // z is the result rounded toward zero, and not exact: the ends are z and the next double
-      // away from zero.
-      const mv_u64x4 ux_1 = ux;
-      const mv_f64x4 z = mathri_c64_sin_in_accurate_lanes_x4(ux_1, mv_narrow_mdx4(v8));
-      const mv_u64x4 e_1 = mv_bits_f64x4(z);
-      const struct mathri_ends64_x4_r res_3 = mathri_ends64_x4(z, e_1, mv_narrow_mdx4(v8));
-      v10 = mv_seld_f64x4(v6, v10, res_3.r0);
-      v11 = mv_seld_f64x4(v6, v11, res_3.r1);
+      const struct mathri_sin_in_nf_stage2_lanes_x4_r res_3 = mathri_sin_in_nf_stage2_lanes_x4(xv, mv_narrow_mdx4(v8));
+      v9 = mv_seld_f64x4(v6, v9, res_3.r0);
+      v10 = mv_seld_f64x4(v6, v10, res_3.r1);
     }
+    v16 = v9;
     v17 = v10;
-    v18 = v11;
   }
   if (mv_any_mdx4(v2)) {
-    const mv_mdx4 v12 = mv_ult_u64x4(ax, mv_k_u64x4(k_u64x4[4]));
-    const mv_mdx4 v13 = mv_and_mdx4(v2, v12);
+    const mv_mdx4 v11 = mv_ult_u64x4(ax, mv_k_u64x4(k_u64x4[4]));
+    const mv_mdx4 v12 = mv_and_mdx4(v2, v11);
+    mv_f64x4 v14 = mv_zero_f64x4();
     mv_f64x4 v15 = mv_zero_f64x4();
-    mv_f64x4 v16 = mv_zero_f64x4();
-    if (mv_any_mdx4(v13)) {
+    if (mv_any_mdx4(v12)) {
       // |x| < 2^-26: sin x is between x and the next double toward zero (zeros: both ends are
       // x).
       const mv_f64x4 x_1 = xv;
-      const mv_u64x4 e_2 = mv_bits_f64x4(mv_neg_f64x4(xv));
-      const struct mathri_ends64_x4_r res_4 = mathri_ends64_x4(x_1, e_2, mv_narrow_mdx4(v13));
-      v15 = res_4.r0;
-      v16 = res_4.r1;
+      const mv_u64x4 e_1 = mv_bits_f64x4(mv_neg_f64x4(xv));
+      const struct mathri_ends64_x4_r res_4 = mathri_ends64_x4(x_1, e_1, mv_narrow_mdx4(v12));
+      v14 = res_4.r0;
+      v15 = res_4.r1;
     }
-    v15 = mv_seld_f64x4(v12, v15, mv_ofbits_u64x4(mv_k_u64x4(k_u64x4[5])));
-    v16 = mv_seld_f64x4(v12, v16, mv_ofbits_u64x4(mv_k_u64x4(k_u64x4[5])));
+    v14 = mv_seld_f64x4(v11, v14, mv_ofbits_u64x4(mv_k_u64x4(k_u64x4[5])));
+    v15 = mv_seld_f64x4(v11, v15, mv_ofbits_u64x4(mv_k_u64x4(k_u64x4[5])));
+    v16 = mv_seld_f64x4(v0, v16, v14);
     v17 = mv_seld_f64x4(v0, v17, v15);
-    v18 = mv_seld_f64x4(v0, v18, v16);
   }
-  return (mathri_f64x4_in){ mv_out_f64x4(v17), mv_out_f64x4(v18) };
+  return (mathri_f64x4_in){ mv_out_f64x4(v16), mv_out_f64x4(v17) };
 }
 #endif
 #endif
@@ -1919,8 +2057,8 @@ MATHRI_IMPL mathri_f64x8_in mathri_impl_sin_in_any_x8(mathri_f64x8 x) {
   const mv_mdx8 v0 = mv_ult_u64x8(mv_sub_u64x8(ax, mv_k_u64x8(k_u64x8[0])), mv_k_u64x8(k_u64x8[1]));
   const mv_mdx8 v1 = v0;
   const mv_mdx8 v2 = mv_not_mdx8(v0);
+  mv_f64x8 v16 = mv_zero_f64x8();
   mv_f64x8 v17 = mv_zero_f64x8();
-  mv_f64x8 v18 = mv_zero_f64x8();
   if (mv_any_mdx8(v1)) {
     const struct mathri_trig64_any_red_x8_r res = mathri_trig64_any_red_x8(xv, ux, ax, mv_narrow_mdx8(v1));
     const mv_u32x8 i = res.r0;
@@ -1942,48 +2080,43 @@ MATHRI_IMPL mathri_f64x8_in mathri_impl_sin_in_any_x8(mathri_f64x8 x) {
     const mv_mdx8 v6 = mv_ult_u64x8(mv_and_u64x8(mv_bits_f64x8(w), mv_k_u64x8(k_u64x8[2])), mv_seld_u64x8(v3, mv_and_u64x8(mv_bits_f64x8(d), mv_k_u64x8(k_u64x8[2])), mv_k_u64x8(k_u64x8[3])));
     const mv_mdx8 v7 = mv_and_mdx8(v1, v6);
     const mv_mdx8 v8 = mv_andn_mdx8(v1, v6);
+    mv_f64x8 v9 = mv_zero_f64x8();
     mv_f64x8 v10 = mv_zero_f64x8();
-    mv_f64x8 v11 = mv_zero_f64x8();
     if (mv_any_mdx8(v7)) {
       const mv_f64x8 c = lb;
       const mv_u64x8 e = mv_bits_f64x8(d);
       const struct mathri_ends64_x8_r res_2 = mathri_ends64_x8(c, e, mv_narrow_mdx8(v7));
-      v10 = res_2.r0;
-      v11 = res_2.r1;
+      v9 = res_2.r0;
+      v10 = res_2.r1;
     }
     if (mv_any_mdx8(v8)) {
-      // z is the result rounded toward zero, and not exact: the ends are z and the next double
-      // away from zero.
-      const mv_u64x8 ux_1 = ux;
-      const mv_f64x8 z = mathri_c64_sin_in_accurate_lanes_x8(ux_1, mv_narrow_mdx8(v8));
-      const mv_u64x8 e_1 = mv_bits_f64x8(z);
-      const struct mathri_ends64_x8_r res_3 = mathri_ends64_x8(z, e_1, mv_narrow_mdx8(v8));
-      v10 = mv_seld_f64x8(v6, v10, res_3.r0);
-      v11 = mv_seld_f64x8(v6, v11, res_3.r1);
+      const struct mathri_sin_in_stage2_lanes_x8_r res_3 = mathri_sin_in_stage2_lanes_x8(xv, mv_narrow_mdx8(v8));
+      v9 = mv_seld_f64x8(v6, v9, res_3.r0);
+      v10 = mv_seld_f64x8(v6, v10, res_3.r1);
     }
+    v16 = v9;
     v17 = v10;
-    v18 = v11;
   }
   if (mv_any_mdx8(v2)) {
-    const mv_mdx8 v12 = mv_ult_u64x8(ax, mv_k_u64x8(k_u64x8[4]));
-    const mv_mdx8 v13 = mv_and_mdx8(v2, v12);
+    const mv_mdx8 v11 = mv_ult_u64x8(ax, mv_k_u64x8(k_u64x8[4]));
+    const mv_mdx8 v12 = mv_and_mdx8(v2, v11);
+    mv_f64x8 v14 = mv_zero_f64x8();
     mv_f64x8 v15 = mv_zero_f64x8();
-    mv_f64x8 v16 = mv_zero_f64x8();
-    if (mv_any_mdx8(v13)) {
+    if (mv_any_mdx8(v12)) {
       // |x| < 2^-26: sin x is between x and the next double toward zero (zeros: both ends are
       // x).
       const mv_f64x8 x_1 = xv;
-      const mv_u64x8 e_2 = mv_bits_f64x8(mv_neg_f64x8(xv));
-      const struct mathri_ends64_x8_r res_4 = mathri_ends64_x8(x_1, e_2, mv_narrow_mdx8(v13));
-      v15 = res_4.r0;
-      v16 = res_4.r1;
+      const mv_u64x8 e_1 = mv_bits_f64x8(mv_neg_f64x8(xv));
+      const struct mathri_ends64_x8_r res_4 = mathri_ends64_x8(x_1, e_1, mv_narrow_mdx8(v12));
+      v14 = res_4.r0;
+      v15 = res_4.r1;
     }
-    v15 = mv_seld_f64x8(v12, v15, mv_ofbits_u64x8(mv_k_u64x8(k_u64x8[5])));
-    v16 = mv_seld_f64x8(v12, v16, mv_ofbits_u64x8(mv_k_u64x8(k_u64x8[5])));
+    v14 = mv_seld_f64x8(v11, v14, mv_ofbits_u64x8(mv_k_u64x8(k_u64x8[5])));
+    v15 = mv_seld_f64x8(v11, v15, mv_ofbits_u64x8(mv_k_u64x8(k_u64x8[5])));
+    v16 = mv_seld_f64x8(v0, v16, v14);
     v17 = mv_seld_f64x8(v0, v17, v15);
-    v18 = mv_seld_f64x8(v0, v18, v16);
   }
-  return (mathri_f64x8_in){ mv_out_f64x8(v17), mv_out_f64x8(v18) };
+  return (mathri_f64x8_in){ mv_out_f64x8(v16), mv_out_f64x8(v17) };
 }
 #else
 MATHRI_IMPL mathri_f64x8_in mathri_impl_sin_in_any_x8(mathri_f64x8 x);
@@ -2093,8 +2226,8 @@ MATHRI_IMPL mathri_f64x8_in mathri_impl_sin_in_any_x8(mathri_f64x8 x) {
   const mv_mdx8 v0 = mv_ult_u64x8(mv_sub_u64x8(ax, mv_k_u64x8(k_u64x8[0])), mv_k_u64x8(k_u64x8[1]));
   const mv_mdx8 v1 = v0;
   const mv_mdx8 v2 = mv_not_mdx8(v0);
+  mv_f64x8 v16 = mv_zero_f64x8();
   mv_f64x8 v17 = mv_zero_f64x8();
-  mv_f64x8 v18 = mv_zero_f64x8();
   if (mv_any_mdx8(v1)) {
     const struct mathri_trig64_any_nf_red_x8_r res = mathri_trig64_any_nf_red_x8(xv, ux, ax, mv_narrow_mdx8(v1));
     const mv_u32x8 i = res.r0;
@@ -2116,48 +2249,43 @@ MATHRI_IMPL mathri_f64x8_in mathri_impl_sin_in_any_x8(mathri_f64x8 x) {
     const mv_mdx8 v6 = mv_ult_u64x8(mv_and_u64x8(mv_bits_f64x8(w), mv_k_u64x8(k_u64x8[2])), mv_seld_u64x8(v3, mv_and_u64x8(mv_bits_f64x8(d), mv_k_u64x8(k_u64x8[2])), mv_k_u64x8(k_u64x8[3])));
     const mv_mdx8 v7 = mv_and_mdx8(v1, v6);
     const mv_mdx8 v8 = mv_andn_mdx8(v1, v6);
+    mv_f64x8 v9 = mv_zero_f64x8();
     mv_f64x8 v10 = mv_zero_f64x8();
-    mv_f64x8 v11 = mv_zero_f64x8();
     if (mv_any_mdx8(v7)) {
       const mv_f64x8 c = lb;
       const mv_u64x8 e = mv_bits_f64x8(d);
       const struct mathri_ends64_x8_r res_2 = mathri_ends64_x8(c, e, mv_narrow_mdx8(v7));
-      v10 = res_2.r0;
-      v11 = res_2.r1;
+      v9 = res_2.r0;
+      v10 = res_2.r1;
     }
     if (mv_any_mdx8(v8)) {
-      // z is the result rounded toward zero, and not exact: the ends are z and the next double
-      // away from zero.
-      const mv_u64x8 ux_1 = ux;
-      const mv_f64x8 z = mathri_c64_sin_in_accurate_lanes_x8(ux_1, mv_narrow_mdx8(v8));
-      const mv_u64x8 e_1 = mv_bits_f64x8(z);
-      const struct mathri_ends64_x8_r res_3 = mathri_ends64_x8(z, e_1, mv_narrow_mdx8(v8));
-      v10 = mv_seld_f64x8(v6, v10, res_3.r0);
-      v11 = mv_seld_f64x8(v6, v11, res_3.r1);
+      const struct mathri_sin_in_nf_stage2_lanes_x8_r res_3 = mathri_sin_in_nf_stage2_lanes_x8(xv, mv_narrow_mdx8(v8));
+      v9 = mv_seld_f64x8(v6, v9, res_3.r0);
+      v10 = mv_seld_f64x8(v6, v10, res_3.r1);
     }
+    v16 = v9;
     v17 = v10;
-    v18 = v11;
   }
   if (mv_any_mdx8(v2)) {
-    const mv_mdx8 v12 = mv_ult_u64x8(ax, mv_k_u64x8(k_u64x8[4]));
-    const mv_mdx8 v13 = mv_and_mdx8(v2, v12);
+    const mv_mdx8 v11 = mv_ult_u64x8(ax, mv_k_u64x8(k_u64x8[4]));
+    const mv_mdx8 v12 = mv_and_mdx8(v2, v11);
+    mv_f64x8 v14 = mv_zero_f64x8();
     mv_f64x8 v15 = mv_zero_f64x8();
-    mv_f64x8 v16 = mv_zero_f64x8();
-    if (mv_any_mdx8(v13)) {
+    if (mv_any_mdx8(v12)) {
       // |x| < 2^-26: sin x is between x and the next double toward zero (zeros: both ends are
       // x).
       const mv_f64x8 x_1 = xv;
-      const mv_u64x8 e_2 = mv_bits_f64x8(mv_neg_f64x8(xv));
-      const struct mathri_ends64_x8_r res_4 = mathri_ends64_x8(x_1, e_2, mv_narrow_mdx8(v13));
-      v15 = res_4.r0;
-      v16 = res_4.r1;
+      const mv_u64x8 e_1 = mv_bits_f64x8(mv_neg_f64x8(xv));
+      const struct mathri_ends64_x8_r res_4 = mathri_ends64_x8(x_1, e_1, mv_narrow_mdx8(v12));
+      v14 = res_4.r0;
+      v15 = res_4.r1;
     }
-    v15 = mv_seld_f64x8(v12, v15, mv_ofbits_u64x8(mv_k_u64x8(k_u64x8[5])));
-    v16 = mv_seld_f64x8(v12, v16, mv_ofbits_u64x8(mv_k_u64x8(k_u64x8[5])));
+    v14 = mv_seld_f64x8(v11, v14, mv_ofbits_u64x8(mv_k_u64x8(k_u64x8[5])));
+    v15 = mv_seld_f64x8(v11, v15, mv_ofbits_u64x8(mv_k_u64x8(k_u64x8[5])));
+    v16 = mv_seld_f64x8(v0, v16, v14);
     v17 = mv_seld_f64x8(v0, v17, v15);
-    v18 = mv_seld_f64x8(v0, v18, v16);
   }
-  return (mathri_f64x8_in){ mv_out_f64x8(v17), mv_out_f64x8(v18) };
+  return (mathri_f64x8_in){ mv_out_f64x8(v16), mv_out_f64x8(v17) };
 }
 #endif
 #endif

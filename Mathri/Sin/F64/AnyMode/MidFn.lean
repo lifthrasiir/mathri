@@ -86,7 +86,7 @@ def midOf (ws : List (BitVec 64)) (m : Mode) (f : Bool) (off : BitVec 32) (R : B
 def midHLIR {Γ : List Ty} (ws : List (BitVec 64)) (f : Bool) (name rname : String)
     (red : Exp [.u64, .u64, .f64] (.tup [.u32, .f64, .f64])) (off : BitVec 32) (x : Exp Γ .f64) : Exp Γ (.tup [.f64, .f64]) :=
   .call (ps := [.f64, .u32]) (params := ["x", "off"]) name .cold
-    (.note (.rem "In any rounding mode: h + l ~ sin(x + off*pi/128) within 2^-62.8 of it, for what the rounding test of a\n\
+    (.note (.rem "In any rounding mode: h + l ~ sin(x + off*pi/128) within 2^-62.8 of it, for what the rounding test of a \
         shorter kernel did not decide.") <|
       .let_ "ux" (.bits64 (v# 1))
       (.let_ "ax" (.and (v# 0) (.word (0x7fffffffffffffff#64)))

@@ -5,6 +5,7 @@ The binary64 `sin` without FMA outside round-to-nearest, in the caller's mode: e
 -/
 module
 
+public import Mathri.Sin.F64.AnyMode.NoFma.Mid
 public import Mathri.Sin.F64.AnyMode.NoFma.Spec
 public import Mathri.Sin.F64.TableData
 import Mathri.Sin.F64.CR.FastTable
@@ -50,11 +51,15 @@ def altDir : AltDir64 where
   theorem_ := "Mathri.Sin.F64.AnyMode.NoFma.Inst.altDir"
 
 set_option compiler.extract_closed false in
-/-- The program of `mathri_sin_in` without FMA. -/
-def inFn : Fn1DI := sinInFnM (anNfHLIR T.ws 0#32) wAnE "mathri_sin_in"
+/-- The program of `mathri_sin_in` without FMA, with the second kernel of `Mathri.Sin.F64.AnyMode.MidFn`. -/
+def inFn : Fn1DI := sinInFnM (anNfHLIR T.ws 0#32) wAnE "sin_in_nf_stage2"
+  (midHLIR T.ws false "trig64_any_nf_stage2" "trig64_any_nf_red" nfRedMIR 0#32 (v# 0)) wMidE "mathri_sin_in"
 
 theorem inFn_spec (m : Mode) : SinSpec64In (inFn.runM m) :=
-  anNfSinIn_spec T_ok d1TabCR_ok "mathri_sin_in" m
+  sinInM_spec m (anNfHLIR_evalM T.ws 0#32 m)
+    (fun x => midHLIR_evalM T.ws false _ _ 0#32 (v# 0) m _ _ rfl (nfRedMIR_evalM m x))
+    (fun hx hlo => anNfSin_near T_ok d1TabCR_ok m hx (le_trans (by norm_num) hlo))
+    (fun hx hlo => midNfSin_near T_ok d1TabCR_ok m hx (le_trans (by norm_num) hlo)) _ _
 
 /-- `mathri_sin_in` without FMA in every rounding mode. -/
 def inAny : AnyModeIn where

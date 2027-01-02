@@ -1,7 +1,6 @@
 /-
 The FMA-free programs of `Mathri.Sin.F64.AnyMode.NoFma.Fn` for `sin`, in every rounding mode: `h + l` is within
-`336·2^-69` of the value (`anNfHL_near`), so `anNfF` is faithful in the directed modes (`anNfSin_spec`), and the
-interval version encloses strictly in all (`anNfSinIn_spec`).
+`336·2^-69` of the value (`anNfHL_near`), so `anNfF` is faithful in the directed modes (`anNfSin_spec`).
 -/
 module
 
@@ -165,12 +164,5 @@ theorem anNfSinCR_spec {T : D1Tab} (hok : T.ok = true)
   have hx0 : val x ≠ 0 := abs_pos.1 ((zpow_pos (by norm_num : (0 : ℝ) < 2) _).trans_le hge)
   have both := sin_just_below hx0 hlt
   exact subStepM_isRound hm hx hge small both.1 both.2
-
-/-- **`sin_in` in every mode without FMA** (axiom `Mathri.TMD.sin_in_tmd`). -/
-theorem anNfSinIn_spec {T : D1Tab} (hok : T.ok = true)
-    (hcr : d1TabCR T.qs Mathri.Sin.F64.CR.AccTableData.c64T = true) (name : String) (m : Mode) :
-    SinSpec64In ((sinInFnM (anNfHLIR T.ws 0#32) wAnE name).runM m) :=
-  sinInM_spec m (anNfHLIR_evalM T.ws 0#32 m)
-    (fun hx hlo => anNfSin_near hok hcr m hx (le_trans (by norm_num) hlo)) name
 
 end Mathri.Sin
