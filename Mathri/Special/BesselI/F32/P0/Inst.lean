@@ -26,9 +26,8 @@ def i0S : List (BitVec 32 × ℕ) :=
   [(0x40000000#32, 8), (0x41000000#32, 15), (0x41800000#32, 23), (0x42000000#32, 37), (0x42800000#32, 61)]
 def i0C : List (ℕ × ℕ) := [(2, 1), (4, 16), (8, 64), (16, 256), (32, 1024)]
 
-theorem i0_ok : BesOK 30 0 (2 ^ 27 - 9) 0x42b7cd32#32 (i0W.headD 0) (i0W.tail.take 80) i0S i0C (46, 2116) where
+theorem i0_ok : BesOK 30 0 0x42b7cd32#32 (i0W.headD 0) (i0W.tail.take 80) i0S i0C (46, 2116) where
   hT := by decide
-  hD := by decide
   he := by decide
   hlen := by decide +kernel
   words := by decide +kernel
@@ -45,9 +44,8 @@ def i1S : List (BitVec 32 × ℕ) :=
   [(0x40000000#32, 7), (0x41000000#32, 15), (0x41800000#32, 23), (0x42000000#32, 36), (0x42800000#32, 60)]
 def i1C : List (ℕ × ℕ) := [(1, 1), (3, 16), (7, 64), (16, 256), (31, 1024)]
 
-theorem i1_ok : BesOK 30 1 (2 ^ 27 - 9) 0x42b7d002#32 (i1W.headD 0) (i1W.tail.take 79) i1S i1C (45, 2116) where
+theorem i1_ok : BesOK 30 1 0x42b7d002#32 (i1W.headD 0) (i1W.tail.take 79) i1S i1C (45, 2116) where
   hT := by decide
-  hD := by decide
   he := by decide
   hlen := by decide +kernel
   words := by decide +kernel

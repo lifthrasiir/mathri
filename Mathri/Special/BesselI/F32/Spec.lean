@@ -1,8 +1,9 @@
 /-
-`i0f` and `i1f` (`Mathri.Special.BesselI.besF`) keep their promise within an ulp, given the checks `besOK` on the
-coefficients, the rows and the overflow threshold: below it the binary64 the program rounds is within
-`(D + 9)·2^-56` of the function relatively (`besY_spec`) and at most the largest finite binary32, so one rounding is
-faithful; from it on the function is at least `2^128`.
+`i0f` and `i1f` (`Mathri.Special.BesselI.besF`) keep their promise within an ulp, given the checks `BesOK`
+on the coefficients, the rows and the overflow threshold: below it the binary64 the program rounds is within
+`(14 + 9/4·|x|)·2^-53 + 2^-e` of the function relatively, in every rounding mode (`besY_spec`, `besErr`),
+and at most the largest finite binary32, so one rounding is faithful; from it on the function is at least
+`2^128`.
 -/
 module
 
@@ -13,6 +14,7 @@ import Mathri.F32.Ends
 import Mathri.F32.Interval
 import Mathri.F32.Sign
 import Mathri.F64.Err
+import Mathri.F64.ModeDD
 public import Mathri.F32.Cmp
 import Mathlib.Tactic.Linarith
 import Mathlib.Tactic.Ring
@@ -23,6 +25,7 @@ import Mathlib.Tactic.GCongr
 
 namespace Mathri.Special.BesselI
 
+open Mathri.IR (Mode)
 open Mathri.F64 FloatLib.Floats FloatLib.Floats.Formats.BinaryInterchange
 open Mathri.F32 (wordAbs32 wordOf inf32 ninf32)
 
@@ -36,37 +39,35 @@ theorem wq_cast (a : ℕ) : wordAbs32 a = (wq a : ℝ) := by
 
 theorem wq_nonneg (a : ℕ) : 0 ≤ wq a := by unfold wq; positivity
 
-/-- `n + 1` terms on `t ≤ B`, against the term `m`: within `D·2^-56` of the series. -/
-def termsOK (e ν D n : ℕ) (c : ℕ × ℕ) : Bool :=
-  tailOK e ν c.2 c.1 n && decide (e ≤ 56) && decide ((n + 1) * 17 + 2 ^ (56 - e) ≤ D)
+/-- `n + 1` terms on `t ≤ B`, against the term `m`: within `2^-e` of the series. -/
+def termsOK (e ν n : ℕ) (c : ℕ × ℕ) : Bool := tailOK e ν c.2 c.1 n
 
 /-- A row `(w, n)` with its witness `(m, B)`: `n + 1` terms suffice below the word `w`. -/
-def rowOK (e ν D N : ℕ) (r : BitVec 32 × ℕ) (c : ℕ × ℕ) : Bool :=
+def rowOK (e ν N : ℕ) (r : BitVec 32 × ℕ) (c : ℕ × ℕ) : Bool :=
   decide (2 ^ 23 ≤ r.1.toNat) && decide (r.2 ≤ N) && decide ((wq r.1.toNat / 2) ^ 2 ≤ c.2) &&
-    termsOK e ν D r.2 c
+    termsOK e ν r.2 c
 
 /-- The rows with their witnesses. -/
-def rowsOK (e ν D N : ℕ) : List (BitVec 32 × ℕ) → List (ℕ × ℕ) → Bool
+def rowsOK (e ν N : ℕ) : List (BitVec 32 × ℕ) → List (ℕ × ℕ) → Bool
   | [], _ => true
-  | r :: rs, c :: cs => rowOK e ν D N r c && rowsOK e ν D N rs cs
+  | r :: rs, c :: cs => rowOK e ν N r c && rowsOK e ν N rs cs
   | _ :: _, [] => false
 
 /-- The checks of a program: `c = (m, B)` the witness of all the terms, up to `(|x|/2)² ≤ B`. -/
-structure BesOK (e ν D : ℕ) (T : BitVec 32) (w : ℕ) (ws : List ℕ) (S : List (BitVec 32 × ℕ))
+structure BesOK (e ν : ℕ) (T : BitVec 32) (w : ℕ) (ws : List ℕ) (S : List (BitVec 32 × ℕ))
     (C : List (ℕ × ℕ)) (c : ℕ × ℕ) : Prop where
   hT : 2 ^ 23 < T.toNat ∧ T.toNat < 0x7f800000
-  hD : D ≤ 2 ^ 27 - 9
   hlen : ws.length ≤ 1000
   words : wordsOK ν 0 (w :: ws) = true
-  rows : rowsOK e ν D ws.length S C = true
-  tail : termsOK e ν D ws.length c = true
+  rows : rowsOK e ν ws.length S C = true
+  tail : termsOK e ν ws.length c = true
   hB : (wq (T.toNat - 1) / 2) ^ 2 ≤ c.2
   hQ : c.2 ≤ 2 ^ 40
   one : 2 ≤ wq (T.toNat - 1)
   lo : (wq (T.toNat - 1) / 2) ^ ν * serQ ν ((wq (T.toNat - 1) / 2) ^ 2) 0 ws.length ≤
     2 ^ 128 * (1 - 3 / 2 ^ 24) * (1 - 1 / 2 ^ e)
   hi : 2 ^ 128 ≤ (wq T.toNat / 2) ^ ν * serQ ν ((wq T.toNat / 2) ^ 2) 0 ws.length
-  he : 1 ≤ e
+  he : 30 ≤ e
 
 /-- `(x/2)^ν·serF ν (x/2)²`: `I₀` and `I₁`. -/
 noncomputable def besG (ν : ℕ) (v : ℝ) : ℝ := (v / 2) ^ ν * serF ν ((v / 2) ^ 2)
@@ -90,10 +91,10 @@ theorem besG_mono (ν : ℕ) {a b : ℝ} (ha : 0 ≤ a) (h : a ≤ b) : besG ν 
 
 section
 
-variable {e ν D : ℕ} {T : BitVec 32} {w : ℕ} {ws : List ℕ} {S : List (BitVec 32 × ℕ)}
+variable {e ν : ℕ} {T : BitVec 32} {w : ℕ} {ws : List ℕ} {S : List (BitVec 32 × ℕ)}
   {C : List (ℕ × ℕ)} {c : ℕ × ℕ}
 
-theorem BesOK.big (ok : BesOK e ν D T w ws S C c) {a : ℝ} (h : wordAbs32 T.toNat ≤ a) :
+theorem BesOK.big (ok : BesOK e ν T w ws S C c) {a : ℝ} (h : wordAbs32 T.toNat ≤ a) :
     2 ^ 128 ≤ besG ν a := by
   have h0 := wq_nonneg T.toNat
   rw [wq_cast] at h
@@ -106,7 +107,7 @@ theorem BesOK.big (ok : BesOK e ν D T w ws S C c) {a : ℝ} (h : wordAbs32 T.to
   exact h1.trans (mul_le_mul_of_nonneg_left (serS_le ν (sq_nonneg _) _ _)
     (pow_nonneg (by linarith only [h0']) ν))
 
-theorem BesOK.small (ok : BesOK e ν D T w ws S C c) {a : ℝ} (ha : 0 ≤ a)
+theorem BesOK.small (ok : BesOK e ν T w ws S C c) {a : ℝ} (ha : 0 ≤ a)
     (h : a ≤ wordAbs32 (T.toNat - 1)) : besG ν a ≤ 2 ^ 128 * (1 - 3 / 2 ^ 24) ∧ (a / 2) ^ 2 ≤ c.2 := by
   rw [wq_cast] at h
   have hB := (Rat.cast_le (K := ℝ)).2 ok.hB
@@ -117,9 +118,7 @@ theorem BesOK.small (ok : BesOK e ν D T w ws S C c) {a : ℝ} (ha : 0 ≤ a)
   have h0' : (0 : ℝ) ≤ (wq (T.toNat - 1) : ℝ) := ha.trans h
   refine ⟨(besG_mono ν ha h).trans ?_, (pow_le_pow_left₀ (by linarith only [ha])
     (by linarith only [h] : a / 2 ≤ (wq (T.toNat - 1) : ℝ) / 2) 2).trans hB⟩
-  have ht := ok.tail
-  simp only [termsOK, Bool.and_eq_true, decide_eq_true_eq] at ht
-  have h2 := ser_tail ht.1.1 (sq_nonneg _) hB
+  have h2 := ser_tail ok.tail (sq_nonneg _) hB
   have h3 : (1 - 1 / 2 ^ e) * serF ν (((wq (T.toNat - 1) : ℝ) / 2) ^ 2) ≤
       serS ν (((wq (T.toNat - 1) : ℝ) / 2) ^ 2) 0 ws.length := by linarith only [h2]
   have h4 := (mul_le_mul_of_nonneg_left h3
@@ -131,42 +130,42 @@ theorem BesOK.small (ok : BesOK e ν D T w ws S C c) {a : ℝ} (ha : 0 ≤ a)
   rw [e'] at h4
   refine le_of_mul_le_mul_right h4 ?_
   have : (1 : ℝ) / 2 ^ e ≤ 1 / 2 ^ 1 :=
-    one_div_le_one_div_of_le (by norm_num) (pow_le_pow_right₀ (by norm_num) ok.he)
+    one_div_le_one_div_of_le (by norm_num)
+      (pow_le_pow_right₀ (by norm_num) (le_trans (by norm_num) ok.he))
   linarith only [this]
 
 end
 
 /-- `n + 1` terms on a range where they suffice, with the rounding error of either scheme. -/
-theorem row_err {e ν D n : ℕ} {t p : ℝ} (t0 : 0 ≤ t) {c : ℕ × ℕ} (hB : t ≤ c.2)
-    (ht : termsOK e ν D n c = true)
-    (eh : |p - serS ν t 0 n| ≤ ((n + 1 : ℕ) : ℝ) * (17 / 2 ^ 56) * serS ν t 0 n) :
-    |p - serF ν t| ≤ D / 2 ^ 56 * serF ν t := by
-  simp only [termsOK, Bool.and_eq_true, decide_eq_true_eq] at ht
-  obtain ⟨⟨ht, he⟩, hD⟩ := ht
+theorem row_err {e ν n : ℕ} {r : ℝ} (r0 : 0 ≤ r) {c : ℕ × ℕ} (hB : r ^ 2 ≤ c.2)
+    (ht : termsOK e ν n c = true) {p : Binary64} (ep : Est ν (r ^ 2) 11 0 n p) :
+    Fin64 p ∧ |val p - serF ν (r ^ 2)| ≤ ((11 + 9 / 2 * r) / 2 ^ 53 + 1 / 2 ^ e) * serF ν (r ^ 2) := by
+  have t0 : 0 ≤ r ^ 2 := sq_nonneg r
   have h1 := ser_tail ht t0 hB
   have h2 := serS_le ν t0 0 n
-  have hn0 : (0 : ℝ) ≤ ((n + 1 : ℕ) : ℝ) * (17 / 2 ^ 56) := by positivity
-  have h3 := eh.trans (mul_le_mul_of_nonneg_left h2 hn0)
-  have h4 := abs_sub_le p (serS ν t 0 n) (serF ν t)
-  rw [abs_sub_comm (serS ν t 0 n), abs_of_nonneg (a := serF ν t - serS ν t 0 n)
-    (by linarith only [h2])] at h4
-  have hD' : ((n + 1 : ℕ) : ℝ) * 17 + 2 ^ (56 - e) ≤ D := by exact_mod_cast hD
-  have e2 : (1 : ℝ) / 2 ^ e = 2 ^ (56 - e) / 2 ^ 56 := by
-    rw [div_eq_div_iff (by positivity) (by positivity), one_mul, ← pow_add]; congr 1; omega
-  rw [e2] at h1
-  have h5 := mul_le_mul_of_nonneg_right hD' (serF_pos ν t0).le
-  have h6 := mul_le_mul_of_nonneg_left h5 (by norm_num : (0 : ℝ) ≤ 1 / 2 ^ 56)
-  linarith only [h1, h3, h4, h6]
+  have h3 := serW_le_sqrt ν n r0
+  have h4 : |val p - serS ν (r ^ 2) 0 n| ≤ (11 + 9 / 2 * r) / 2 ^ 53 * serF ν (r ^ 2) := by
+    refine ep.2.trans ?_
+    have k : (0 : ℝ) ≤ 11 + 9 / 2 * r := by linarith only [r0]
+    have := mul_le_mul_of_nonneg_left h2 k
+    rw [div_mul_eq_mul_div (11 + 9 / 2 * r)]
+    refine div_le_div_of_nonneg_right ?_ (by positivity)
+    linarith only [this, h3]
+  have h5 := abs_sub_le (val p) (serS ν (r ^ 2) 0 n) (serF ν (r ^ 2))
+  rw [abs_sub_comm (serS ν (r ^ 2) 0 n), abs_of_nonneg (a := serF ν (r ^ 2) - serS ν (r ^ 2) 0 n)
+    (by linarith only [h2])] at h5
+  exact ⟨ep.1, by linarith only [h1, h4, h5]⟩
 
 /-- `segF` is Horner's scheme on the terms up to `segN`. -/
-theorem segF_eq (fm : Bool) (ax : BitVec 32) (t : Binary64) (w : ℕ) (ws : List ℕ) :
-    ∀ S : List (BitVec 32 × ℕ), segF fm ax t w ws S = hornF fm t w (ws.take (segN ax 0 ws.length S))
+theorem segF_eq (m : Mode) (fm : Bool) (ax : BitVec 32) (t : Binary64) (w : ℕ) (ws : List ℕ) :
+    ∀ S : List (BitVec 32 × ℕ),
+      segF m fm ax t w ws S = hornF m fm t w (ws.take (segN ax 0 ws.length S))
   | [] => by rw [segF, segN, List.take_length]
   | r :: rs => by
     rw [segF, segN, Nat.sub_zero]
     split_ifs
     · rw [List.take_eq_take_iff.2 (show min r.2 ws.length = min (min r.2 ws.length) ws.length by omega)]
-    · exact segF_eq fm ax t w ws rs
+    · exact segF_eq m fm ax t w ws rs
 
 theorem segN_le (ax : BitVec 32) (L : ℕ) : ∀ S : List (BitVec 32 × ℕ), segN ax 0 L S ≤ L
   | [] => le_rfl
@@ -183,19 +182,16 @@ theorem segN_none (ax : BitVec 32) (L : ℕ) :
     exact segN_none ax L rs fun ⟨r', h1, h2⟩ => h ⟨r', by simp [h1], h2⟩
 
 /-- The polynomial of either scheme, on the terms up to `segN`. -/
-theorem poly_err (q fm : Bool) {ν : ℕ} {t : Binary64} (ft : Fin64 t) (t0 : 0 ≤ val t)
+theorem poly_est (m : Mode) (q fm : Bool) {ν : ℕ} {t : Binary64} (ft : Fin64 t) (t0 : 0 ≤ val t)
     (ht : val t ≤ 2 ^ 40) (hF : serF ν (val t) ≤ 2 ^ 200) {w : ℕ} {ws : List ℕ}
     (hw : wordsOK ν 0 (w :: ws) = true) (hl : ws.length ≤ 1000) (ax : BitVec 32)
     (S : List (BitVec 32 × ℕ)) :
-    Fin64 (polyF q fm ax t w ws S) ∧
-      |val (polyF q fm ax t w ws S) - serS ν (val t) 0 (segN ax 0 ws.length S)| ≤
-        ((segN ax 0 ws.length S + 1 : ℕ) : ℝ) * (17 / 2 ^ 56) *
-          serS ν (val t) 0 (segN ax 0 ws.length S) := by
+    Est ν (val t) 11 0 (segN ax 0 ws.length S) (polyF m q fm ax t w ws S) := by
   unfold polyF
   cases q with
   | true =>
     rw [ite_eq_left rfl]
-    exact segGoQ_err fm (powers ft t0 ht) hF ax S w ws 0 hw hl
+    exact segGoQ_est m fm (powers m ft t0 ht) hF ax S w ws 0 hw hl
   | false =>
     rw [ite_eq_right (by decide), segF_eq]
     have hlt : (ws.take (segN ax 0 ws.length S)).length = segN ax 0 ws.length S := by
@@ -203,16 +199,16 @@ theorem poly_err (q fm : Bool) {ν : ℕ} {t : Binary64} (ft : Fin64 t) (t0 : 0 
     have hw' : wordsOK ν 0 (w :: ws.take (segN ax 0 ws.length S)) = true := by
       have := wordsOK_take (segN ax 0 ws.length S + 1) hw
       rwa [List.take_succ_cons] at this
-    have := horn_err fm ft t0 hF (ws.take (segN ax 0 ws.length S)) w 0 hw' (by
-      have := segN_le ax ws.length S; omega)
+    have := horn_est m fm ft t0 hF (a := 11) (by norm_num) le_rfl (ws.take (segN ax 0 ws.length S)) w 0
+      hw' (by have := segN_le ax ws.length S; omega)
     rwa [hlt] at this
 
 /-- The witness of the row that the program takes, of the first rows `S`. -/
-theorem row_pick {e ν D L : ℕ} {x : Binary32} (hx : F32.Fin32 x) (S' : List (BitVec 32 × ℕ)) :
-    ∀ (S : List (BitVec 32 × ℕ)) (C : List (ℕ × ℕ)), rowsOK e ν D L S C = true →
+theorem row_pick {e ν L : ℕ} {x : Binary32} (hx : F32.Fin32 x) (S' : List (BitVec 32 × ℕ)) :
+    ∀ (S : List (BitVec 32 × ℕ)) (C : List (ℕ × ℕ)), rowsOK e ν L S C = true →
       (∃ r ∈ S, (wordOf x &&& 0x7fffffff#32).toNat < r.1.toNat) →
       ∃ c : ℕ × ℕ, (F32.val x / 2) ^ 2 ≤ c.2 ∧
-        termsOK e ν D (segN (wordOf x &&& 0x7fffffff#32) 0 L (S ++ S')) c = true
+        termsOK e ν (segN (wordOf x &&& 0x7fffffff#32) 0 L (S ++ S')) c = true
   | [], _, _, h => by obtain ⟨r, hr, -⟩ := h; exact absurd hr (by simp)
   | r :: rs, [], h, _ => absurd h (by simp [rowsOK])
   | r :: rs, c :: cs, h, hh => by
@@ -237,68 +233,54 @@ theorem row_pick {e ν D L : ℕ} {x : Binary32} (hx : F32.Fin32 x) (S' : List (
       · exact absurd (h' ▸ hr2) hr
       · exact ⟨r', h', hr2⟩
 
-/-- The polynomial the program chooses, in one of the first rows `S`. -/
-theorem seg_err (q fm : Bool) {e ν D : ℕ} {x : Binary32} (hx : F32.Fin32 x) {t : Binary64}
-    (ft : Fin64 t) (vt : val t = (F32.val x / 2) ^ 2) (ht : val t ≤ 2 ^ 40)
-    (hF : serF ν (val t) ≤ 2 ^ 200) {w : ℕ} {ws : List ℕ} (hw : wordsOK ν 0 (w :: ws) = true)
-    (hl : ws.length ≤ 1000) (S' S : List (BitVec 32 × ℕ)) (C : List (ℕ × ℕ))
-    (hr : rowsOK e ν D ws.length S C = true)
-    (hh : ∃ r ∈ S, (wordOf x &&& 0x7fffffff#32).toNat < r.1.toNat) :
-    Fin64 (polyF q fm (wordOf x &&& 0x7fffffff#32) t w ws (S ++ S')) ∧
-      |val (polyF q fm (wordOf x &&& 0x7fffffff#32) t w ws (S ++ S')) - serF ν (val t)| ≤
-        D / 2 ^ 56 * serF ν (val t) := by
-  have t0 : 0 ≤ val t := by rw [vt]; exact sq_nonneg _
-  obtain ⟨c, hB, hc⟩ := row_pick hx S' S C hr hh
-  obtain ⟨f, eh⟩ := poly_err q fm ft t0 ht hF hw hl (wordOf x &&& 0x7fffffff#32) (S ++ S')
-  exact ⟨f, row_err t0 (by rw [vt]; exact hB) hc eh⟩
-
-/-- `x/2` in binary64, exact. -/
-theorem half_exact {x : Binary32} (hx : F32.Fin32 x) :
-    Fin64 (halfF x) ∧ val (halfF x) = F32.val x / 2 := by
-  obtain ⟨f, v⟩ := ext_spec hx
+/-- `x/2` in binary64, exact in every mode. -/
+theorem half_exact (m : Mode) {x : Binary32} (hx : F32.Fin32 x) :
+    Fin64 (halfF m x) ∧ val (halfF m x) = F32.val x / 2 := by
+  obtain ⟨f, v⟩ := extM_spec m hx
   obtain ⟨fh, vh⟩ := of_decodes (w := 0x3fe0000000000000) (q := 1 / 2) (by decide +kernel)
   push_cast at vh
-  have hb := F32.abs_val_lt x hx
-  have hf : Fin64 (halfF x) := by
-    refine mul_fin f fh ?_
-    rw [v, vh, abs_mul, abs_of_pos (by norm_num : (0 : ℝ) < 1 / 2)]
-    have : (2 : ℝ) ^ (128 : ℤ) ≤ 2 ^ (1023 : ℤ) := zpow_le_zpow_right₀ (by norm_num) (by norm_num)
+  have hh : F32.val x * (1 / 2) = F32.val x / 2 := by ring
+  have hr : |val (extM m x) * val (f64w 0x3fe0000000000000)| ≤ 2 ^ (1023 : ℤ) := by
+    rw [v, vh, hh, abs_div, abs_two]
+    have := F32.abs_val_lt x hx
+    have e : (2 : ℝ) ^ (128 : ℤ) ≤ 2 ^ (1023 : ℤ) := zpow_le_zpow_right₀ (by norm_num) (by norm_num)
     have h0 := abs_nonneg (F32.val x)
-    norm_num at hb this ⊢
-    linarith only [hb, this, h0]
-  refine ⟨hf, ?_⟩
-  obtain ⟨n, e, hv, hn, he⟩ := F32.onGrid_val hx
-  have e2 : F32.val x * (1 / 2) = (n : ℝ) * 2 ^ (e - 1) := by
-    rw [hv, zpow_sub_one₀ (by norm_num)]; ring
-  unfold halfF at hf ⊢
-  rw [mul_val hf, v, vh, roundAt_of_onGrid (by
-    rw [e2]; exact onGrid_of_int _ _ (hn.trans (by norm_num)) (by omega))]
-  ring
+    norm_num at this e ⊢; linarith only [this, e, h0]
+  have hg : OnGrid (val (extM m x) * val (f64w 0x3fe0000000000000)) := by
+    obtain ⟨n, e, hv, hn, he⟩ := F32.onGrid_val hx
+    have e2 : F32.val x * (1 / 2) = (n : ℝ) * 2 ^ (e - 1) := by
+      rw [hv, zpow_sub_one₀ (by norm_num)]; ring
+    rw [v, vh, e2]
+    exact onGrid_of_int _ _ (hn.trans (by norm_num)) (by omega)
+  obtain ⟨a, b⟩ := mulM_exact m f fh hr hg
+  exact ⟨a, b.trans (by rw [v, vh, hh])⟩
 
-/-- `(x/2)²` in binary64, exact. -/
-theorem sq_exact {x : Binary32} (hx : F32.Fin32 x) :
-    Fin64 (halfF x * halfF x) ∧ val (halfF x * halfF x) = (F32.val x / 2) ^ 2 := by
-  obtain ⟨f, v⟩ := half_exact hx
+/-- `(x/2)²` in binary64, exact in every mode. -/
+theorem sq_exact (m : Mode) {x : Binary32} (hx : F32.Fin32 x) :
+    Fin64 (mul64M m (halfF m x) (halfF m x)) ∧
+      val (mul64M m (halfF m x) (halfF m x)) = (F32.val x / 2) ^ 2 := by
+  obtain ⟨f, v⟩ := half_exact m hx
   have hb : |F32.val x / 2| ≤ (2 : ℝ) ^ (128 : ℤ) := by
     have h0 := abs_nonneg (F32.val x)
     have := F32.abs_val_lt x hx
     rw [abs_div, abs_two]; norm_num at this ⊢; linarith only [this, h0]
-  have hf : Fin64 (halfF x * halfF x) := by
-    refine mul_fin f f ?_
+  have hr : |val (halfF m x) * val (halfF m x)| ≤ 2 ^ (1023 : ℤ) := by
     rw [v, abs_mul]
     refine (mul_le_mul hb hb (abs_nonneg _) (by positivity)).trans ?_
     rw [← zpow_add₀ (by norm_num)]
     exact zpow_le_zpow_right₀ (by norm_num) (by norm_num)
-  refine ⟨hf, ?_⟩
-  obtain ⟨n, e, hv, hn, he⟩ := F32.onGrid_val hx
-  rw [mul_val hf, v]
-  have e2 : F32.val x / 2 * (F32.val x / 2) = ((n * n : ℤ) : ℝ) * 2 ^ (e - 1 + (e - 1)) := by
-    rw [hv, zpow_add₀ (by norm_num), zpow_sub_one₀ (by norm_num)]; push_cast; ring
-  have hnn : |n * n| < 2 ^ 53 := by
-    rw [abs_mul]
-    calc |n| * |n| ≤ 2 ^ 24 * 2 ^ 24 := mul_le_mul hn.le hn.le (abs_nonneg _) (by norm_num)
-      _ < 2 ^ 53 := by norm_num
-  rw [roundAt_of_onGrid (by rw [e2]; exact onGrid_of_int _ _ hnn (by omega)), sq]
+  have hg : OnGrid (val (halfF m x) * val (halfF m x)) := by
+    obtain ⟨n, e, hv, hn, he⟩ := F32.onGrid_val hx
+    have e2 : F32.val x / 2 * (F32.val x / 2) = ((n * n : ℤ) : ℝ) * 2 ^ (e - 1 + (e - 1)) := by
+      rw [hv, zpow_add₀ (by norm_num), zpow_sub_one₀ (by norm_num)]; push_cast; ring
+    have hnn : |n * n| < 2 ^ 53 := by
+      rw [abs_mul]
+      calc |n| * |n| ≤ 2 ^ 24 * 2 ^ 24 := mul_le_mul hn.le hn.le (abs_nonneg _) (by norm_num)
+        _ < 2 ^ 53 := by norm_num
+    rw [v, e2]
+    exact onGrid_of_int _ _ hnn (by omega)
+  obtain ⟨a, b⟩ := mulM_exact m f f hr hg
+  exact ⟨a, b.trans (by rw [v, sq])⟩
 
 /-- A nonzero binary32 is at least the smallest subnormal. -/
 theorem abs_val_ge {x : Binary32} (hx : F32.Fin32 x) (h0 : F32.val x ≠ 0) :
@@ -311,24 +293,24 @@ theorem abs_val_ge {x : Binary32} (hx : F32.Fin32 x) (h0 : F32.val x ≠ 0) :
   exact (zpow_le_zpow_right₀ (by norm_num) he).trans (le_mul_of_one_le_left h2.le h1)
 
 /-- **The binary64 the program rounds**, from an estimate of the polynomial. -/
-theorem besY_of (odd : Bool) {D : ℕ} (hD : D ≤ 2 ^ 27 - 9) {x : Binary32} (hx : F32.Fin32 x)
-    (hs : |besG odd.toNat (F32.val x)| ≤ 2 ^ 128) (h0 : odd = true → F32.val x ≠ 0) {p : Binary64}
-    (fp : Fin64 p) (ep : |val p - serF odd.toNat ((F32.val x / 2) ^ 2)| ≤
-      D / 2 ^ 56 * serF odd.toNat ((F32.val x / 2) ^ 2)) :
-    Fin64 (if odd then halfF x * p else p) ∧
-      |val (if odd then halfF x * p else p) - besG odd.toNat (F32.val x)| ≤
-        (D + 9) / 2 ^ 56 * |besG odd.toNat (F32.val x)| := by
+theorem besY_of (m : Mode) (odd : Bool) {E : ℝ} (hE : E ≤ 1 / 2 ^ 29) {x : Binary32}
+    (hx : F32.Fin32 x) (hs : |besG odd.toNat (F32.val x)| ≤ 2 ^ 128) (h0 : odd = true → F32.val x ≠ 0)
+    {p : Binary64} (fp : Fin64 p) (ep : |val p - serF odd.toNat ((F32.val x / 2) ^ 2)| ≤
+      E * serF odd.toNat ((F32.val x / 2) ^ 2)) :
+    Fin64 (if odd then mul64M m (halfF m x) p else p) ∧
+      |val (if odd then mul64M m (halfF m x) p else p) - besG odd.toNat (F32.val x)| ≤
+        (E + 3 / 2 ^ 53) * |besG odd.toNat (F32.val x)| := by
   have hF0 := serF_pos odd.toNat (sq_nonneg (F32.val x / 2))
-  have hD' : (D : ℝ) ≤ 2 ^ 27 := by exact_mod_cast hD.trans (by norm_num)
   unfold besG at *
   cases odd with
   | false =>
     rw [Bool.toNat_false] at hF0 ep ⊢
     rw [ite_eq_right (by decide), pow_zero, one_mul, abs_of_pos hF0]
-    exact ⟨fp, ep.trans (by linarith only [hF0])⟩
+    exact ⟨fp, ep.trans (mul_le_mul_of_nonneg_right
+      (le_add_of_nonneg_right (by positivity)) hF0.le)⟩
   | true =>
     rw [ite_eq_left rfl]
-    obtain ⟨fX, vX⟩ := half_exact hx
+    obtain ⟨fX, vX⟩ := half_exact m hx
     have hc : 1 ≤ serF 1 ((F32.val x / 2) ^ 2) := by
       refine le_trans (le_of_eq ?_) ((bC_le_serS 1 (sq_nonneg _) 0 0).trans (serS_le 1 (sq_nonneg _) 0 0))
       unfold bC bD; norm_num
@@ -342,12 +324,11 @@ theorem besY_of (odd : Bool) {D : ℕ} (hD : D ≤ 2 ^ 27 - 9) {x : Binary32} (h
     have hvF : |h * Q| = |h| * Q := by rw [abs_mul, abs_of_pos hF0]
     rw [hvF] at hs ⊢
     have p0 : 0 < |h| * Q := mul_pos hv0 hF0
-    have e1 : |h * val p - h * Q| ≤ D / 2 ^ 56 * (|h| * Q) := by
+    have e1 : |h * val p - h * Q| ≤ E * (|h| * Q) := by
       rw [← mul_sub, abs_mul]
       have := mul_le_mul_of_nonneg_left ep hv0.le
       linarith only [this]
-    have e1' : (D : ℝ) / 2 ^ 56 * (|h| * Q) ≤ 1 / 2 ^ 29 * (|h| * Q) :=
-      mul_le_mul_of_nonneg_right (by linarith only [hD']) p0.le
+    have e1' : E * (|h| * Q) ≤ 1 / 2 ^ 29 * (|h| * Q) := mul_le_mul_of_nonneg_right hE p0.le
     have hη : η ≤ 1 / 2 ^ 60 * (|h| * Q) := by
       have k1 : (2 : ℝ) ^ (-149 : ℤ) / 2 * 1 ≤ |h| * Q := mul_le_mul hv hc (by norm_num) hv0.le
       have k2 : η ≤ (2 : ℝ) ^ (-210 : ℤ) := by
@@ -358,20 +339,20 @@ theorem besY_of (odd : Bool) {D : ℕ} (hD : D ≤ 2 ^ 27 - 9) {x : Binary32} (h
     have e2 : |h * val p| ≤ (1 + 1 / 2 ^ 29) * (|h| * Q) := by
       have := abs_sub_abs_le_abs_sub (h * val p) (h * Q)
       rw [hvF] at this; linarith only [this, e1, e1']
-    have fy : Fin64 (halfF x * p) := by
-      refine mul_fin fX fp ?_
+    have hr : |val (halfF m x) * val p| ≤ 2 ^ (1023 : ℤ) := by
       rw [vX]
       refine (e2.trans (mul_le_mul_of_nonneg_left hs (by norm_num))).trans ?_
       exact le_trans (by norm_num) (zpow_le_zpow_right₀ (by norm_num) (by norm_num) : (2 : ℝ) ^ (130 : ℤ) ≤ _)
+    obtain ⟨fy, r⟩ := mulM_err m fX fp hr
     refine ⟨fy, ?_⟩
-    rw [mul_val fy, vX]
-    have r := roundAt_err (h * val p)
-    rw [u_eq] at r
-    have := abs_sub_le (Model.roundAt fmt (h * val p)) (h * val p) (h * Q)
+    have u2 : 2 * u = 1 / 2 ^ 52 := by unfold u; norm_num
+    rw [vX, u2] at r
+    change |val (mul64M m (halfF m x) p) - h * val p| ≤ _ at r
+    have := abs_sub_le (val (mul64M m (halfF m x) p)) (h * val p) (h * Q)
     linarith only [this, r, e1, e2, hη, p0]
 
-theorem BesOK.F_le {e : ℕ} {odd : Bool} {D : ℕ} {T : BitVec 32} {w : ℕ} {ws : List ℕ}
-    {S : List (BitVec 32 × ℕ)} {C : List (ℕ × ℕ)} {c : ℕ × ℕ} (ok : BesOK e odd.toNat D T w ws S C c)
+theorem BesOK.F_le {e : ℕ} {odd : Bool} {T : BitVec 32} {w : ℕ} {ws : List ℕ}
+    {S : List (BitVec 32 × ℕ)} {C : List (ℕ × ℕ)} {c : ℕ × ℕ} (ok : BesOK e odd.toNat T w ws S C c)
     {x : Binary32} (h : |F32.val x| ≤ wordAbs32 (T.toNat - 1)) :
     serF odd.toNat ((F32.val x / 2) ^ 2) ≤ 2 ^ 200 := by
   have h1 : (2 : ℝ) ≤ wordAbs32 (T.toNat - 1) := by rw [wq_cast]; exact_mod_cast ok.one
@@ -384,39 +365,61 @@ theorem BesOK.F_le {e : ℕ} {odd : Bool} {D : ℕ} {T : BitVec 32} {w : ℕ} {w
   unfold besG at h2
   exact h2.trans (by norm_num)
 
-/-- **The binary64 the program rounds**, below the overflow threshold. -/
-theorem besY_spec (q fm odd : Bool) {e D : ℕ} {T : BitVec 32} {w : ℕ} {ws : List ℕ}
-    {S : List (BitVec 32 × ℕ)} {C : List (ℕ × ℕ)} {c : ℕ × ℕ} (ok : BesOK e odd.toNat D T w ws S C c)
+/-- The relative error of the binary64 the program rounds, with `2^-e` of the rows. -/
+noncomputable def besErr (e : ℕ) (v : ℝ) : ℝ := (14 + 9 / 4 * v) / 2 ^ 53 + 1 / 2 ^ e
+
+/-- **The binary64 the program rounds**, below the overflow threshold, in any mode. -/
+theorem besY_spec (m : Mode) (q fm odd : Bool) {e : ℕ} {T : BitVec 32} {w : ℕ} {ws : List ℕ}
+    {S : List (BitVec 32 × ℕ)} {C : List (ℕ × ℕ)} {c : ℕ × ℕ} (ok : BesOK e odd.toNat T w ws S C c)
     {x : Binary32} (hx : F32.Fin32 x) (h : |F32.val x| ≤ wordAbs32 (T.toNat - 1))
     (h0 : odd = true → F32.val x ≠ 0) :
-    Fin64 (besY q fm odd w ws S x) ∧
-      |val (besY q fm odd w ws S x) - besG odd.toNat (F32.val x)| ≤
-        (D + 9) / 2 ^ 56 * |besG odd.toNat (F32.val x)| := by
+    Fin64 (besY m q fm odd w ws S x) ∧
+      |val (besY m q fm odd w ws S x) - besG odd.toNat (F32.val x)| ≤
+        besErr e |F32.val x| * |besG odd.toNat (F32.val x)| ∧ besErr e |F32.val x| ≤ 1 / 2 ^ 29 := by
   obtain ⟨hs, hB⟩ := ok.small (abs_nonneg _) h
-  rw [div_pow, sq_abs, ← div_pow] at hB
   rw [← abs_besG] at hs
-  obtain ⟨ft, vt⟩ := sq_exact hx
+  obtain ⟨ft, vt⟩ := sq_exact m hx
   have hF := ok.F_le h
   rw [← vt] at hF
-  have ht : val (halfF x * halfF x) ≤ 2 ^ 40 := by
-    rw [vt]; exact hB.trans (by exact_mod_cast ok.hQ)
-  have key : Fin64 (polyF q fm (wordOf x &&& 0x7fffffff#32) (halfF x * halfF x) w ws S) ∧
-      |val (polyF q fm (wordOf x &&& 0x7fffffff#32) (halfF x * halfF x) w ws S) -
+  set r := |F32.val x| / 2 with hr
+  have r0 : 0 ≤ r := by positivity
+  have er : (F32.val x / 2) ^ 2 = r ^ 2 := by rw [hr, div_pow, div_pow, sq_abs]
+  have hQ : r ^ 2 ≤ 2 ^ 40 := hB.trans (by exact_mod_cast ok.hQ)
+  have r1 : r ≤ 2 ^ 20 := by
+    refine le_of_pow_le_pow_left₀ two_ne_zero (by positivity) (hQ.trans_eq ?_)
+    norm_num
+  have t0 : 0 ≤ val (mul64M m (halfF m x) (halfF m x)) := by rw [vt]; exact sq_nonneg _
+  have ht : val (mul64M m (halfF m x) (halfF m x)) ≤ 2 ^ 40 := by rw [vt, er]; exact hQ
+  have hE0 : 0 ≤ (11 + 9 / 2 * r) / 2 ^ 53 + 1 / 2 ^ e := by positivity
+  have hx2 : |F32.val x| = 2 * r := by rw [hr]; ring
+  have he : (1 : ℝ) / 2 ^ e ≤ 1 / 2 ^ 30 :=
+    one_div_le_one_div_of_le (by norm_num) (pow_le_pow_right₀ (by norm_num) ok.he)
+  have hbe : besErr e |F32.val x| = (11 + 9 / 2 * r) / 2 ^ 53 + 1 / 2 ^ e + 3 / 2 ^ 53 := by
+    rw [besErr, hx2]; ring
+  have small : besErr e |F32.val x| ≤ 1 / 2 ^ 29 := by
+    rw [hbe]; norm_num at r1 he ⊢; linarith only [r1, he]
+  have key : Fin64 (polyF m q fm (wordOf x &&& 0x7fffffff#32) (mul64M m (halfF m x) (halfF m x)) w ws S) ∧
+      |val (polyF m q fm (wordOf x &&& 0x7fffffff#32) (mul64M m (halfF m x) (halfF m x)) w ws S) -
         serF odd.toNat ((F32.val x / 2) ^ 2)| ≤
-          D / 2 ^ 56 * serF odd.toNat ((F32.val x / 2) ^ 2) := by
-    rw [← vt]
+          ((11 + 9 / 2 * r) / 2 ^ 53 + 1 / 2 ^ e) * serF odd.toNat ((F32.val x / 2) ^ 2) := by
+    have est := poly_est m q fm ft t0 ht hF ok.words ok.hlen (wordOf x &&& 0x7fffffff#32) S
+    rw [vt, er] at est
+    rw [er]
     by_cases hr : ∃ r ∈ S, (wordOf x &&& 0x7fffffff#32).toNat < r.1.toNat
-    · have := seg_err q fm hx ft vt ht hF ok.words ok.hlen [] S C ok.rows hr
-      rwa [List.append_nil] at this
-    · have t0 : 0 ≤ val (halfF x * halfF x) := by rw [vt]; exact sq_nonneg _
-      obtain ⟨f, eh⟩ := poly_err q fm ft t0 ht hF ok.words ok.hlen (wordOf x &&& 0x7fffffff#32) S
-      rw [segN_none _ _ _ hr] at eh
-      exact ⟨f, row_err t0 (by rw [vt]; exact hB) ok.tail eh⟩
-  exact besY_of odd ok.hD hx (hs.trans (by norm_num)) h0 key.1 key.2
+    · obtain ⟨c', hB', hc'⟩ := row_pick hx [] S C ok.rows hr
+      rw [List.append_nil] at hc'
+      exact row_err r0 (by rw [← er]; exact hB') hc' est
+    · rw [segN_none _ _ _ hr] at est
+      exact row_err r0 hB ok.tail est
+  have := besY_of m odd (E := (11 + 9 / 2 * r) / 2 ^ 53 + 1 / 2 ^ e) (by
+      rw [hbe] at small; refine le_trans ?_ small; exact le_add_of_nonneg_right (by positivity))
+    hx (hs.trans (by norm_num)) h0 key.1 key.2
+  exact ⟨this.1, by rw [hbe]; exact this.2, small⟩
 
 /-- **The programs keep their promise**, in terms of `besG`. -/
-theorem besF_spec (q fm odd : Bool) {e D : ℕ} {T : BitVec 32} {w : ℕ} {ws : List ℕ}
-    {S : List (BitVec 32 × ℕ)} {C : List (ℕ × ℕ)} {c : ℕ × ℕ} (ok : BesOK e odd.toNat D T w ws S C c) {x : Binary32}
+theorem besF_spec (q fm odd : Bool) {e : ℕ} {T : BitVec 32} {w : ℕ} {ws : List ℕ}
+    {S : List (BitVec 32 × ℕ)} {C : List (ℕ × ℕ)} {c : ℕ × ℕ}
+    (ok : BesOK e odd.toNat T w ws S C c) {x : Binary32}
     (hx : F32.Fin32 x) :
     (|besG odd.toNat (F32.val x)| < 2 ^ 128 → F32.Fin32 (besF q fm odd T w ws S x) ∧
       |F32.val (besF q fm odd T w ws S x) - besG odd.toNat (F32.val x)| ≤
@@ -442,17 +445,14 @@ theorem besF_spec (q fm odd : Bool) {e D : ℕ} {T : BitVec 32} {w : ℕ} {ws : 
       have := F32.ulp_ge 0
       rwa [abs_zero, mul_zero] at this
     · rw [ite_eq_right h2]
-      obtain ⟨fy, ey⟩ := besY_spec q fm odd ok hx hle fun ho hz => h2 ⟨ho, by
+      obtain ⟨fy, ey, hE⟩ := besY_spec .nearest q fm odd ok hx hle fun ho hz => h2 ⟨ho, by
         apply BitVec.eq_of_toNat_eq
         rw [F32.ax_toNat, F32.word_zero hx hz]; rfl⟩
-      generalize besY q fm odd w ws S x = y at *
+      generalize besY .nearest q fm odd w ws S x = y at *
       generalize besG odd.toNat (F32.val x) = G at *
       have h3 := abs_sub_abs_le_abs_sub (val y) G
       have h4 := abs_nonneg G
-      have h5 : (D : ℝ) + 9 ≤ 2 ^ 27 := by
-        have := ok.hD; exact_mod_cast (by omega : D + 9 ≤ 2 ^ 27)
-      replace ey := ey.trans (mul_le_mul_of_nonneg_right
-        (by linarith only [h5] : ((D : ℝ) + 9) / 2 ^ 56 ≤ 1 / 2 ^ 29) h4)
+      replace ey := ey.trans (mul_le_mul_of_nonneg_right hE h4)
       refine F32.rndF_near.faithful fy ?_ (ey.trans ?_)
       · rw [show (2 : ℝ) ^ (104 : ℤ) = 2 ^ 104 by norm_num]
         linarith only [h3, h4, ey, hs]
@@ -508,7 +508,7 @@ theorem besF_ends (q fm odd : Bool) {T : BitVec 32} (hT : T.toNat < 0x7f800000) 
 
 /-- **`i0f` within an ulp.** -/
 theorem i0_spec (name : String) (q fm : Bool) {T : BitVec 32} {w : ℕ} {ws : List ℕ}
-    {S : List (BitVec 32 × ℕ)} {C : List (ℕ × ℕ)} {e D : ℕ} {c : ℕ × ℕ} (ok : BesOK e 0 D T w ws S C c) :
+    {S : List (BitVec 32 × ℕ)} {C : List (ℕ × ℕ)} {e : ℕ} {c : ℕ × ℕ} (ok : BesOK e 0 T w ws S C c) :
     I0Spec32 (IR.Fn1.mk name (besIR q fm false T w ws S)).run 0 := by
   rw [besIR_run]
   obtain ⟨e1, e2, e3⟩ := besF_ends q fm false ok.hT.2 w ws S
@@ -522,7 +522,7 @@ theorem i0_spec (name : String) (q fm : Bool) {T : BitVec 32} {w : ℕ} {ws : Li
 
 /-- **`i1f` within an ulp.** -/
 theorem i1_spec (name : String) (q fm : Bool) {T : BitVec 32} {w : ℕ} {ws : List ℕ}
-    {S : List (BitVec 32 × ℕ)} {C : List (ℕ × ℕ)} {e D : ℕ} {c : ℕ × ℕ} (ok : BesOK e 1 D T w ws S C c) :
+    {S : List (BitVec 32 × ℕ)} {C : List (ℕ × ℕ)} {e : ℕ} {c : ℕ × ℕ} (ok : BesOK e 1 T w ws S C c) :
     I1Spec32 (IR.Fn1.mk name (besIR q fm true T w ws S)).run 0 := by
   rw [besIR_run]
   obtain ⟨e1, e2, e3⟩ := besF_ends q fm true ok.hT.2 w ws S

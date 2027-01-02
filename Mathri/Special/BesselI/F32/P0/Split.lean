@@ -231,15 +231,16 @@ def spIR (q fm odd : Bool) (T : BitVec 32) (w : Nat) (ws : List Nat) (S : List (
 /-- The model of `spIR`. -/
 def spF (q fm odd : Bool) (T : BitVec 32) (w : Nat) (ws : List Nat) (S : List (BitVec 32 × Nat)) (x : Binary32) : Binary32 :=
   let ax := wordOf x &&& 0x7fffffff#32
-  if (ax - loW).toNat < (T - loW).toNat then rndF (besY q fm odd w ws S x)
+  if (ax - loW).toNat < (T - loW).toNat then rndF (besY .nearest q fm odd w ws S x)
   else if ax.toNat < loW.toNat then (if odd then half32 .nearest x else ExecFloat.Binary.ofNatBits 0x3f800000)
   else ExecFloat.Binary.ofNatBits (coldW odd (wordOf x) ax).toNat
 
 theorem spIR_run (name : String) (q fm odd : Bool) (T : BitVec 32) (w : Nat) (ws : List Nat) (S : List (BitVec 32 × Nat)) :
     (Fn1.mk name (spIR q fm odd T w ws S)).run = spF q fm odd T w ws S := by
   funext x
-  have h := fun t X ax ux => polyIR_eval q fm t X ax ux x w ws S
-  unfold Exp.eval at h
+  have h := fun t X ax ux =>
+    polyIR_evalM .nearest (fun w => ExecFloat.Binary.ofNatBits w) q fm t X ax ux x w ws S
+  simp only [Exp.evalM_nearest] at h
   have hc := fun {Γ : List Ty} (a b : Exp Γ .u32) (ρ : Env Γ) =>
     coldWIR_evalM .nearest (fun w => ExecFloat.Binary.ofNatBits w) odd a b ρ
   simp only [Exp.evalM_nearest] at hc
@@ -287,9 +288,10 @@ theorem spF_mid (q fm odd : Bool) {T : BitVec 32} (w : Nat) (hl : loW.toNat < T.
     ite_eq_right fun c => h1 (by rw [c.2]; decide)]
 
 section
-variable {T : BitVec 32} {w : ℕ} {ws : List ℕ} {S : List (BitVec 32 × ℕ)} {C : List (ℕ × ℕ)} {e D : ℕ} {c : ℕ × ℕ}
+variable {T : BitVec 32} {w : ℕ} {ws : List ℕ} {S : List (BitVec 32 × ℕ)} {C : List (ℕ × ℕ)}
+  {e : ℕ} {c : ℕ × ℕ}
 
-theorem small_lt {ν : ℕ} (ok : BesOK e ν D T w ws S C c) {x : Binary32} (hx : F32.Fin32 x)
+theorem small_lt {ν : ℕ} (ok : BesOK e ν T w ws S C c) {x : Binary32} (hx : F32.Fin32 x)
     (h : (wordOf x &&& 0x7fffffff#32).toNat < T.toNat) : |F32.val x| ≤ wordAbs32 (T.toNat - 1) ∧
       |besG ν (F32.val x)| ≤ 2 ^ 128 * (1 - 3 / 2 ^ 24) := by
   rw [F32.ax_toNat] at h
@@ -298,7 +300,7 @@ theorem small_lt {ν : ℕ} (ok : BesOK e ν D T w ws S C c) {x : Binary32} (hx 
   rw [abs_besG]; exact (ok.small (abs_nonneg _) hle).1
 
 /-- **`i0f` within an ulp.** -/
-theorem i0S_spec (name : String) (q fm : Bool) (ok : BesOK e 0 D T w ws S C c) (hl : loW.toNat < T.toNat) :
+theorem i0S_spec (name : String) (q fm : Bool) (ok : BesOK e 0 T w ws S C c) (hl : loW.toNat < T.toNat) :
     I0Spec32 (IR.Fn1.mk name (spIR q fm false T w ws S)).run 0 := by
   have hf := i0_spec name q fm ok
   rw [besIR_run] at hf
@@ -315,7 +317,7 @@ theorem i0S_spec (name : String) (q fm : Bool) (ok : BesOK e 0 D T w ws S C c) (
   · rw [spF_mid q fm false w hl ws S h h1]; exact hf.1 x hx (hs x hx h)
 
 /-- **`i1f` within an ulp.** -/
-theorem i1S_spec (name : String) (q fm : Bool) (ok : BesOK e 1 D T w ws S C c) (hl : loW.toNat < T.toNat) :
+theorem i1S_spec (name : String) (q fm : Bool) (ok : BesOK e 1 T w ws S C c) (hl : loW.toNat < T.toNat) :
     I1Spec32 (IR.Fn1.mk name (spIR q fm true T w ws S)).run 0 := by
   have hf := i1_spec name q fm ok
   rw [besIR_run] at hf

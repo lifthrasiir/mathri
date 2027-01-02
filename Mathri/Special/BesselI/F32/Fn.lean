@@ -14,10 +14,13 @@ are positive, so that every rounding of the scheme adds a relative error only (`
 The programs for round-to-nearest except `_cr` (`q = true` in `besIR`, `polyIR`) take four coefficients
 at a time, a step of Horner's scheme in `t⁴` on a polynomial of degree 3 in `t` by Estrin's scheme
 (`Mathri.Special.BesselI.F32.Quad` for the error); `q = false` is Horner's scheme in `t` throughout.
+The models of the series take the rounding mode `m` of the operations.
 -/
 module
 
 public import Mathri.F64.Cvt
+public import Mathri.F64.Mode
+public import Mathri.IR.Mode
 public import Mathri.F32.Word
 public import Mathri.F32.Special
 public import Mathri.IR
@@ -33,8 +36,8 @@ def maIR (fm : Bool) {Γ : List Ty} (a b c : Exp Γ .f64) : Exp Γ .f64 :=
   if fm then .fma64 a b c else .add64 (.mul64 a b) c
 
 /-- The model of `maIR`. -/
-def maF (fm : Bool) (a b c : Binary64) : Binary64 :=
-  if fm then ExecFloat.Binary.fma a b c else a * b + c
+def maF (m : Mode) (fm : Bool) (a b c : Binary64) : Binary64 :=
+  if fm then ExecFloat.Binary.fma a b c m else add64M m (mul64M m a b) c
 
 /-- `t`, `h = x/2`, `|x|`'s word, `x`'s word, `x`. -/
 abbrev Ctx : List Ty := [.f64, .f64, .u32, .u32, .f32]
@@ -45,9 +48,9 @@ def hornIR (fm : Bool) (w : Nat) : List Nat → Exp Ctx .f64
   | v :: vs => maIR fm (hornIR fm v vs) (v# 0) (.f64 w)
 
 /-- The model of `hornIR`. -/
-def hornF (fm : Bool) (t : Binary64) (w : Nat) : List Nat → Binary64
+def hornF (m : Mode) (fm : Bool) (t : Binary64) (w : Nat) : List Nat → Binary64
   | [] => f64w w
-  | v :: vs => maF fm (hornF fm t v vs) t (f64w w)
+  | v :: vs => maF m fm (hornF m fm t v vs) t (f64w w)
 
 /-- Horner's scheme from the value `a` of the terms above the coefficients `ws`, the lowest first. -/
 def hornToIR (fm : Bool) (a : Exp Ctx .f64) : List Nat → Exp Ctx .f64
@@ -71,15 +74,15 @@ def segIR (fm : Bool) (w : Nat) (ws : List Nat) (S : List (BitVec 32 × Nat)) : 
   segGoIR fm S w ws 0
 
 /-- The model of `segIR`. -/
-def segF (fm : Bool) (ax : BitVec 32) (t : Binary64) (w : Nat) (ws : List Nat) :
+def segF (m : Mode) (fm : Bool) (ax : BitVec 32) (t : Binary64) (w : Nat) (ws : List Nat) :
     List (BitVec 32 × Nat) → Binary64
-  | [] => hornF fm t w ws
-  | r :: rs => if ax.toNat < r.1.toNat then hornF fm t w (ws.take r.2) else segF fm ax t w ws rs
+  | [] => hornF m fm t w ws
+  | r :: rs => if ax.toNat < r.1.toNat then hornF m fm t w (ws.take r.2) else segF m fm ax t w ws rs
 
 /-- The model of `hornToIR`. -/
-def hornToF (fm : Bool) (t a : Binary64) : List Nat → Binary64
+def hornToF (m : Mode) (fm : Bool) (t a : Binary64) : List Nat → Binary64
   | [] => a
-  | v :: vs => maF fm (hornToF fm t a vs) t (f64w v)
+  | v :: vs => maF m fm (hornToF m fm t a vs) t (f64w v)
 
 /-! ## Four coefficients at a time
 
@@ -104,8 +107,8 @@ def grpIR (fm : Bool) (a b c d : Nat) : Exp CtxQ .f64 :=
   maIR fm (maIR fm (.f64 d) (v# 2) (.f64 c)) (v# 1) (maIR fm (.f64 b) (v# 2) (.f64 a))
 
 /-- The model of `grpIR`. -/
-def grpF (fm : Bool) (t t2 : Binary64) (a b c d : Nat) : Binary64 :=
-  maF fm (maF fm (f64w d) t (f64w c)) t2 (maF fm (f64w b) t (f64w a))
+def grpF (m : Mode) (fm : Bool) (t t2 : Binary64) (a b c d : Nat) : Binary64 :=
+  maF m fm (maF m fm (f64w d) t (f64w c)) t2 (maF m fm (f64w b) t (f64w a))
 
 /-- The polynomial with the coefficients `w :: ws`, the lowest first. -/
 def quadIR (fm : Bool) : Nat → List Nat → Exp CtxQ .f64
@@ -113,9 +116,10 @@ def quadIR (fm : Bool) : Nat → List Nat → Exp CtxQ .f64
   | w, ws => topQIR fm w ws
 
 /-- The model of `quadIR`. -/
-def quadF (fm : Bool) (t t2 t4 : Binary64) : Nat → List Nat → Binary64
-  | w, c1 :: c2 :: c3 :: c4 :: rest => maF fm (quadF fm t t2 t4 c4 rest) t4 (grpF fm t t2 w c1 c2 c3)
-  | w, ws => hornF fm t w ws
+def quadF (m : Mode) (fm : Bool) (t t2 t4 : Binary64) : Nat → List Nat → Binary64
+  | w, c1 :: c2 :: c3 :: c4 :: rest =>
+    maF m fm (quadF m fm t t2 t4 c4 rest) t4 (grpF m fm t t2 w c1 c2 c3)
+  | w, ws => hornF m fm t w ws
 
 /-- The segment with the coefficients `cs` below `a`. -/
 def quadToIR (fm : Bool) (a : Exp CtxQ .f64) : List Nat → Exp CtxQ .f64
@@ -123,9 +127,10 @@ def quadToIR (fm : Bool) (a : Exp CtxQ .f64) : List Nat → Exp CtxQ .f64
   | cs => hornQIR fm a cs
 
 /-- The model of `quadToIR`. -/
-def quadToF (fm : Bool) (t t2 t4 a : Binary64) : List Nat → Binary64
-  | c0 :: c1 :: c2 :: c3 :: cs => maF fm (quadToF fm t t2 t4 a cs) t4 (grpF fm t t2 c0 c1 c2 c3)
-  | cs => hornToF fm t a cs
+def quadToF (m : Mode) (fm : Bool) (t t2 t4 a : Binary64) : List Nat → Binary64
+  | c0 :: c1 :: c2 :: c3 :: cs =>
+    maF m fm (quadToF m fm t t2 t4 a cs) t4 (grpF m fm t t2 c0 c1 c2 c3)
+  | cs => hornToF m fm t a cs
 
 /-- `segGoIR` with the segments by `quadToIR`. -/
 def segGoQIR (fm : Bool) (S : List (BitVec 32 × Nat)) (w : Nat) (ws : List Nat) (k : Nat) :
@@ -138,16 +143,16 @@ def segGoQIR (fm : Bool) (S : List (BitVec 32 × Nat)) (w : Nat) (ws : List Nat)
       else .ite (.ult (v# 4) (.word r.1)) (quadIR fm w (ws.take (r.2 - k))) (segGoQIR fm rs w ws k)
 
 /-- The model of `segGoQIR`. -/
-def segGoQ (fm : Bool) (ax : BitVec 32) (t t2 t4 : Binary64) (S : List (BitVec 32 × Nat)) (w : Nat)
-    (ws : List Nat) (k : Nat) : Binary64 :=
+def segGoQ (m : Mode) (fm : Bool) (ax : BitVec 32) (t t2 t4 : Binary64) (S : List (BitVec 32 × Nat))
+    (w : Nat) (ws : List Nat) (k : Nat) : Binary64 :=
   match S with
-  | [] => quadF fm t t2 t4 w ws
+  | [] => quadF m fm t t2 t4 w ws
   | r :: rs => if k < r.2 ∧ r.2 - k - 1 < ws.length ∧ rs.all (fun r' => r.2 ≤ r'.2) then
-        quadToF fm t t2 t4 (if ax.toNat < r.1.toNat then f64w (ws.getD (r.2 - k - 1) 0)
-          else segGoQ fm ax t t2 t4 rs (ws.getD (r.2 - k - 1) 0) (ws.drop (r.2 - k)) r.2)
+        quadToF m fm t t2 t4 (if ax.toNat < r.1.toNat then f64w (ws.getD (r.2 - k - 1) 0)
+          else segGoQ m fm ax t t2 t4 rs (ws.getD (r.2 - k - 1) 0) (ws.drop (r.2 - k)) r.2)
           (w :: ws.take (r.2 - k - 1))
-      else if ax.toNat < r.1.toNat then quadF fm t t2 t4 w (ws.take (r.2 - k))
-      else segGoQ fm ax t t2 t4 rs w ws k
+      else if ax.toNat < r.1.toNat then quadF m fm t t2 t4 w (ws.take (r.2 - k))
+      else segGoQ m fm ax t t2 t4 rs w ws k
 
 /-- The polynomial of a program: by `segIR`, or with `q` four coefficients at a time. -/
 def polyIR (q fm : Bool) (w : Nat) (ws : List Nat) (S : List (BitVec 32 × Nat)) : Exp Ctx .f64 :=
@@ -155,9 +160,10 @@ def polyIR (q fm : Bool) (w : Nat) (ws : List Nat) (S : List (BitVec 32 × Nat))
   else segIR fm w ws S
 
 /-- The model of `polyIR`. -/
-def polyF (q fm : Bool) (ax : BitVec 32) (t : Binary64) (w : Nat) (ws : List Nat)
+def polyF (m : Mode) (q fm : Bool) (ax : BitVec 32) (t : Binary64) (w : Nat) (ws : List Nat)
     (S : List (BitVec 32 × Nat)) : Binary64 :=
-  if q then segGoQ fm ax t (t * t) (t * t * (t * t)) S w ws 0 else segF fm ax t w ws S
+  if q then segGoQ m fm ax t (mul64M m t t) (mul64M m (mul64M m t t) (mul64M m t t)) S w ws 0
+  else segF m fm ax t w ws S
 
 /-! ## The program -/
 
@@ -183,64 +189,68 @@ def infF (odd : Bool) (ux : BitVec 32) : Binary32 :=
     (if odd then ux &&& 0x80000000#32 ||| 0x7f800000#32 else 0x7f800000#32).toNat
 
 /-- `x/2`. -/
-def halfF (x : Binary32) : Binary64 := extF x * f64w 0x3fe0000000000000
+def halfF (m : Mode) (x : Binary32) : Binary64 := mul64M m (extM m x) (f64w 0x3fe0000000000000)
 
 /-- The binary64 that `besIR` rounds. -/
-def besY (q fm odd : Bool) (w : Nat) (ws : List Nat) (S : List (BitVec 32 × Nat)) (x : Binary32) :
-    Binary64 :=
-  let p := polyF q fm (F32.wordOf x &&& 0x7fffffff#32) (halfF x * halfF x) w ws S
-  if odd then halfF x * p else p
+def besY (m : Mode) (q fm odd : Bool) (w : Nat) (ws : List Nat) (S : List (BitVec 32 × Nat))
+    (x : Binary32) : Binary64 :=
+  let p := polyF m q fm (F32.wordOf x &&& 0x7fffffff#32) (mul64M m (halfF m x) (halfF m x)) w ws S
+  if odd then mul64M m (halfF m x) p else p
 
-/-- The model of `besIR`. -/
+/-- The model of `besIR`, in round-to-nearest. -/
 def besF (q fm odd : Bool) (T : BitVec 32) (w : Nat) (ws : List Nat) (S : List (BitVec 32 × Nat))
     (x : Binary32) : Binary32 :=
   if (F32.wordOf x &&& 0x7fffffff#32).toNat < T.toNat then
-    if odd = true ∧ F32.wordOf x &&& 0x7fffffff#32 = 0#32 then x else rndF (besY q fm odd w ws S x)
+    if odd = true ∧ F32.wordOf x &&& 0x7fffffff#32 = 0#32 then x else rndF (besY .nearest q fm odd w ws S x)
   else if (F32.wordOf x &&& 0x7fffffff#32).toNat < (0x7f800000#32).toNat then infF odd (F32.wordOf x)
   else if F32.wordOf x &&& 0x7fffffff#32 = 0x7f800000#32 then infF odd (F32.wordOf x)
   else ExecFloat.Binary.ofNatBits (0x7fc00000#32).toNat
 
-theorem hornIR_eval (fm : Bool) (t X : Binary64) (ax ux : BitVec 32) (x : Binary32) (vs : List Nat) :
-    ∀ w, (hornIR fm w vs).eval (.cons t (.cons X (.cons ax (.cons ux (.cons x .nil))))) =
-      hornF fm t w vs := by
+private theorem maIR_evalM (m : Mode) (rd : ℕ → Binary32) {Γ : List Ty} (fm : Bool) (a b c : Exp Γ .f64)
+    (ρ : Env Γ) : (maIR fm a b c).evalM m rd ρ =
+      maF m fm (a.evalM m rd ρ) (b.evalM m rd ρ) (c.evalM m rd ρ) := by
+  cases fm <;> rfl
+
+theorem hornIR_evalM (m : Mode) (rd : ℕ → Binary32) (fm : Bool) (t X : Binary64) (ax ux : BitVec 32)
+    (x : Binary32) (vs : List Nat) :
+    ∀ w, (hornIR fm w vs).evalM m rd (.cons t (.cons X (.cons ax (.cons ux (.cons x .nil))))) =
+      hornF m fm t w vs := by
   induction vs with
   | nil => intro w; rfl
   | cons v vs ih =>
     intro w
-    have h := ih v
-    unfold Exp.eval at h ⊢
-    cases fm <;>
-    · simp only [hornIR, hornF, maIR, maF, Exp.evalP, Env.get, h, ite_true, ite_false, Bool.false_eq_true]
+    rw [hornIR, maIR_evalM, ih v]
+    rfl
 
-private theorem hornF_append (fm : Bool) (t : Binary64) (v : Nat) (vs : List Nat) :
+private theorem hornF_append (m : Mode) (fm : Bool) (t : Binary64) (v : Nat) (vs : List Nat) :
     ∀ (as : List Nat) (w : Nat),
-      hornF fm t w (as ++ v :: vs) = hornToF fm t (hornF fm t v vs) (w :: as)
+      hornF m fm t w (as ++ v :: vs) = hornToF m fm t (hornF m fm t v vs) (w :: as)
   | [], _ => rfl
   | a :: as, w => by
-    show maF fm (hornF fm t a (as ++ v :: vs)) t (f64w w) = _
-    rw [hornF_append fm t v vs as a]; rfl
+    show maF m fm (hornF m fm t a (as ++ v :: vs)) t (f64w w) = _
+    rw [hornF_append m fm t v vs as a]; rfl
 
 /-- The model of `segGoIR`, each row with a chain of its own. -/
-private def segGoF (fm : Bool) (ax : BitVec 32) (t : Binary64) (w : Nat) (ws : List Nat) (k : Nat) :
-    List (BitVec 32 × Nat) → Binary64
-  | [] => hornF fm t w ws
-  | r :: rs => if ax.toNat < r.1.toNat then hornF fm t w (ws.take (r.2 - k))
-      else segGoF fm ax t w ws k rs
+private def segGoF (m : Mode) (fm : Bool) (ax : BitVec 32) (t : Binary64) (w : Nat) (ws : List Nat)
+    (k : Nat) : List (BitVec 32 × Nat) → Binary64
+  | [] => hornF m fm t w ws
+  | r :: rs => if ax.toNat < r.1.toNat then hornF m fm t w (ws.take (r.2 - k))
+      else segGoF m fm ax t w ws k rs
 
-private theorem segGoF_zero (fm : Bool) (ax : BitVec 32) (t : Binary64) (w : Nat) (ws : List Nat) :
-    ∀ S, segGoF fm ax t w ws 0 S = segF fm ax t w ws S
+private theorem segGoF_zero (m : Mode) (fm : Bool) (ax : BitVec 32) (t : Binary64) (w : Nat)
+    (ws : List Nat) : ∀ S, segGoF m fm ax t w ws 0 S = segF m fm ax t w ws S
   | [] => rfl
-  | r :: rs => by simp only [segGoF, segF, segGoF_zero fm ax t w ws rs, Nat.sub_zero]
+  | r :: rs => by simp only [segGoF, segF, segGoF_zero m fm ax t w ws rs, Nat.sub_zero]
 
 /-- The rows from `n` on share the chain below the coefficient `n`. -/
-private theorem segGoF_append (fm : Bool) (ax : BitVec 32) (t : Binary64) (w v k : Nat)
+private theorem segGoF_append (m : Mode) (fm : Bool) (ax : BitVec 32) (t : Binary64) (w v k : Nat)
     (as vs : List Nat) : ∀ S : List (BitVec 32 × Nat), (∀ r ∈ S, k + as.length + 1 ≤ r.2) →
-      segGoF fm ax t w (as ++ v :: vs) k S =
-        hornToF fm t (segGoF fm ax t v vs (k + as.length + 1) S) (w :: as)
-  | [], _ => hornF_append fm t v vs as w
+      segGoF m fm ax t w (as ++ v :: vs) k S =
+        hornToF m fm t (segGoF m fm ax t v vs (k + as.length + 1) S) (w :: as)
+  | [], _ => hornF_append m fm t v vs as w
   | r :: rs, h => by
     have hr := h r List.mem_cons_self
-    have ih := segGoF_append fm ax t w v k as vs rs fun r' m => h r' (List.mem_cons_of_mem _ m)
+    have ih := segGoF_append m fm ax t w v k as vs rs fun r' h' => h r' (List.mem_cons_of_mem _ h')
     have e : (as ++ v :: vs).take (r.2 - k) = as ++ v :: vs.take (r.2 - (k + as.length + 1)) := by
       rw [List.take_append, List.take_of_length_le (by omega),
         show r.2 - k - as.length = r.2 - (k + as.length + 1) + 1 by omega, List.take_succ_cons]
@@ -249,22 +259,21 @@ private theorem segGoF_append (fm : Bool) (ax : BitVec 32) (t : Binary64) (w v k
     · rw [e, hornF_append]
     · exact ih
 
-theorem hornToIR_eval (fm : Bool) (t X : Binary64) (ax ux : BitVec 32) (x : Binary32)
-    (a : Exp Ctx .f64) : ∀ vs, (hornToIR fm a vs).eval (.cons t (.cons X (.cons ax (.cons ux (.cons x .nil))))) =
-      hornToF fm t (a.eval (.cons t (.cons X (.cons ax (.cons ux (.cons x .nil)))))) vs
+theorem hornToIR_evalM (m : Mode) (rd : ℕ → Binary32) (fm : Bool) (t X : Binary64) (ax ux : BitVec 32)
+    (x : Binary32) (a : Exp Ctx .f64) : ∀ vs,
+    (hornToIR fm a vs).evalM m rd (.cons t (.cons X (.cons ax (.cons ux (.cons x .nil))))) =
+      hornToF m fm t (a.evalM m rd (.cons t (.cons X (.cons ax (.cons ux (.cons x .nil)))))) vs
   | [] => rfl
   | v :: vs => by
-    have h := hornToIR_eval fm t X ax ux x a vs
-    unfold Exp.eval at h ⊢
-    cases fm <;>
-    · simp only [hornToIR, hornToF, maIR, maF, Exp.evalP, Env.get, h, ite_true, ite_false,
-        Bool.false_eq_true]
+    rw [hornToIR, maIR_evalM, hornToIR_evalM m rd fm t X ax ux x a vs]
+    rfl
 
-private theorem segGoIR_eval (fm : Bool) (t X : Binary64) (ax ux : BitVec 32) (x : Binary32) :
+private theorem segGoIR_evalM (m : Mode) (rd : ℕ → Binary32) (fm : Bool) (t X : Binary64)
+    (ax ux : BitVec 32) (x : Binary32) :
     ∀ (S : List (BitVec 32 × Nat)) (w : Nat) (ws : List Nat) (k : Nat),
-      (segGoIR fm S w ws k).eval (.cons t (.cons X (.cons ax (.cons ux (.cons x .nil))))) =
-        segGoF fm ax t w ws k S
-  | [], _, _, _ => hornIR_eval _ _ _ _ _ _ _ _
+      (segGoIR fm S w ws k).evalM m rd (.cons t (.cons X (.cons ax (.cons ux (.cons x .nil))))) =
+        segGoF m fm ax t w ws k S
+  | [], _, _, _ => hornIR_evalM _ _ _ _ _ _ _ _ _ _
   | r :: rs, w, ws, k => by
     rw [segGoIR]
     split
@@ -281,128 +290,121 @@ private theorem segGoIR_eval (fm : Bool) (t X : Binary64) (ax ux : BitVec 32) (x
       have hn : k + (ws.take (r.2 - k - 1)).length + 1 = r.2 := by rw [la]; omega
       have hs : ws = ws.take (r.2 - k - 1) ++ v :: vs := by rw [← hd, List.take_append_drop]
       have hS : ∀ r' ∈ r :: rs, k + (ws.take (r.2 - k - 1)).length + 1 ≤ r'.2 := by
-        intro r' m
+        intro r' hr'
         rw [hn]
-        rcases List.mem_cons.1 m with e | m
+        rcases List.mem_cons.1 hr' with e | e
         · rw [e]
-        · exact of_decide_eq_true (List.all_eq_true.1 h3 r' m)
-      have ih := segGoIR_eval fm t X ax ux x rs v vs r.2
-      have key := segGoF_append fm ax t w v k (ws.take (r.2 - k - 1)) vs (r :: rs) hS
+        · exact of_decide_eq_true (List.all_eq_true.1 h3 r' e)
+      have ih := segGoIR_evalM m rd fm t X ax ux x rs v vs r.2
+      have key := segGoF_append m fm ax t w v k (ws.take (r.2 - k - 1)) vs (r :: rs) hS
       rw [← hs, hn] at key
-      rw [key, hornToIR_eval]
+      rw [key, hornToIR_evalM]
       congr 1
-      unfold Exp.eval at ih ⊢
-      simp only [segGoF, Exp.evalP, Env.get, ih, decide_eq_true_eq, Nat.sub_self, List.take_zero]
+      simp only [segGoF, Exp.evalM, Env.get, ih, decide_eq_true_eq, Nat.sub_self, List.take_zero]
       rfl
-    · have h := hornIR_eval fm t X ax ux x (ws.take (r.2 - k)) w
-      have ih := segGoIR_eval fm t X ax ux x rs w ws k
-      unfold Exp.eval at h ih ⊢
-      simp only [segGoF, Exp.evalP, Env.get, h, ih, decide_eq_true_eq]
+    · have h := hornIR_evalM m rd fm t X ax ux x (ws.take (r.2 - k)) w
+      have ih := segGoIR_evalM m rd fm t X ax ux x rs w ws k
+      simp only [segGoF, Exp.evalM, Env.get, h, ih, decide_eq_true_eq]
 
-theorem segIR_eval (fm : Bool) (t X : Binary64) (ax ux : BitVec 32) (x : Binary32) (w : Nat)
-    (ws : List Nat) (S : List (BitVec 32 × Nat)) :
-    (segIR fm w ws S).eval (.cons t (.cons X (.cons ax (.cons ux (.cons x .nil))))) =
-      segF fm ax t w ws S :=
-  (segGoIR_eval fm t X ax ux x S w ws 0).trans (segGoF_zero fm ax t w ws S)
+theorem segIR_evalM (m : Mode) (rd : ℕ → Binary32) (fm : Bool) (t X : Binary64) (ax ux : BitVec 32)
+    (x : Binary32) (w : Nat) (ws : List Nat) (S : List (BitVec 32 × Nat)) :
+    (segIR fm w ws S).evalM m rd (.cons t (.cons X (.cons ax (.cons ux (.cons x .nil))))) =
+      segF m fm ax t w ws S :=
+  (segGoIR_evalM m rd fm t X ax ux x S w ws 0).trans (segGoF_zero m fm ax t w ws S)
 
-private theorem topQIR_eval (fm : Bool) (t4 t2 t X : Binary64) (ax ux : BitVec 32) (x : Binary32)
-    (vs : List Nat) : ∀ w, (topQIR fm w vs).eval
-      (.cons t4 (.cons t2 (.cons t (.cons X (.cons ax (.cons ux (.cons x .nil))))))) = hornF fm t w vs := by
+private theorem topQIR_evalM (m : Mode) (rd : ℕ → Binary32) (fm : Bool) (t4 t2 t X : Binary64)
+    (ax ux : BitVec 32) (x : Binary32) (vs : List Nat) : ∀ w, (topQIR fm w vs).evalM m rd
+      (.cons t4 (.cons t2 (.cons t (.cons X (.cons ax (.cons ux (.cons x .nil))))))) =
+      hornF m fm t w vs := by
   induction vs with
   | nil => intro w; rfl
   | cons v vs ih =>
     intro w
-    have h := ih v
-    unfold Exp.eval at h ⊢
-    cases fm <;>
-    · simp only [topQIR, hornF, maIR, maF, Exp.evalP, Env.get, h, ite_true, ite_false, Bool.false_eq_true]
+    rw [topQIR, maIR_evalM, ih v]
+    rfl
 
-private theorem hornQIR_eval (fm : Bool) (t4 t2 t X : Binary64) (ax ux : BitVec 32) (x : Binary32)
-    (a : Exp CtxQ .f64) : ∀ vs, (hornQIR fm a vs).eval
+private theorem hornQIR_evalM (m : Mode) (rd : ℕ → Binary32) (fm : Bool) (t4 t2 t X : Binary64)
+    (ax ux : BitVec 32) (x : Binary32) (a : Exp CtxQ .f64) : ∀ vs, (hornQIR fm a vs).evalM m rd
       (.cons t4 (.cons t2 (.cons t (.cons X (.cons ax (.cons ux (.cons x .nil))))))) =
-      hornToF fm t (a.eval (.cons t4 (.cons t2 (.cons t (.cons X (.cons ax (.cons ux (.cons x .nil))))))))
-        vs
+      hornToF m fm t (a.evalM m rd
+        (.cons t4 (.cons t2 (.cons t (.cons X (.cons ax (.cons ux (.cons x .nil)))))))) vs
   | [] => rfl
   | v :: vs => by
-    have h := hornQIR_eval fm t4 t2 t X ax ux x a vs
-    unfold Exp.eval at h ⊢
-    cases fm <;>
-    · simp only [hornQIR, hornToF, maIR, maF, Exp.evalP, Env.get, h, ite_true, ite_false,
-        Bool.false_eq_true]
+    rw [hornQIR, maIR_evalM, hornQIR_evalM m rd fm t4 t2 t X ax ux x a vs]
+    rfl
 
-private theorem grpIR_eval (fm : Bool) (t4 t2 t X : Binary64) (ax ux : BitVec 32) (x : Binary32)
-    (a b c d : Nat) : (grpIR fm a b c d).eval
+private theorem grpIR_evalM (m : Mode) (rd : ℕ → Binary32) (fm : Bool) (t4 t2 t X : Binary64)
+    (ax ux : BitVec 32) (x : Binary32) (a b c d : Nat) : (grpIR fm a b c d).evalM m rd
       (.cons t4 (.cons t2 (.cons t (.cons X (.cons ax (.cons ux (.cons x .nil))))))) =
-      grpF fm t t2 a b c d := by
+      grpF m fm t t2 a b c d := by
   cases fm <;> rfl
 
-private theorem maIR_eval {Γ : List Ty} (fm : Bool) (a b c : Exp Γ .f64) (ρ : Env Γ) :
-    (maIR fm a b c).eval ρ = maF fm (a.eval ρ) (b.eval ρ) (c.eval ρ) := by
-  cases fm <;> rfl
-
-private theorem quadIR_eval (fm : Bool) (t4 t2 t X : Binary64) (ax ux : BitVec 32) (x : Binary32)
-    (w : Nat) (ws : List Nat) : (quadIR fm w ws).eval
+private theorem quadIR_evalM (m : Mode) (rd : ℕ → Binary32) (fm : Bool) (t4 t2 t X : Binary64)
+    (ax ux : BitVec 32) (x : Binary32) (w : Nat) (ws : List Nat) : (quadIR fm w ws).evalM m rd
       (.cons t4 (.cons t2 (.cons t (.cons X (.cons ax (.cons ux (.cons x .nil))))))) =
-      quadF fm t t2 t4 w ws := by
-  fun_induction quadF fm t t2 t4 w ws with
+      quadF m fm t t2 t4 w ws := by
+  fun_induction quadF m fm t t2 t4 w ws with
   | case1 w c1 c2 c3 c4 rest ih =>
-    rw [quadIR, maIR_eval, ih, grpIR_eval]; rfl
+    rw [quadIR, maIR_evalM, ih, grpIR_evalM]; rfl
   | case2 w ws h =>
     rw [quadIR]
-    · exact topQIR_eval fm t4 t2 t X ax ux x ws w
+    · exact topQIR_evalM m rd fm t4 t2 t X ax ux x ws w
     · exact h
 
-private theorem quadToIR_eval (fm : Bool) (t4 t2 t X : Binary64) (ax ux : BitVec 32) (x : Binary32)
-    (a : Exp CtxQ .f64) (cs : List Nat) : (quadToIR fm a cs).eval
+private theorem quadToIR_evalM (m : Mode) (rd : ℕ → Binary32) (fm : Bool) (t4 t2 t X : Binary64)
+    (ax ux : BitVec 32) (x : Binary32) (a : Exp CtxQ .f64) (cs : List Nat) : (quadToIR fm a cs).evalM m rd
       (.cons t4 (.cons t2 (.cons t (.cons X (.cons ax (.cons ux (.cons x .nil))))))) =
-      quadToF fm t t2 t4
-        (a.eval (.cons t4 (.cons t2 (.cons t (.cons X (.cons ax (.cons ux (.cons x .nil))))))))
+      quadToF m fm t t2 t4
+        (a.evalM m rd (.cons t4 (.cons t2 (.cons t (.cons X (.cons ax (.cons ux (.cons x .nil))))))))
         cs := by
-  generalize ha : a.eval _ = v
-  fun_induction quadToF fm t t2 t4 v cs with
+  generalize ha : a.evalM m rd _ = v
+  fun_induction quadToF m fm t t2 t4 v cs with
   | case1 c0 c1 c2 c3 cs ih =>
-    rw [quadToIR, maIR_eval, ih, grpIR_eval]; rfl
+    rw [quadToIR, maIR_evalM, ih, grpIR_evalM]; rfl
   | case2 cs h =>
-    rw [quadToIR, hornQIR_eval, ha]
+    rw [quadToIR, hornQIR_evalM, ha]
     exact h
 
-private theorem segGoQIR_eval (fm : Bool) (t4 t2 t X : Binary64) (ax ux : BitVec 32) (x : Binary32) :
+private theorem segGoQIR_evalM (m : Mode) (rd : ℕ → Binary32) (fm : Bool) (t4 t2 t X : Binary64)
+    (ax ux : BitVec 32) (x : Binary32) :
     ∀ (S : List (BitVec 32 × Nat)) (w : Nat) (ws : List Nat) (k : Nat),
-      (segGoQIR fm S w ws k).eval
+      (segGoQIR fm S w ws k).evalM m rd
         (.cons t4 (.cons t2 (.cons t (.cons X (.cons ax (.cons ux (.cons x .nil))))))) =
-        segGoQ fm ax t t2 t4 S w ws k
-  | [], _, _, _ => quadIR_eval _ _ _ _ _ _ _ _ _ _
+        segGoQ m fm ax t t2 t4 S w ws k
+  | [], _, _, _ => quadIR_evalM _ _ _ _ _ _ _ _ _ _ _ _
   | r :: rs, w, ws, k => by
     rw [segGoQIR, segGoQ]
     split
-    · rw [quadToIR_eval]
-      have ih := segGoQIR_eval fm t4 t2 t X ax ux x rs (ws.getD (r.2 - k - 1) 0) (ws.drop (r.2 - k)) r.2
+    · rw [quadToIR_evalM]
+      have ih := segGoQIR_evalM m rd fm t4 t2 t X ax ux x rs (ws.getD (r.2 - k - 1) 0)
+        (ws.drop (r.2 - k)) r.2
       congr 1
-      unfold Exp.eval at ih ⊢
-      simp only [Exp.evalP, Env.get, ih, decide_eq_true_eq]
-    · have h := quadIR_eval fm t4 t2 t X ax ux x w (ws.take (r.2 - k))
-      have ih := segGoQIR_eval fm t4 t2 t X ax ux x rs w ws k
-      unfold Exp.eval at h ih ⊢
-      simp only [Exp.evalP, Env.get, h, ih, decide_eq_true_eq]
+      simp only [Exp.evalM, Env.get, ih, decide_eq_true_eq]
+    · have h := quadIR_evalM m rd fm t4 t2 t X ax ux x w (ws.take (r.2 - k))
+      have ih := segGoQIR_evalM m rd fm t4 t2 t X ax ux x rs w ws k
+      simp only [Exp.evalM, Env.get, h, ih, decide_eq_true_eq]
 
-theorem polyIR_eval (q fm : Bool) (t X : Binary64) (ax ux : BitVec 32) (x : Binary32) (w : Nat)
-    (ws : List Nat) (S : List (BitVec 32 × Nat)) :
-    (polyIR q fm w ws S).eval (.cons t (.cons X (.cons ax (.cons ux (.cons x .nil))))) =
-      polyF q fm ax t w ws S := by
+theorem polyIR_evalM (m : Mode) (rd : ℕ → Binary32) (q fm : Bool) (t X : Binary64) (ax ux : BitVec 32)
+    (x : Binary32) (w : Nat) (ws : List Nat) (S : List (BitVec 32 × Nat)) :
+    (polyIR q fm w ws S).evalM m rd (.cons t (.cons X (.cons ax (.cons ux (.cons x .nil))))) =
+      polyF m q fm ax t w ws S := by
   cases q with
-  | false => exact segIR_eval fm t X ax ux x w ws S
+  | false => exact segIR_evalM m rd fm t X ax ux x w ws S
   | true =>
-    exact segGoQIR_eval fm (t * t * (t * t)) (t * t) t X ax ux x S w ws 0
+    exact segGoQIR_evalM m rd fm (mul64M m (mul64M m t t) (mul64M m t t)) (mul64M m t t) t X ax ux x S
+      w ws 0
 
 theorem besIR_run (name : String) (q fm odd : Bool) (T : BitVec 32) (w : Nat) (ws : List Nat)
     (S : List (BitVec 32 × Nat)) :
     (Fn1.mk name (besIR q fm odd T w ws S)).run = besF q fm odd T w ws S := by
   funext x
-  have h := fun t X ax ux => polyIR_eval q fm t X ax ux x w ws S
-  unfold Exp.eval at h
-  unfold Fn1.run Exp.eval besIR besF besY halfF infF besIR.infW
+  rw [← Fn1.runM_nearest]
+  have h := fun t X ax ux =>
+    polyIR_evalM .nearest (fun w => ExecFloat.Binary.ofNatBits w) q fm t X ax ux x w ws S
+  unfold Fn1.runM besIR besF besY halfF infF besIR.infW
+  dsimp only
   cases odd <;>
-  · simp only [Exp.evalP, Env.get, h, decide_eq_true_eq, ite_true, ite_false, Bool.false_eq_true,
+  · simp only [Exp.evalM, Env.get, h, decide_eq_true_eq, ite_true, ite_false, Bool.false_eq_true,
       false_and, true_and]
     split_ifs <;> rfl
 

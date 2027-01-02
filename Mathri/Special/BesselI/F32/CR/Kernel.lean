@@ -3,9 +3,10 @@ The binary64 that `i0f` and `i1f` round or take the ends of (`Mathri.Special.Sec
 lies in the cell of the function on the 25-bit grid (`Mathri.Cbrt.F32.CellOf`) for every finite `x ≠ 0` below
 the overflow threshold (`bes_cell`).
 
-* From `2^-12` on the kernel is within the axioms' margin (`besK_err`): `2^-47` below 8, where at most 20
-  terms are taken, and `2^-45` from there on. So it is in the cell the axiom gives; a listed input's
-  binary64 lies in the cell listed for `|x|` (`RecipOK`, checked) (`near_cell`).
+* From `2^-12` on the kernel is within the axioms' margin in every rounding mode (`besK_err`): `2^-47` below
+  8 and `2^-45` from there on, its error growing with `|x|` (`Mathri.Special.BesselI.besErr`). So it is in the
+  cell the axiom gives; a listed input's binary64 lies in the cell listed for `|x|` (`RecipOK`, checked)
+  (`near_cell`).
 * Below `2^-12`, `1 < I₀ x < 1 + 2^-24`, and `1 + 2^-40` lies there too; `|x|/2 < |I₁ x| < (|x|/2)·(1 + 2^-25)`,
   and so does `(|x|/2)·(1 + 2^-28)`; `|x|/2` is a point of the grid and the next is not nearer than that
   (`half_cell`).
@@ -20,12 +21,14 @@ import Mathri.F32.Class
 import Mathri.F32.Cmp
 import Mathri.F32.Sign
 import Mathri.F64.Err
+import Mathri.F64.ModeDD
 
 @[expose] public section
 
 namespace Mathri.Special.BesselI
 
 open FloatLib.Floats FloatLib.Floats.Formats.BinaryInterchange Mathri.F64 Mathri.CellPoly
+open Mathri.IR (Mode)
 open Mathri.F32 (g25 wordAbs32 wordOf)
 open Mathri.Cbrt.F32 (CellOf)
 open Mathri.TMD (BesCell besMargin)
@@ -212,8 +215,9 @@ theorem tiny0 {x : Binary32} (h0 : F32.val x ≠ 0) (h : |F32.val x| < 1 / 2 ^ 1
     (by rw [g2, ha]; linarith only [t2])
 
 /-- `|x| < 2^-12`: `I₁`. -/
-theorem tiny1 {x : Binary32} (hx : F32.Fin32 x) (h0 : F32.val x ≠ 0) (h : |F32.val x| < 1 / 2 ^ 12) :
-    CellOf (besG 1 (F32.val x)) (halfF x * f64w 0x3ff0000001000000) := by
+theorem tiny1 (m : Mode) {x : Binary32} (hx : F32.Fin32 x) (h0 : F32.val x ≠ 0)
+    (h : |F32.val x| < 1 / 2 ^ 12) :
+    CellOf (besG 1 (F32.val x)) (mul64M m (halfF m x) (f64w 0x3ff0000001000000)) := by
   have h2 : (F32.val x / 2) ^ 2 < 1 / 2 ^ 26 := by
     rw [← sq_abs, abs_div, abs_two]
     have := pow_lt_pow_left₀ (by linarith only [h] : |F32.val x| / 2 < 1 / 2 ^ 13) (by positivity)
@@ -221,7 +225,7 @@ theorem tiny1 {x : Binary32} (hx : F32.Fin32 x) (h0 : F32.val x ≠ 0) (h : |F32
     norm_num at this ⊢; linarith only [this]
   obtain ⟨t1, t2⟩ := serF_tiny (ν := 1) (by positivity) h2 (by unfold bC bD; norm_num)
   obtain ⟨n, g1, g2⟩ := half_cell hx
-  obtain ⟨fh, vh⟩ := half_exact hx
+  obtain ⟨fh, vh⟩ := half_exact m hx
   obtain ⟨fc, vc⟩ := of_decodes (w := 0x3ff0000001000000) (q := 1 + 1 / 2 ^ 28) (by decide +kernel)
   change Fin64 (f64w 0x3ff0000001000000) at fc
   change val (f64w 0x3ff0000001000000) = _ at vc
@@ -242,20 +246,22 @@ theorem tiny1 {x : Binary32} (hx : F32.Fin32 x) (h0 : F32.val x ≠ 0) (h : |F32
   generalize F32.val x / 2 = H at *
   have hH : 0 < |H| := lt_of_lt_of_le (by positivity) hv'
   have hc0 : (0 : ℝ) < 1 + 1 / 2 ^ 28 := by norm_num
-  have fy : Fin64 (halfF x * f64w 0x3ff0000001000000) := by
-    refine mul_fin fh fc ?_
+  have hr : |val (halfF m x) * val (f64w 0x3ff0000001000000)| ≤ 2 ^ (1023 : ℤ) := by
     rw [vh, vc, abs_mul, abs_of_pos hc0]
     refine le_trans (mul_le_mul h1' (by norm_num : (1 : ℝ) + 1 / 2 ^ 28 ≤ 2) hc0.le (by norm_num)) ?_
     exact le_trans (by norm_num) (zpow_le_zpow_right₀ (by norm_num) (by norm_num) : (2 : ℝ) ^ (1 : ℤ) ≤ _)
-  have r := roundAt_err (H * (1 + 1 / 2 ^ 28))
+  obtain ⟨fy, r⟩ := mulM_err m fh fc hr
+  have u2 : 2 * u = 1 / 2 ^ 52 := by unfold u; norm_num
   have hη : η ≤ 1 / 2 ^ 60 * |H| := by
     have k2 : η ≤ (2 : ℝ) ^ (-210 : ℤ) := by
       unfold η; exact zpow_le_zpow_right₀ (by norm_num) (by norm_num)
     have k3 : (2 : ℝ) ^ (-210 : ℤ) = 1 / 2 ^ 60 * 2 ^ (-150 : ℤ) := by norm_num
     rw [k3] at k2
     exact k2.trans (mul_le_mul_of_nonneg_left hv' (by norm_num))
-  rw [u_eq, abs_mul, abs_of_pos hc0, ← vh, ← vc, ← mul_val fy, vh, vc] at r
-  set y := val (halfF x * f64w 0x3ff0000001000000) with hy
+  rw [u2, vh, vc, abs_mul, abs_of_pos hc0] at r
+  change Fin64 (mul64M m (halfF m x) (f64w 0x3ff0000001000000)) at fy
+  change |val (mul64M m (halfF m x) (f64w 0x3ff0000001000000)) - _| ≤ _ at r
+  set y := val (mul64M m (halfF m x) (f64w 0x3ff0000001000000)) with hy
   have hHc : |H * (1 + 1 / 2 ^ 28)| = |H| * (1 + 1 / 2 ^ 28) := by rw [abs_mul, abs_of_pos hc0]
   have a1 := abs_sub_abs_le_abs_sub y (H * (1 + 1 / 2 ^ 28))
   have a2 := abs_sub_abs_le_abs_sub (H * (1 + 1 / 2 ^ 28)) y
@@ -280,58 +286,36 @@ theorem tiny1 {x : Binary32} (hx : F32.Fin32 x) (h0 : F32.val x ≠ 0) (h : |F32
 
 /-! ## The kernels -/
 
-/-- The checks of the kernel of a correctly rounded program: as `BesOK`, with 20 terms or fewer in the
-rows `S1` up to `|x| < 8`. -/
-structure BesCROK (ν : ℕ) (T : BitVec 32) (w : ℕ) (ws : List ℕ) (S1 S2 : List (BitVec 32 × ℕ))
-    (C1 C : List (ℕ × ℕ)) (c : ℕ × ℕ) : Prop where
-  all : BesOK 50 ν 2039 T w ws (S1 ++ S2) C c
-  low : rowsOK 50 ν 503 ws.length S1 C1 = true
-  mem : ∃ r ∈ S1, r.1 = 0x41000000#32
-
-/-- **The kernel is within the axioms' margin** from `2^-12` on. -/
-theorem besK_err (q fm odd : Bool) {T : BitVec 32} {w : ℕ} {ws : List ℕ}
-    {S1 S2 : List (BitVec 32 × ℕ)} {C1 C : List (ℕ × ℕ)} {c : ℕ × ℕ}
-    (ok : BesCROK odd.toNat T w ws S1 S2 C1 C c) {x : Binary32} (hx : F32.Fin32 x)
-    (h : |F32.val x| ≤ wordAbs32 (T.toNat - 1)) (h0 : F32.val x ≠ 0) :
-    Fin64 (besY q fm odd w ws (S1 ++ S2) x) ∧
-      |val (besY q fm odd w ws (S1 ++ S2) x) - besG odd.toNat (F32.val x)| ≤
+/-- **The kernel is within the axioms' margin** from `2^-12` on, in any mode: the terms reach at most
+`(|x|/2)² = c.2`. -/
+theorem besK_err (m : Mode) (q fm odd : Bool) {T : BitVec 32} {w : ℕ} {ws : List ℕ}
+    {S : List (BitVec 32 × ℕ)} {C : List (ℕ × ℕ)} {c : ℕ × ℕ} (ok : BesOK 50 odd.toNat T w ws S C c)
+    (hc : c.2 ≤ 2116) {x : Binary32} (hx : F32.Fin32 x) (h : |F32.val x| ≤ wordAbs32 (T.toNat - 1))
+    (h0 : F32.val x ≠ 0) :
+    Fin64 (besY m q fm odd w ws S x) ∧
+      |val (besY m q fm odd w ws S x) - besG odd.toNat (F32.val x)| ≤
         besMargin |F32.val x| * |besG odd.toNat (F32.val x)| := by
-  unfold besMargin
+  obtain ⟨f, e, -⟩ := besY_spec m q fm odd ok hx h fun _ => h0
+  refine ⟨f, e.trans (mul_le_mul_of_nonneg_right ?_ (abs_nonneg _))⟩
+  have hB := (ok.small (abs_nonneg _) h).2
+  have h92 : |F32.val x| ≤ 92 := by
+    have : (|F32.val x| / 2) ^ 2 ≤ 46 ^ 2 :=
+      hB.trans (by exact_mod_cast hc.trans (show 2116 ≤ 46 ^ 2 by norm_num))
+    have := le_of_pow_le_pow_left₀ two_ne_zero (by norm_num) this
+    linarith only [this]
+  unfold besErr besMargin
   split_ifs with h8
-  · obtain ⟨hs, hB⟩ := ok.all.small (abs_nonneg _) h
-    rw [← abs_besG] at hs
-    obtain ⟨ft, vt⟩ := sq_exact hx
-    have hF := ok.all.F_le h
-    rw [← vt] at hF
-    obtain ⟨r, hr, hr8⟩ := ok.mem
-    have hw8 : wordAbs32 0x41000000 = 8 := by unfold F32.wordAbs32; norm_num
-    have hax : (wordOf x &&& 0x7fffffff#32).toNat < r.1.toNat := by
-      rw [hr8, F32.ax_toNat]
-      by_contra hc
-      obtain ⟨-, k2, k3⟩ := F32.word_cmp32 hx (c := 0x41000000) (by norm_num)
-      rw [hw8] at k2 k3
-      rcases Nat.lt_or_eq_of_le (not_lt.1 hc) with h' | h'
-      · exact absurd (k3 h') (not_lt.2 h8.le)
-      · exact absurd (k2 h'.symm) h8.ne
-    rw [div_pow, sq_abs, ← div_pow, ← vt] at hB
-    have ht : val (halfF x * halfF x) ≤ 2 ^ 40 := hB.trans (by exact_mod_cast ok.all.hQ)
-    have key := seg_err q fm hx ft vt ht hF ok.all.words ok.all.hlen S2 S1 C1 ok.low ⟨r, hr, hax⟩
-    rw [vt] at key
-    have := besY_of odd (by norm_num) hx (hs.trans (by norm_num)) (fun _ => h0) key.1 key.2
-    refine ⟨this.1, this.2.trans (le_of_eq ?_)⟩
-    norm_num
-  · have := besY_spec q fm odd ok.all hx h fun _ => h0
-    refine ⟨this.1, this.2.trans (le_of_eq ?_)⟩
-    norm_num
+  · norm_num; linarith only [h8]
+  · norm_num; linarith only [h92]
 
 /-- **What the programs round is in the cell of the function**, below the overflow threshold. -/
-theorem bes_cell (q fm odd : Bool) {T : BitVec 32} {w : ℕ} {ws : List ℕ}
-    {S1 S2 : List (BitVec 32 × ℕ)} {C1 C : List (ℕ × ℕ)} {c : ℕ × ℕ}
-    (ok : BesCROK odd.toNat T w ws S1 S2 C1 C c) {K : Sech.Ker} (hK : K.lo = 0x39800000#32)
+theorem bes_cell (m : Mode) (q fm odd : Bool) {T : BitVec 32} {w : ℕ} {ws : List ℕ}
+    {S : List (BitVec 32 × ℕ)} {C : List (ℕ × ℕ)} {c : ℕ × ℕ}
+    (ok : BesOK 50 odd.toNat T w ws S C c) (hc2 : c.2 ≤ 2116) {K : Sech.Ker} (hK : K.lo = 0x39800000#32)
     {X near : List (ℕ × ℕ)} (okX : RecipOK odd K X near) {hi : ℝ} (hhi : hi = wordAbs32 T.toNat)
     (hax : BesCell (besG odd.toNat) hi near) {x : Binary32} (hx : F32.Fin32 x) (h0 : F32.val x ≠ 0)
     (hT : ExecFloat.Binary.toNatBits x % 2 ^ 31 < T.toNat) :
-    CellOf (besG odd.toNat (F32.val x)) (zOf X (wordOf x) (besK q fm odd w ws (S1 ++ S2) x)) := by
+    CellOf (besG odd.toNat (F32.val x)) (zOf X (wordOf x) (besK m q fm odd w ws S x)) := by
   have hw12 : wordAbs32 0x39800000 = 1 / 2 ^ 12 := by unfold F32.wordAbs32; norm_num
   obtain ⟨k1, k2, k3⟩ := F32.word_cmp32 hx (c := 0x39800000) (by norm_num)
   rw [hw12] at k1 k2 k3
@@ -341,23 +325,23 @@ theorem bes_cell (q fm odd : Bool) {T : BitVec 32} {w : ℕ} {ws : List ℕ}
   by_cases h1 : ExecFloat.Binary.toNatBits x % 2 ^ 31 < 0x39800000
   · rw [ite_eq_left h1, zOf_out okX x (.inl (by rw [hK, e12]; exact h1))]
     cases odd with
-    | true => exact tiny1 hx h0 (k1 h1)
+    | true => exact tiny1 m hx h0 (k1 h1)
     | false => exact tiny0 h0 (k1 h1)
   · rw [ite_eq_right h1]
-    have hle := F32.word_lt_le32 hx ok.all.hT.1 hT
-    have hlt := (F32.word_cmp32 hx ok.all.hT.1.le).1 hT
+    have hle := F32.word_lt_le32 hx ok.hT.1 hT
+    have hlt := (F32.word_cmp32 hx ok.hT.1.le).1 hT
     have hge : 1 / 2 ^ 12 ≤ |F32.val x| := by
       rcases Nat.lt_or_eq_of_le (not_lt.1 h1) with h' | h'
       · exact (k3 h').le
       · exact (k2 h'.symm).ge
-    obtain ⟨fy, ey⟩ := besK_err q fm odd ok hx hle h0
+    obtain ⟨fy, ey⟩ := besK_err m q fm odd ok hc2 hx hle h0
     have hc := hax (ExecFloat.Binary.abs x) (F32.abs_fin hx) (by rw [F32.val_abs hx]; exact hge)
       (by rw [F32.val_abs hx, hhi]; exact hlt)
     rw [F32.val_abs hx, F32.toNatBits_abs32] at hc
     have hpos : 0 < besG odd.toNat |F32.val x| :=
       mul_pos (pow_pos (by have := abs_pos.2 h0; positivity) _) (serF_pos _ (sq_nonneg _))
     refine near_cell (F := besG odd.toNat) (K := K) ?_ okX (fun v hv => ⟨abs_besG _ v, ?_⟩) hx h0 hc hpos
-      (ok.all.small (abs_nonneg _) hle).1 fy ey
+      (ok.small (abs_nonneg _) hle).1 fy ey
     · unfold besMargin; split_ifs <;> norm_num
     · have hF := serF_pos odd.toNat (sq_nonneg (v / 2))
       unfold besG

@@ -10,7 +10,8 @@ on the series of `Mathri.Special.BesselI.F32.Fn` with enough terms for 45 to 47 
 (`Mathri.CellPoly.cpExcIR`); `_in` the ends of the same binary64 (`Mathri.F32.cpTail2IR`), but of constants
 where the function is past the largest binary32 or `|I₁ x|` below the smallest (`|x| = 2^-149`).
 `p` is evaluated by Horner's scheme in `t` for `_cr` (`q = false`), four coefficients at a time for `_in`
-(`q = true`, `Mathri.Special.BesselI.polyIR`).
+(`q = true`, `Mathri.Special.BesselI.polyIR`). The models of the kernel and of the interval programs take the
+rounding mode `m` of the operations; the model of `_cr` is in round-to-nearest.
 -/
 module
 
@@ -38,11 +39,11 @@ def besKIR (q fm odd : Bool) (w : Nat) (ws : List Nat) (S : List (BitVec 32 × N
       (if odd then .mul64 (v# 1) (polyIR q fm w ws S) else polyIR q fm w ws S))))
 
 /-- The model of `besKIR`. -/
-def besK (q fm odd : Bool) (w : Nat) (ws : List Nat) (S : List (BitVec 32 × Nat)) (x : Binary32) :
+def besK (m : Mode) (q fm odd : Bool) (w : Nat) (ws : List Nat) (S : List (BitVec 32 × Nat)) (x : Binary32) :
     Binary64 :=
   if (F32.wordOf x &&& 0x7fffffff#32).toNat < (0x39800000#32).toNat then
-    if odd then halfF x * f64w 0x3ff0000001000000 else f64w 0x3ff0000000001000
-  else besY q fm odd w ws S x
+    if odd then mul64M m (halfF m x) (f64w 0x3ff0000001000000) else f64w 0x3ff0000000001000
+  else besY m q fm odd w ws S x
 
 /-- The MathriIR of the correctly rounded programs. -/
 def besCRIR (q fm odd : Bool) (T : BitVec 32) (w : Nat) (ws : List Nat) (S : List (BitVec 32 × Nat))
@@ -58,12 +59,12 @@ where
   infE (odd : Bool) : Exp [.u32, .f32] .u32 :=
     if odd then .or (.and (v# 0) (.word 0x80000000#32)) (.word 0x7f800000#32) else .word 0x7f800000#32
 
-/-- The model of `besCRIR`. -/
+/-- The model of `besCRIR`, in round-to-nearest. -/
 def besCRF (q fm odd : Bool) (T : BitVec 32) (w : Nat) (ws : List Nat) (S : List (BitVec 32 × Nat))
     (X : List (Nat × Nat)) (x : Binary32) : Binary32 :=
   if (F32.wordOf x &&& 0x7fffffff#32).toNat < T.toNat then
     if odd = true ∧ F32.wordOf x &&& 0x7fffffff#32 = 0#32 then x
-    else rndM .nearest (zOf X (F32.wordOf x) (besK q fm odd w ws S x))
+    else rndM .nearest (zOf X (F32.wordOf x) (besK .nearest q fm odd w ws S x))
   else if (F32.wordOf x &&& 0x7fffffff#32).toNat < (0x7f800000#32).toNat then infF odd (F32.wordOf x)
   else if F32.wordOf x &&& 0x7fffffff#32 = 0x7f800000#32 then infF odd (F32.wordOf x)
   else ExecFloat.Binary.ofNatBits (0x7fc00000#32).toNat
@@ -96,39 +97,36 @@ def bySignF (odd : Bool) (x : Binary32) (a b : Ends32) : Ends32 :=
   if odd = true ∧ ¬ (F32.wordOf x).toNat < (0x80000000#32).toNat then b else a
 
 /-- The model of `besInIR`. -/
-def besInF (q fm odd : Bool) (T : BitVec 32) (w : Nat) (ws : List Nat) (S : List (BitVec 32 × Nat))
+def besInF (m : Mode) (q fm odd : Bool) (T : BitVec 32) (w : Nat) (ws : List Nat) (S : List (BitVec 32 × Nat))
     (X : List (Nat × Nat)) (x : Binary32) : Ends32 :=
   if (F32.wordOf x &&& 0x7fffffff#32).toNat < T.toNat then
     if F32.wordOf x &&& 0x7fffffff#32 = 0#32 then
       if odd then (x, x, ()) else (fw 0x3f800000#32, fw 0x3f800000#32, ())
     else if odd = true ∧ F32.wordOf x &&& 0x7fffffff#32 = 1#32 then
       bySignF odd x (fw 0#32, fw 1#32, ()) (fw 0x80000001#32, fw 0x80000000#32, ())
-    else F32.tail2FM .nearest (zOf X (F32.wordOf x) (besK q fm odd w ws S x))
+    else F32.tail2FM m (zOf X (F32.wordOf x) (besK m q fm odd w ws S x))
   else if (F32.wordOf x &&& 0x7fffffff#32).toNat < (0x7f800000#32).toNat then
     bySignF odd x (fw 0x7f7fffff#32, fw 0x7f800000#32, ()) (fw 0xff800000#32, fw 0xff7fffff#32, ())
   else if F32.wordOf x &&& 0x7fffffff#32 = 0x7f800000#32 then
     (infF odd (F32.wordOf x), infF odd (F32.wordOf x), ())
   else (fw 0x7fc00000#32, fw 0x7fc00000#32, ())
 
-/-- In round-to-nearest, `evalM` is `evalP` (`Mathri.IR.Exp.evalM_nearest`, which is private). -/
-private theorem evalM_rn (pool : Nat → Binary32) {Γ : List Ty} {t : Ty} (e : Exp Γ t) (ρ : Env Γ) :
-    e.evalM .nearest pool ρ = e.evalP pool ρ := by
-  induction e with
-  | _ => first
-    | (simp_all [Exp.evalM, Exp.evalP]; done)
-    | (simp_all [Exp.evalM, Exp.evalP]; rfl)
-
-theorem besKIR_evalM (q fm odd : Bool) (w : Nat) (ws : List Nat) (S : List (BitVec 32 × Nat))
+theorem besKIR_evalM (m : Mode) (q fm odd : Bool) (w : Nat) (ws : List Nat) (S : List (BitVec 32 × Nat))
     (x : Binary32) :
-    (besKIR q fm odd w ws S).evalM .nearest (fun w => ExecFloat.Binary.ofNatBits w)
-      (.cons (F32.wordOf x) (.cons x .nil)) = besK q fm odd w ws S x := by
-  rw [evalM_rn]
-  have h := fun t X ax ux => polyIR_eval q fm t X ax ux x w ws S
-  unfold Exp.eval at h
-  unfold besKIR besK besY halfF
+    (besKIR q fm odd w ws S).evalM m (fun w => ExecFloat.Binary.ofNatBits w)
+      (.cons (F32.wordOf x) (.cons x .nil)) = besK m q fm odd w ws S x := by
+  have h := fun t X ax ux =>
+    polyIR_evalM m (fun w => ExecFloat.Binary.ofNatBits w) q fm t X ax ux x w ws S
+  unfold besKIR besK besY
+  dsimp only
   cases odd <;>
-  · simp only [Exp.evalP, Env.get, h, decide_eq_true_eq, ite_true, ite_false, Bool.false_eq_true]
+  · simp only [Exp.evalM, Env.get, h, decide_eq_true_eq, ite_true, ite_false, Bool.false_eq_true]
     split_ifs <;> rfl
+
+/-- The ends of the listed binary64, or of `y`. -/
+private theorem cpTail2_zOfM (m : Mode) (X : List (Nat × Nat)) (ux : BitVec 32) (y : Binary64) :
+    cpTail2FM m X ux y = F32.tail2FM m (zOf X ux y) := by
+  unfold cpTail2FM zOf; cases cpLook X ux <;> rfl
 
 section
 variable {X : List (Nat × Nat)} {H : ExHash} (hok : cpHashOK H X = true) (name : String)
@@ -138,7 +136,7 @@ include hok
 theorem besCR_run : (Fn1.mk name (besCRIR q fm odd T w ws S X H)).run = besCRF q fm odd T w ws S X := by
   funext x
   rw [← Fn1.runM_nearest]
-  have h := besKIR_evalM q fm odd w ws S x
+  have h := besKIR_evalM .nearest q fm odd w ws S x
   unfold Fn1.runM besCRIR besCRF infF besCRIR.infE axIR
   dsimp only
   rw [← cpExc_zOf]
@@ -147,14 +145,13 @@ theorem besCR_run : (Fn1.mk name (besCRIR q fm odd T w ws S X H)).run = besCRF q
       Bool.false_eq_true, false_and, true_and]
     split_ifs <;> rfl
 
-theorem besIn_run : (Fn1I.mk name (besInIR q fm odd T w ws S X H)).run = fun x =>
-    ((besInF q fm odd T w ws S X x).1, (besInF q fm odd T w ws S X x).2.1) := by
+theorem besIn_runM (m : Mode) : (Fn1I.mk name (besInIR q fm odd T w ws S X H)).runM m = fun x =>
+    ((besInF m q fm odd T w ws S X x).1, (besInF m q fm odd T w ws S X x).2.1) := by
   funext x
-  rw [← Fn1I.runM_nearest]
-  have h := besKIR_evalM q fm odd w ws S x
+  have h := besKIR_evalM m q fm odd w ws S x
   unfold Fn1I.runM besInIR besInF bySign bySignF infF besCRIR.infE axIR
   cases odd <;>
-  · simp only [Exp.evalM, Env.get, decide_eq_true_eq, cpTail2IR_evalM _ hok, h, endsIR, cpTail2_zOf,
+  · simp only [Exp.evalM, Env.get, decide_eq_true_eq, cpTail2IR_evalM _ hok, h, endsIR, cpTail2_zOfM,
       ite_true, ite_false, Bool.false_eq_true, false_and, true_and, ite_not]
     split_ifs <;> rfl
 

@@ -22,8 +22,8 @@ Measured as in [timings.md](timings.md). Black dots are the programs of Mathri, 
 ## Accuracy
 
 - `_p0`, with no axiom: within an ulp of the exact value.
-- `_cr` and `_in`, under `Mathri.TMD.i0f_cell` and `Mathri.TMD.i1f_cell`. The directed modes of `_cr` come from
-  `_in`.
+- `_cr` and `_in`, under `Mathri.TMD.i0f_cell` and `Mathri.TMD.i1f_cell`. `_in` is
+  proved in every mode and runs in the caller's; the directed modes of `_cr` come from it.
 
 There is no binary64 version: its range, up to `|x| ≈ 713`, would take hundreds of terms, with coefficients
 below the smallest normal number and an error of many ulps.
@@ -86,11 +86,12 @@ takes the series at `|x|` and has the sign of `x` in that factor. They are withi
 
 ## Proof
 
-- **Rounding** (`Mathri.Special.BesselI.horn_err`, `segGoQ_err`). All the coefficients and `t` are positive, so
-  nothing cancels: a step of Horner's scheme takes a relative error `ε` to at most `ε + 17/8·2^-53`, with an FMA
-  or with a product and a sum. A step in `t⁴`, with `t²` and `t⁴` rounded, adds less than the four steps in `t`
-  that it replaces, so both schemes have the bound `(n + 1)·17/8·2^-53` for `n + 1` terms. No interval
-  certificate is needed.
+- **Rounding** (`Mathri.Special.BesselI.horn_est`, `segGoQ_est`), in every rounding mode. All the coefficients
+  and `t` are positive, so nothing cancels, and each rounding adds a relative error to the terms it holds only.
+  With `u = 2^-53`, `S` the sum of the terms and `W` their sum weighted by the index, the series is within
+  `u·(11·S + 9/2·W)`, by Horner's scheme or four coefficients at a time, with an FMA or without. Since
+  `W ≤ √t·S`, the binary64 that is rounded is within `(14 + 9/4·|x|)·u` of the function, plus the truncation
+  (`besErr`). No interval certificate is needed.
 - **Truncation** (`Mathri.Special.BesselI.ser_tail`). The first term left out, against a term `m` that is kept, grows with
   `t`, so its bound is needed at the end of the range only, a comparison of integers (`tailOK`). The later
   terms at least halve. What is left out is below `2^-30` (`_p0`) or `2^-50` (`_cr`) of the sum.

@@ -52,6 +52,9 @@ def besselIEntries : Entries where
       BesselI.F32.IN.Inst.i0f_inSpmd.sound⟩⟩,
     ⟨BesselI.i1fIn, ⟨BesselI.F32.IN.Inst.i1f_inSpmd.fn, BesselI.F32.IN.Inst.i1f_inSpmd.theorem_,
       BesselI.F32.IN.Inst.i1f_inSpmd.sound⟩⟩]
+  -- `mathri_i0f_in` and `mathri_i1f_in` keep the caller's mode
+  anyModesIn := [BesselI.F32.IN.Inst.i0f_inAny, BesselI.F32.IN.Inst.i0f_inNoFmaAny, BesselI.F32.IN.Inst.i0f_inSpmdAny,
+    BesselI.F32.IN.Inst.i1f_inAny, BesselI.F32.IN.Inst.i1f_inNoFmaAny, BesselI.F32.IN.Inst.i1f_inSpmdAny]
   dirs32 := [
     ⟨"i0f", .mk BesselI.i0R, fun _ => True, BesselI.i0fIn,
       BesselI.ofI0fIn BesselI.F32.IN.Inst.i0f_in BesselI.F32.IN.Inst.i0f_inNoFma,
