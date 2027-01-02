@@ -13,11 +13,11 @@
 #include "../../inline/log2_hl.h"
 #include "../../inline/log2_hl_x4.h"
 #include "../../inline/log2_hl_x8.h"
-#include "../inline/exp2_tab4096_x16.h"
-#include "../inline/log2_hl_x16.h"
-#include "../inline/log2_dd_nofma_x16.h"
-#include "../inline/exp2_tab4096_nofma_x16.h"
 #include "../../inline/dd_step_nofma.h"
+#include "../inline/exp2_tab4096_x16.h"
+#include "../inline/exp2_tab4096_nofma_x16.h"
+#include "../inline/log2_dd_nofma_x16.h"
+#include "../inline/log2_hl_x16.h"
 
 struct mathri_logaddexpf_dd_r { double r0; double r1; };
 static MATHRI_UNUSED struct mathri_logaddexpf_dd_r mathri_logaddexpf_dd(double x) {

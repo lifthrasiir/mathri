@@ -4,8 +4,8 @@
 #include "../../inline/log2_dd_nofma_x8.h"
 #include "../../inline/log2_hl_x4.h"
 #include "../../inline/log2_hl_x8.h"
-#include "../inline/log2_hl_x16.h"
 #include "../inline/log2_dd_nofma_x16.h"
+#include "../inline/log2_hl_x16.h"
 #include "../inline/xlog1pyf_any_ker.h"
 
 #if MATHRI_FMA

@@ -7,12 +7,12 @@
 
 /* mathri_impl_i1f_in: mathri_i1f_in, an enclosure.
    Lean: Mathri.Special.BesselI.F32.IN.Inst.i1f_in (axiom: Mathri.TMD.i1f_cell)
-   Without hardware FMA: an FMA-free program, Lean: Mathri.Special.BesselI.F32.IN.Inst.i1f_inNoFma (axiom: Mathri.TMD.i1f_cell) */
+   Without hardware FMA: an FMA-free program, Lean: Mathri.Special.BesselI.F32.IN.Inst.i1f_inNoFma (axiom: Mathri.TMD.i1f_cell)
+   In every rounding mode, without the rounding-mode guard, Lean: Mathri.Special.BesselI.F32.IN.Inst.i1_spec
+   Without hardware FMA, in every rounding mode, without the rounding-mode guard, Lean: Mathri.Special.BesselI.F32.IN.Inst.i1_spec */
 #if MATHRI_FMA
-MATHRI_RM_RETRYR(MATHRI_IMPL, mathri_f32_in, float, mathri_impl_i1f_in)
 MATHRI_IMPL mathri_f32_in mathri_impl_i1f_in(float x) {
   MATHRI_FP_EXCEPT
-  MATHRI_RM_ENTRY(mathri_impl_i1f_in, x);
   static const double k_f64_tab[90] MATHRI_POOL_ALIGN(90 * sizeof(double)) = {0x1.0000001p0, 0x1.f17697cf1cf13p-48, 0x1.1f72d8389b3a3p-118, 0x1.673a5cd91f786p-211, 0x1.e40638350a7c1p-368, 0x1.ec697914ccc21p-672, 0x1.6978795c30502p-925, 0x1.6961e1d49a8d1p-912, 0x1.615a8520315e1p-899, 0x1.51d34ac68732bp-886, 0x1.3bb8b7a209da2p-873, 0x1.205ba537ae9f8p-860, 0x1.014fc73ddfe28p-847, 0x1.c089510f9b849p-835, 0x1.7dbcdddd287b7p-822, 0x1.3d26d993ad921p-809, 0x1.0124cfc8cc6acp-796, 0x1.96cf3cb8ab64dp-784, 0x1.39d8e158783a5p-771, 0x1.d826660237debp-759, 0x1.5a28a6e9c0561p-746, 0x1.ee8f9478768bp-734, 0x1.581da72e517b7p-721, 0x1.d2452de6e2a82p-709, 0x1.33783e54d0568p-696, 0x1.8a8bcbfbd557p-684, 0x1.2abdbd456e798p-659, 0x1.60467d903fa58p-647, 0x1.9388bf557ce86p-635, 0x1.c0da5ad256af7p-623, 0x1.e493bbccd455bp-611, 0x1.fb873b11e7e44p-599, 0x1.01baabff17c1ep-586, 0x1.fb67829e36c5cp-575, 0x1.e3de156f1ffb5p-563, 0x1.bec62f0a7b27bp-551, 0x1.8f3796889d8bbp-539, 0x1.5906cad99229p-527, 0x1.20408cb884fcp-515, 0x1.d1503328dcabdp-504, 0x1.6a9dffde57f7ep-492, 0x1.10abcee6b125ep-480, 0x1.8b6d27cc0c663p-469, 0x1.144be52eb329ep-457, 0x1.73d021e95819ep-446, 0x1.e17803e9a9958p-435, 0x1.2bbe176f97f37p-423, 0x1.669427893f87p-412, 0x1.9bce25679ef51p-401, 0x1.c5a115342519fp-390, 0x1.dee14ca24c2aap-379, 0x1.d3f4035747a2fp-357, 0x1.b04eed1621ae1p-346, 0x1.7d39999244334p-335, 0x1.408aae603bd81p-324, 0x1.00af0da30fecp-313, 0x1.870aaec66a419p-303, 0x1.1af87af91463fp-292, 0x1.84882cd8ff7f4p-282, 0x1.f965225644588p-272, 0x1.36efb8a0130c7p-261, 0x1.6957950e0623p-251, 0x1.8bec76d1ddb95p-241, 0x1.984bda886ca72p-231, 0x1.8b897bb42941ep-221, 0x1.313415e2783ccp-201, 0x1.e4089ab52ab05p-192, 0x1.655a5a37c0843p-182, 0x1.e9f6e1b270f54p-173, 0x1.37033643c4b3bp-163, 0x1.6c77c3976a829p-154, 0x1.88f11edf3ed4cp-145, 0x1.84564b82a1184p-136, 0x1.5e69de22df5cep-127, 0x1.aaae78f4066a6p-110, 0x1.1d028acb00491p-101, 0x1.54ad09e6a6575p-93, 0x1.69f7da8510bcdp-85, 0x1.53585cdcbfb1p-77, 0x1.165e7c2d153f3p-69, 0x1.8bce58901a35ep-62, 0x1.e2637bef9ff1ap-55, 0x1.ab81ea75fcdf4p-41, 0x1.2c9758daf5cdp-34, 0x1.522a43f65486ap-28, 0x1.27e4fb7789f5cp-22, 0x1.845c8a0ce5129p-17, 0x1.6c16c16c16c17p-12, 0x1.c71c71c71c71cp-8, 0x1.5555555555555p-4};
   const double *k_f64 = k_f64_tab;
   MATHRI_OPAQUE(k_f64);
@@ -179,10 +179,8 @@ MATHRI_IMPL mathri_f32_in mathri_impl_i1f_in(float x) {
   }
 }
 #else
-MATHRI_RM_RETRYR(MATHRI_IMPL, mathri_f32_in, float, mathri_impl_i1f_in)
 MATHRI_IMPL mathri_f32_in mathri_impl_i1f_in(float x) {
   MATHRI_FP_EXCEPT
-  MATHRI_RM_ENTRY(mathri_impl_i1f_in, x);
   static const double k_f64_tab[90] MATHRI_POOL_ALIGN(90 * sizeof(double)) = {0x1.0000001p0, 0x1.f17697cf1cf13p-48, 0x1.1f72d8389b3a3p-118, 0x1.673a5cd91f786p-211, 0x1.e40638350a7c1p-368, 0x1.ec697914ccc21p-672, 0x1.6978795c30502p-925, 0x1.6961e1d49a8d1p-912, 0x1.615a8520315e1p-899, 0x1.51d34ac68732bp-886, 0x1.3bb8b7a209da2p-873, 0x1.205ba537ae9f8p-860, 0x1.014fc73ddfe28p-847, 0x1.c089510f9b849p-835, 0x1.7dbcdddd287b7p-822, 0x1.3d26d993ad921p-809, 0x1.0124cfc8cc6acp-796, 0x1.96cf3cb8ab64dp-784, 0x1.39d8e158783a5p-771, 0x1.d826660237debp-759, 0x1.5a28a6e9c0561p-746, 0x1.ee8f9478768bp-734, 0x1.581da72e517b7p-721, 0x1.d2452de6e2a82p-709, 0x1.33783e54d0568p-696, 0x1.8a8bcbfbd557p-684, 0x1.2abdbd456e798p-659, 0x1.60467d903fa58p-647, 0x1.9388bf557ce86p-635, 0x1.c0da5ad256af7p-623, 0x1.e493bbccd455bp-611, 0x1.fb873b11e7e44p-599, 0x1.01baabff17c1ep-586, 0x1.fb67829e36c5cp-575, 0x1.e3de156f1ffb5p-563, 0x1.bec62f0a7b27bp-551, 0x1.8f3796889d8bbp-539, 0x1.5906cad99229p-527, 0x1.20408cb884fcp-515, 0x1.d1503328dcabdp-504, 0x1.6a9dffde57f7ep-492, 0x1.10abcee6b125ep-480, 0x1.8b6d27cc0c663p-469, 0x1.144be52eb329ep-457, 0x1.73d021e95819ep-446, 0x1.e17803e9a9958p-435, 0x1.2bbe176f97f37p-423, 0x1.669427893f87p-412, 0x1.9bce25679ef51p-401, 0x1.c5a115342519fp-390, 0x1.dee14ca24c2aap-379, 0x1.d3f4035747a2fp-357, 0x1.b04eed1621ae1p-346, 0x1.7d39999244334p-335, 0x1.408aae603bd81p-324, 0x1.00af0da30fecp-313, 0x1.870aaec66a419p-303, 0x1.1af87af91463fp-292, 0x1.84882cd8ff7f4p-282, 0x1.f965225644588p-272, 0x1.36efb8a0130c7p-261, 0x1.6957950e0623p-251, 0x1.8bec76d1ddb95p-241, 0x1.984bda886ca72p-231, 0x1.8b897bb42941ep-221, 0x1.313415e2783ccp-201, 0x1.e4089ab52ab05p-192, 0x1.655a5a37c0843p-182, 0x1.e9f6e1b270f54p-173, 0x1.37033643c4b3bp-163, 0x1.6c77c3976a829p-154, 0x1.88f11edf3ed4cp-145, 0x1.84564b82a1184p-136, 0x1.5e69de22df5cep-127, 0x1.aaae78f4066a6p-110, 0x1.1d028acb00491p-101, 0x1.54ad09e6a6575p-93, 0x1.69f7da8510bcdp-85, 0x1.53585cdcbfb1p-77, 0x1.165e7c2d153f3p-69, 0x1.8bce58901a35ep-62, 0x1.e2637bef9ff1ap-55, 0x1.ab81ea75fcdf4p-41, 0x1.2c9758daf5cdp-34, 0x1.522a43f65486ap-28, 0x1.27e4fb7789f5cp-22, 0x1.845c8a0ce5129p-17, 0x1.6c16c16c16c17p-12, 0x1.c71c71c71c71cp-8, 0x1.5555555555555p-4};
   const double *k_f64 = k_f64_tab;
   MATHRI_OPAQUE(k_f64);
@@ -353,9 +351,7 @@ MATHRI_IMPL mathri_f32_in mathri_impl_i1f_in(float x) {
 /* mathri_impl_i1f_in, lane by lane on 4 lanes.
    Lean: Mathri.Special.BesselI.F32.IN.Inst.i1f_inSpmd (axiom: Mathri.TMD.i1f_cell) */
 #if MATHRI_FMA
-MATHRI_RM_RETRYR(MATHRI_IMPL, mathri_f32x4_in, mathri_f32x4, mathri_impl_i1f_in_x4)
 MATHRI_IMPL mathri_f32x4_in mathri_impl_i1f_in_x4(mathri_f32x4 x) {
-  MATHRI_RM_ENTRY(mathri_impl_i1f_in_x4, x);
   const mv_f32x4 xv = mv_in_f32x4(x);
   static const mk_u32x4 mv_u32x4_k[18] MATHRI_POOL_ALIGN(18 * sizeof(mk_u32x4)) = {MK_K_u32x4(0x7fffffff), MK_K_u32x4(0x42b7d002), MK_K_u32x4(0), MK_K_u32x4(1), MK_K_u32x4(0x80000000), MK_K_u32x4(0x80000001), MK_K_u32x4(0xc5ab35fd), MK_K_u32x4(0x39800000), MK_K_u32x4(0x40000000), MK_K_u32x4(0x41000000), MK_K_u32x4(0x41800000), MK_K_u32x4(0x42000000), MK_K_u32x4(0x42800000), MK_K_u32x4(0x7f800000), MK_K_u32x4(0x7f7fffff), MK_K_u32x4(0xff800000), MK_K_u32x4(0xff7fffff), MK_K_u32x4(0x7fc00000)};
   const mk_u32x4 *k_u32x4 = mv_u32x4_k;
@@ -475,9 +471,7 @@ MATHRI_IMPL mathri_f32x4_in mathri_impl_i1f_in_x4(mathri_f32x4 x) {
   return (mathri_f32x4_in){ mv_out_f32x4(v59), mv_out_f32x4(v60) };
 }
 #else
-MATHRI_RM_RETRYR(MATHRI_IMPL, mathri_f32x4_in, mathri_f32x4, mathri_impl_i1f_in_x4)
 MATHRI_IMPL mathri_f32x4_in mathri_impl_i1f_in_x4(mathri_f32x4 x) {
-  MATHRI_RM_ENTRY(mathri_impl_i1f_in_x4, x);
   const mv_f32x4 xv = mv_in_f32x4(x);
   static const mk_u32x4 mv_u32x4_k[18] MATHRI_POOL_ALIGN(18 * sizeof(mk_u32x4)) = {MK_K_u32x4(0x7fffffff), MK_K_u32x4(0x42b7d002), MK_K_u32x4(0), MK_K_u32x4(1), MK_K_u32x4(0x80000000), MK_K_u32x4(0x80000001), MK_K_u32x4(0xc5ab35fd), MK_K_u32x4(0x39800000), MK_K_u32x4(0x40000000), MK_K_u32x4(0x41000000), MK_K_u32x4(0x41800000), MK_K_u32x4(0x42000000), MK_K_u32x4(0x42800000), MK_K_u32x4(0x7f800000), MK_K_u32x4(0x7f7fffff), MK_K_u32x4(0xff800000), MK_K_u32x4(0xff7fffff), MK_K_u32x4(0x7fc00000)};
   const mk_u32x4 *k_u32x4 = mv_u32x4_k;
@@ -604,9 +598,7 @@ MATHRI_IMPL mathri_f32x4_in mathri_impl_i1f_in_x4(mathri_f32x4 x) {
    Lean: Mathri.Special.BesselI.F32.IN.Inst.i1f_inSpmd (axiom: Mathri.TMD.i1f_cell) */
 #ifdef MATHRI_VEC256
 #if MATHRI_FMA
-MATHRI_RM_RETRYR(MATHRI_IMPL, mathri_f32x8_in, mathri_f32x8, mathri_impl_i1f_in_x8)
 MATHRI_IMPL mathri_f32x8_in mathri_impl_i1f_in_x8(mathri_f32x8 x) {
-  MATHRI_RM_ENTRY(mathri_impl_i1f_in_x8, x);
   const mv_f32x8 xv = mv_in_f32x8(x);
   static const mk_u32x8 mv_u32x8_k[18] MATHRI_POOL_ALIGN(18 * sizeof(mk_u32x8)) = {MK_K_u32x8(0x7fffffff), MK_K_u32x8(0x42b7d002), MK_K_u32x8(0), MK_K_u32x8(1), MK_K_u32x8(0x80000000), MK_K_u32x8(0x80000001), MK_K_u32x8(0xc5ab35fd), MK_K_u32x8(0x39800000), MK_K_u32x8(0x40000000), MK_K_u32x8(0x41000000), MK_K_u32x8(0x41800000), MK_K_u32x8(0x42000000), MK_K_u32x8(0x42800000), MK_K_u32x8(0x7f800000), MK_K_u32x8(0x7f7fffff), MK_K_u32x8(0xff800000), MK_K_u32x8(0xff7fffff), MK_K_u32x8(0x7fc00000)};
   const mk_u32x8 *k_u32x8 = mv_u32x8_k;
@@ -726,9 +718,7 @@ MATHRI_IMPL mathri_f32x8_in mathri_impl_i1f_in_x8(mathri_f32x8 x) {
   return (mathri_f32x8_in){ mv_out_f32x8(v59), mv_out_f32x8(v60) };
 }
 #else
-MATHRI_RM_RETRYR(MATHRI_IMPL, mathri_f32x8_in, mathri_f32x8, mathri_impl_i1f_in_x8)
 MATHRI_IMPL mathri_f32x8_in mathri_impl_i1f_in_x8(mathri_f32x8 x) {
-  MATHRI_RM_ENTRY(mathri_impl_i1f_in_x8, x);
   const mv_f32x8 xv = mv_in_f32x8(x);
   static const mk_u32x8 mv_u32x8_k[18] MATHRI_POOL_ALIGN(18 * sizeof(mk_u32x8)) = {MK_K_u32x8(0x7fffffff), MK_K_u32x8(0x42b7d002), MK_K_u32x8(0), MK_K_u32x8(1), MK_K_u32x8(0x80000000), MK_K_u32x8(0x80000001), MK_K_u32x8(0xc5ab35fd), MK_K_u32x8(0x39800000), MK_K_u32x8(0x40000000), MK_K_u32x8(0x41000000), MK_K_u32x8(0x41800000), MK_K_u32x8(0x42000000), MK_K_u32x8(0x42800000), MK_K_u32x8(0x7f800000), MK_K_u32x8(0x7f7fffff), MK_K_u32x8(0xff800000), MK_K_u32x8(0xff7fffff), MK_K_u32x8(0x7fc00000)};
   const mk_u32x8 *k_u32x8 = mv_u32x8_k;
@@ -856,9 +846,7 @@ MATHRI_IMPL mathri_f32x8_in mathri_impl_i1f_in_x8(mathri_f32x8 x) {
    Lean: Mathri.Special.BesselI.F32.IN.Inst.i1f_inSpmd (axiom: Mathri.TMD.i1f_cell) */
 #ifdef MATHRI_VEC512
 #if MATHRI_FMA
-MATHRI_RM_RETRYR(MATHRI_IMPL, mathri_f32x16_in, mathri_f32x16, mathri_impl_i1f_in_x16)
 MATHRI_IMPL mathri_f32x16_in mathri_impl_i1f_in_x16(mathri_f32x16 x) {
-  MATHRI_RM_ENTRY(mathri_impl_i1f_in_x16, x);
   const mv_f32x16 xv = mv_in_f32x16(x);
   static const mk_u32x16 mv_u32x16_k[18] MATHRI_POOL_ALIGN(18 * sizeof(mk_u32x16)) = {MK_K_u32x16(0x7fffffff), MK_K_u32x16(0x42b7d002), MK_K_u32x16(0), MK_K_u32x16(1), MK_K_u32x16(0x80000000), MK_K_u32x16(0x80000001), MK_K_u32x16(0xc5ab35fd), MK_K_u32x16(0x39800000), MK_K_u32x16(0x40000000), MK_K_u32x16(0x41000000), MK_K_u32x16(0x41800000), MK_K_u32x16(0x42000000), MK_K_u32x16(0x42800000), MK_K_u32x16(0x7f800000), MK_K_u32x16(0x7f7fffff), MK_K_u32x16(0xff800000), MK_K_u32x16(0xff7fffff), MK_K_u32x16(0x7fc00000)};
   const mk_u32x16 *k_u32x16 = mv_u32x16_k;
@@ -978,9 +966,7 @@ MATHRI_IMPL mathri_f32x16_in mathri_impl_i1f_in_x16(mathri_f32x16 x) {
   return (mathri_f32x16_in){ mv_out_f32x16(v59), mv_out_f32x16(v60) };
 }
 #else
-MATHRI_RM_RETRYR(MATHRI_IMPL, mathri_f32x16_in, mathri_f32x16, mathri_impl_i1f_in_x16)
 MATHRI_IMPL mathri_f32x16_in mathri_impl_i1f_in_x16(mathri_f32x16 x) {
-  MATHRI_RM_ENTRY(mathri_impl_i1f_in_x16, x);
   const mv_f32x16 xv = mv_in_f32x16(x);
   static const mk_u32x16 mv_u32x16_k[18] MATHRI_POOL_ALIGN(18 * sizeof(mk_u32x16)) = {MK_K_u32x16(0x7fffffff), MK_K_u32x16(0x42b7d002), MK_K_u32x16(0), MK_K_u32x16(1), MK_K_u32x16(0x80000000), MK_K_u32x16(0x80000001), MK_K_u32x16(0xc5ab35fd), MK_K_u32x16(0x39800000), MK_K_u32x16(0x40000000), MK_K_u32x16(0x41000000), MK_K_u32x16(0x41800000), MK_K_u32x16(0x42000000), MK_K_u32x16(0x42800000), MK_K_u32x16(0x7f800000), MK_K_u32x16(0x7f7fffff), MK_K_u32x16(0xff800000), MK_K_u32x16(0xff7fffff), MK_K_u32x16(0x7fc00000)};
   const mk_u32x16 *k_u32x16 = mv_u32x16_k;

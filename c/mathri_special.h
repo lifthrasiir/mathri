@@ -1509,6 +1509,7 @@ MATHRI_GRID64P(MATHRI_DECL64, cosm1)
    (0 < |x| <= 2^-128), and mathri_cotf_cr(x) is cot(x) correctly rounded to nearest-even (+-inf from
    the overflow threshold up); +-0 give +-inf, +-inf and NaN give NaN.
    mathri_cotf_cr..p22 run mathri_cotf_cr (Lean: Mathri.Special.Cot.F32.CR.Gen.certified (axiom: Mathri.TMD.cotf_cell)).
+   Without hardware FMA: mathri_cotf_cr..p22 run mathri_cotf_cr (Lean: Mathri.Special.Cot.F32.CR.Gen.noFma (axiom: Mathri.TMD.cotf_cell)).
    The versions _x4/_x8/_x16 run the same programs lane by lane. */
 MATHRI_GRID32(MATHRI_DECL32, cotf)
 
@@ -1546,6 +1547,7 @@ MATHRI_GRID64P(MATHRI_DECL64, cotpi)
    (0 < |x| <= 2^-128), and mathri_cscf_cr(x) is csc(x) correctly rounded to nearest-even (+-inf from
    the overflow threshold up); +-0 give +-inf, +-inf and NaN give NaN.
    mathri_cscf_cr..p22 run mathri_cscf_cr (Lean: Mathri.Special.Csc.F32.CR.Gen.certified (axiom: Mathri.TMD.cscf_cell)).
+   Without hardware FMA: mathri_cscf_cr..p22 run mathri_cscf_cr (Lean: Mathri.Special.Csc.F32.CR.Gen.noFma (axiom: Mathri.TMD.cscf_cell)).
    The versions _x4/_x8/_x16 run the same programs lane by lane. */
 MATHRI_GRID32(MATHRI_DECL32, cscf)
 
@@ -3279,7 +3281,8 @@ MATHRI_DECL64(logistic, p51)
 
 /* log1pexp: for every finite binary64 x, mathri_log1pexp_pN(x) is finite and within 2^N ulp of
    log(1 + exp(x)); +inf gives +inf, -inf gives +0, NaN gives NaN.
-   mathri_log1pexp_p2..p51 run mathri_log1pexp_p2 (Lean: Mathri.Special.Logistic.F64.P2.Inst.log1pexp_p2).
+   mathri_log1pexp_p2..p51 run mathri_log1pexp_p2 (Lean: Mathri.Special.Logistic.F64.P2.Inst.log1pexp_p2Fma).
+   Without hardware FMA: mathri_log1pexp_p2..p51 run mathri_log1pexp_p2 (Lean: Mathri.Special.Logistic.F64.P2.Inst.log1pexp_p2).
    No mathri_log1pexp_cr: no search of its hardest cases exists
    The names start at mathri_log1pexp_p2: no program is proved more accurate.
    The versions _x2/_x4/_x8 run the same programs lane by lane. */
@@ -3700,6 +3703,7 @@ MATHRI_GRID64P(MATHRI_DECL64, riemann_zeta)
    1/cos(x), and mathri_secf_cr(x) is sec(x) correctly rounded to nearest-even; +-0 give 1, +-inf and
    NaN give NaN.
    mathri_secf_cr..p22 run mathri_secf_cr (Lean: Mathri.Special.Sec.F32.CR.Gen.certified (axiom: Mathri.TMD.secf_cell)).
+   Without hardware FMA: mathri_secf_cr..p22 run mathri_secf_cr (Lean: Mathri.Special.Sec.F32.CR.Gen.noFma (axiom: Mathri.TMD.secf_cell)).
    The versions _x4/_x8/_x16 run the same programs lane by lane. */
 MATHRI_GRID32(MATHRI_DECL32, secf)
 

@@ -2,6 +2,27 @@
 #if MATHRI_IMPLS
 #include "../internal.h"
 
+static MATHRI_UNUSED double mathri_erfinvf_core(double x) {
+  MATHRI_FP_EXCEPT
+  const uint64_t a = mathri_abits64(x);
+  if (a < UINT64_C(0x3fe0000000000000)) {
+    return mathri_erfinv_center(x);
+  } else {
+    if (a < UINT64_C(0x3ff0000000000000)) {
+      const double v0 = mathri_erfinv_tail(0x1p0 - mathri_double(a));
+      return mathri_flipsignd(v0, mathri_bits64(x));
+    } else {
+      if (a == UINT64_C(0x3ff0000000000000)) {
+        mathri_flag_divbyzero_d(0x1p0 - mathri_double(a));
+        return mathri_double(UINT64_C(0x7ff0000000000000) ^ (mathri_bits64(x) & UINT64_C(0x8000000000000000)));
+      } else {
+        mathri_flag_invalid_d(x);
+        return mathri_double(UINT64_C(0x7ff8000000000000));
+      }
+    }
+  }
+}
+
 static MATHRI_UNUSED mv_f64x4 mathri_erfinvf_core_x4(mv_f64x4 x, mv_mx4 act) {
   static const mk_u64x4 mv_u64x4_k[6] MATHRI_POOL_ALIGN(6 * sizeof(mk_u64x4)) = {MK_K_u64x4(UINT64_C(0x3fe0000000000000)), MK_K_u64x4(UINT64_C(0x3ff0000000000000)), MK_K_u64x4(UINT64_C(0x8000000000000000)), MK_K_u64x4(UINT64_C(0x7ff0000000000000)), MK_K_u64x4(UINT64_C(0x7ff8000000000000)), MK_K_u64x4(UINT64_C(0x7fffffffffffffff))};
   const mk_u64x4 *k_u64x4 = mv_u64x4_k;

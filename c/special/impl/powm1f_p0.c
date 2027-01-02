@@ -17,8 +17,8 @@
 #include "../../inline/log2_hl_x4.h"
 #include "../../inline/log2_hl_x8.h"
 #include "../inline/exp2_tab4096_x16.h"
-#include "../inline/log2_hl_x16.h"
 #include "../inline/exp2_tab4096_nofma_x16.h"
+#include "../inline/log2_hl_x16.h"
 #include "../inline/log2_hl_nofma_x16.h"
 
 #if MATHRI_FMA

@@ -10,11 +10,10 @@
 #include "../../inline/ends32_off_x16.h"
 
 /* mathri_impl_erfinvf_in: mathri_erfinvf_in, an enclosure.
-   Lean: Mathri.Special.Erfinv.F32.CR.Gen.certifiedIn (axiom: Mathri.TMD.erfinvf_cell) */
-MATHRI_RM_RETRYR(MATHRI_IMPL, mathri_f32_in, float, mathri_impl_erfinvf_in)
+   Lean: Mathri.Special.Erfinv.F32.CR.Gen.certifiedIn (axiom: Mathri.TMD.erfinvf_cell)
+   In every rounding mode, without the rounding-mode guard, Lean: Mathri.Special.Erfinv.F32.CR.Gen.specInM */
 MATHRI_IMPL mathri_f32_in mathri_impl_erfinvf_in(float x) {
   MATHRI_FP_EXCEPT
-  MATHRI_RM_ENTRY(mathri_impl_erfinvf_in, x);
   const uint32_t v0 = mathri_bits(x);
   double v;
   if (mathri_expect((v0 & 0x7fffffff) - 0x1800000 < 0x3e000000, 1)) {
@@ -44,9 +43,7 @@ MATHRI_IMPL mathri_f32_in mathri_impl_erfinvf_in(float x) {
 }
 
 /* mathri_impl_erfinvf_in, lane by lane on 4 lanes. */
-MATHRI_RM_RETRYR(MATHRI_IMPL, mathri_f32x4_in, mathri_f32x4, mathri_impl_erfinvf_in_x4)
 MATHRI_IMPL mathri_f32x4_in mathri_impl_erfinvf_in_x4(mathri_f32x4 x) {
-  MATHRI_RM_ENTRY(mathri_impl_erfinvf_in_x4, x);
   const mv_f32x4 xv = mv_in_f32x4(x);
   static const mk_u32x4 mv_u32x4_k[5] MATHRI_POOL_ALIGN(5 * sizeof(mk_u32x4)) = {MK_K_u32x4(0x7fffffff), MK_K_u32x4(1), MK_K_u32x4(0x3f7fffff), MK_K_u32x4(0x1800000), MK_K_u32x4(0x3e000000)};
   const mk_u32x4 *k_u32x4 = mv_u32x4_k;
@@ -101,9 +98,7 @@ MATHRI_IMPL mathri_f32x4_in mathri_impl_erfinvf_in_x4(mathri_f32x4 x) {
 
 /* mathri_impl_erfinvf_in, lane by lane on 8 lanes. */
 #ifdef MATHRI_VEC256
-MATHRI_RM_RETRYR(MATHRI_IMPL, mathri_f32x8_in, mathri_f32x8, mathri_impl_erfinvf_in_x8)
 MATHRI_IMPL mathri_f32x8_in mathri_impl_erfinvf_in_x8(mathri_f32x8 x) {
-  MATHRI_RM_ENTRY(mathri_impl_erfinvf_in_x8, x);
   const mv_f32x8 xv = mv_in_f32x8(x);
   static const mk_u32x8 mv_u32x8_k[5] MATHRI_POOL_ALIGN(5 * sizeof(mk_u32x8)) = {MK_K_u32x8(0x7fffffff), MK_K_u32x8(1), MK_K_u32x8(0x3f7fffff), MK_K_u32x8(0x1800000), MK_K_u32x8(0x3e000000)};
   const mk_u32x8 *k_u32x8 = mv_u32x8_k;
@@ -159,9 +154,7 @@ MATHRI_IMPL mathri_f32x8_in mathri_impl_erfinvf_in_x8(mathri_f32x8 x) {
 
 /* mathri_impl_erfinvf_in, lane by lane on 16 lanes. */
 #ifdef MATHRI_VEC512
-MATHRI_RM_RETRYR(MATHRI_IMPL, mathri_f32x16_in, mathri_f32x16, mathri_impl_erfinvf_in_x16)
 MATHRI_IMPL mathri_f32x16_in mathri_impl_erfinvf_in_x16(mathri_f32x16 x) {
-  MATHRI_RM_ENTRY(mathri_impl_erfinvf_in_x16, x);
   const mv_f32x16 xv = mv_in_f32x16(x);
   static const mk_u32x16 mv_u32x16_k[5] MATHRI_POOL_ALIGN(5 * sizeof(mk_u32x16)) = {MK_K_u32x16(0x7fffffff), MK_K_u32x16(1), MK_K_u32x16(0x3f7fffff), MK_K_u32x16(0x1800000), MK_K_u32x16(0x3e000000)};
   const mk_u32x16 *k_u32x16 = mv_u32x16_k;

@@ -9,31 +9,6 @@
 #include "../inline/erfinv_row_x8.h"
 #include "../inline/erfinv_row_nf_x8.h"
 
-static MATHRI_UNUSED double mathri_ndtri_center(double x) {
-  MATHRI_FP_EXCEPT
-  static const double k_f64_tab[1] MATHRI_POOL_ALIGN(1 * sizeof(double)) = {0x1.6a09e667f3bcdp0};
-  const double *k_f64 = k_f64_tab;
-  MATHRI_OPAQUE(k_f64);
-  const double kd0 = k_f64[0];
-  const uint64_t a = mathri_abits64(x);
-  if (a == 0) {
-    return 0.0;
-  } else {
-    const double v0 = mathri_erfinv_center_dd(x);
-    return kd0 * v0;
-  }
-}
-
-static MATHRI_UNUSED double mathri_ndtri_tail(double x) {
-  MATHRI_FP_EXCEPT
-  const uint64_t w = mathri_bits64(x);
-  if (mathri_expect(w < UINT64_C(0x10000000000000), 0)) {
-    return mathri_erfinv_tail_sub(x);
-  } else {
-    return mathri_erfinv_tail_dd(x);
-  }
-}
-
 static MATHRI_NOINLINE MATHRI_COLD MATHRI_UNUSED double mathri_ndtri_rest(double x) {
   MATHRI_FP_EXCEPT
   static const double k_f64_tab[2] MATHRI_POOL_ALIGN(2 * sizeof(double)) = {-0x1.6a09e667f3bcdp0, 0x1.6a09e667f3bcdp0};

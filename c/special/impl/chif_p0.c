@@ -16,9 +16,7 @@
 #include "../../inline/log2_dd.h"
 #include "../../inline/log2_dd_x4.h"
 #include "../../inline/log2_dd_x8.h"
-#include "../inline/log2_dd_x16.h"
 #include "../inline/exp2_tab4096_x16.h"
-#include "../inline/log2_dd_nofma_x16.h"
 #include "../inline/exp2_tab4096_nofma_x16.h"
 #include "../inline/chi_row.h"
 #include "../inline/chi_hi_row.h"
@@ -32,6 +30,7 @@
 #include "../inline/chi_hi_row_x8.h"
 #include "../inline/chi_row_nf_x8.h"
 #include "../inline/chi_hi_row_nf_x8.h"
+#include "../inline/log2_dd_nofma_x16.h"
 
 #if MATHRI_FMA
 static MATHRI_UNUSED double mathri_chi_f64(double x) {
@@ -1009,6 +1008,52 @@ static inline MATHRI_ALWAYS_INLINE MATHRI_UNUSED struct mathri_chi_hi_row_x16_r 
   const mv_f64x16 v16 = mv_add_f64x16(v13, v15);
   const mv_f64x16 v17 = mv_fma_f64x16(v2, v9, v16);
   return (struct mathri_chi_hi_row_x16_r){ v12, v17 };
+}
+#endif
+
+#if MATHRI_FMA
+struct mathri_log2_dd_x16_r { mv_f64x16 r0; mv_f64x16 r1; };
+static inline MATHRI_ALWAYS_INLINE MATHRI_UNUSED struct mathri_log2_dd_x16_r mathri_log2_dd_x16(mv_f64x16 a, mv_f64x16 x, mv_mx16 act) {
+  static const mk_f64x16 mv_f64x16_k[12] MATHRI_POOL_ALIGN(12 * sizeof(mk_f64x16)) = {MK_K_f64x16(0x1.777d0ffda0d24p-56), MK_K_f64x16(-0x1.777d0ffda0d24p-57), MK_K_f64x16(-0x1.71547652b82fep-1), MK_K_f64x16(0x1.484b13d7c02a9p-3), MK_K_f64x16(-0x1.71547652b82fep-3), MK_K_f64x16(0x1.a61762a7aded9p-3), MK_K_f64x16(-0x1.ec709dc3a03fdp-3), MK_K_f64x16(0x1.2776c50ef9bfep-2), MK_K_f64x16(-0x1.71547652b82fep-2), MK_K_f64x16(0x1.ec709dc3a03fdp-2), MK_K_f64x16(0x1.71547652b82fep0), MK_K_f64x16(0x1p0)};
+  const mk_f64x16 *k_f64x16 = mv_f64x16_k;
+  MATHRI_OPAQUE(k_f64x16);
+  static const mk_u64x16 mv_u64x16_k[2] MATHRI_POOL_ALIGN(2 * sizeof(mk_u64x16)) = {MK_K_u64x16(UINT64_C(0x4000000000000000)), MK_K_u64x16(UINT64_C(0x19955555555555))};
+  const mk_u64x16 *k_u64x16 = mv_u64x16_k;
+  MATHRI_OPAQUE(k_u64x16);
+  (void)act;
+  // (h, l) ~ log2(x) + 1024 - a on x = 2^(kk - 1024) * z,
+  // z in [0.7, 1.4), j = table index.
+  const mv_u64x16 ix = mv_bits_f64x16(x);
+  const mv_u64x16 u = mv_add_u64x16(ix, mv_k_u64x16(k_u64x16[1]));
+  const mv_u64x16 kk = mv_shr_u64x16(u, 52);
+  const mv_u64x16 iw = mv_shr_u64x16(u, 45);
+  const mv_f64x16 z = mv_ofbits_u64x16(mv_add_u64x16(mv_sub_u64x16(ix, mv_shl_u64x16(kk, 52)), mv_k_u64x16(k_u64x16[0])));
+  const mv_f64x16 r = mv_ofbits_u64x16(mv_gather_u64x16(mathri_tab_log2_inv, mv_trunc_u64x16(iw), 127u));
+
+  // w = z * R[j] - 1 = wh + zl, exactly.
+  const mv_f64x16 zr = mv_mul_f64x16(z, r);
+  const mv_f64x16 zl = mv_fma_f64x16(z, r, mv_neg_f64x16(zr));
+  const mv_f64x16 wh = mv_sub_f64x16(zr, mv_k_f64x16(k_f64x16[11]));
+  // s0 = k + Lh[j] is exact; Lh[j] + Ll[j] ~ -log2(R[j]).
+  const mv_f64x16 s0 = mv_add_f64x16(mv_sub_f64x16(mv_cvtd_u64x16(kk), a), mv_ofbits_u64x16(mv_gather_u64x16(mathri_tab_log2_log_hi, mv_trunc_u64x16(iw), 127u)));
+
+  // P1 ~ log2(1 + w) / w = C1 + C2 * w + w^2 * (C3 + ... + C9 * w^6), as p1h + lo, with p1h
+  // the head of C1 + C2 * wh.
+  const mv_f64x16 uu = mv_mul_f64x16(mv_k_f64x16(k_f64x16[2]), wh);
+  const mv_f64x16 ul = mv_fma_f64x16(mv_k_f64x16(k_f64x16[2]), wh, mv_neg_f64x16(uu));
+  const mv_f64x16 p1h = mv_add_f64x16(mv_k_f64x16(k_f64x16[10]), uu);
+  const mv_f64x16 p1e = mv_add_f64x16(mv_sub_f64x16(mv_k_f64x16(k_f64x16[10]), p1h), uu);
+  const mv_f64x16 w2 = mv_mul_f64x16(wh, wh);
+  const mv_f64x16 w4 = mv_mul_f64x16(w2, w2);
+  const mv_f64x16 q = mv_fma_f64x16(wh, mv_fma_f64x16(w4, mv_fma_f64x16(wh, mv_k_f64x16(k_f64x16[3]), mv_k_f64x16(k_f64x16[4])), mv_fma_f64x16(w2, mv_fma_f64x16(wh, mv_k_f64x16(k_f64x16[5]), mv_k_f64x16(k_f64x16[6])), mv_fma_f64x16(wh, mv_k_f64x16(k_f64x16[7]), mv_k_f64x16(k_f64x16[8])))), mv_k_f64x16(k_f64x16[9]));
+  const mv_f64x16 lo = mv_fma_f64x16(mv_mul_f64x16(wh, mv_add_f64x16(wh, mv_add_f64x16(zl, zl))), q, mv_add_f64x16(mv_add_f64x16(mv_add_f64x16(p1e, ul), mv_k_f64x16(k_f64x16[0])), mv_fma_f64x16(mv_k_f64x16(k_f64x16[1]), wh, mv_mul_f64x16(mv_k_f64x16(k_f64x16[2]), zl))));
+
+  // th + tl ~ w * P1; then h = s0 + th and l = its error + tl + Ll[j].
+  const mv_f64x16 th = mv_mul_f64x16(wh, p1h);
+  const mv_f64x16 tl = mv_add_f64x16(mv_fma_f64x16(wh, p1h, mv_neg_f64x16(th)), mv_fma_f64x16(mv_add_f64x16(wh, zl), lo, mv_mul_f64x16(zl, p1h)));
+  const mv_f64x16 h = mv_add_f64x16(s0, th);
+  const mv_f64x16 e = mv_add_f64x16(mv_sub_f64x16(s0, h), th);
+  return (struct mathri_log2_dd_x16_r){ h, mv_add_f64x16(mv_add_f64x16(e, tl), mv_ofbits_u64x16(mv_gather_u64x16(mathri_tab_log2_log_lo, mv_trunc_u64x16(iw), 127u))) };
 }
 #endif
 

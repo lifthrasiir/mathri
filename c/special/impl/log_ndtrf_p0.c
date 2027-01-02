@@ -6,8 +6,8 @@
 #include "../../inline/log2_hl.h"
 #include "../../inline/log2_hl_x4.h"
 #include "../../inline/log2_hl_x8.h"
-#include "../inline/log2_hl_x16.h"
 #include "../inline/log2_dd_nofma_x16.h"
+#include "../inline/log2_hl_x16.h"
 
 static MATHRI_UNUSED double mathri_log_ndtrf_erfc_frame(double x) {
   MATHRI_FP_EXCEPT

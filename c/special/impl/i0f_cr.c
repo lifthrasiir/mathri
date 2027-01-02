@@ -6,7 +6,7 @@
    Without hardware FMA: an FMA-free program, Lean: Mathri.Special.BesselI.F32.CR.Inst.i0f_crNoFma (axiom: Mathri.TMD.i0f_cell)
    In the directed rounding modes: the end of mathri_i0f_in the mode selects, Lean: Mathri.Dir32.isRound (i0f in Mathri.Registry.dirs32) */
 #if MATHRI_FMA
-MATHRI_RM_DIR(MATHRI_IMPL, float, mathri_impl_i0f_cr, mathri_i0f_in, mathri_f32_in, mathri_fabsf(x) >= 0x1.6f9a64p6f)
+MATHRI_RM_DIRA(MATHRI_IMPL, float, mathri_impl_i0f_cr, mathri_i0f_in, mathri_f32_in, mathri_fabsf(x) >= 0x1.6f9a64p6f)
 MATHRI_IMPL float mathri_impl_i0f_cr(float x) {
   MATHRI_FP_EXCEPT
   MATHRI_RM_ENTRY(mathri_impl_i0f_cr, x);
@@ -165,7 +165,7 @@ MATHRI_IMPL float mathri_impl_i0f_cr(float x) {
   }
 }
 #else
-MATHRI_RM_DIR(MATHRI_IMPL, float, mathri_impl_i0f_cr, mathri_i0f_in, mathri_f32_in, mathri_fabsf(x) >= 0x1.6f9a64p6f)
+MATHRI_RM_DIRA(MATHRI_IMPL, float, mathri_impl_i0f_cr, mathri_i0f_in, mathri_f32_in, mathri_fabsf(x) >= 0x1.6f9a64p6f)
 MATHRI_IMPL float mathri_impl_i0f_cr(float x) {
   MATHRI_FP_EXCEPT
   MATHRI_RM_ENTRY(mathri_impl_i0f_cr, x);
@@ -327,7 +327,7 @@ MATHRI_IMPL float mathri_impl_i0f_cr(float x) {
 
 /* mathri_impl_i0f_cr, lane by lane on 4 lanes. */
 #if MATHRI_FMA
-MATHRI_RM_DIRV(MATHRI_IMPL, mathri_f32x4, mathri_m32x4, mathri_impl_i0f_cr_x4, mathri_i0f_in_x4, mathri_f32x4_in)
+MATHRI_RM_DIRVA(MATHRI_IMPL, mathri_f32x4, mathri_m32x4, mathri_impl_i0f_cr_x4, mathri_i0f_in_x4, mathri_f32x4_in)
 MATHRI_IMPL mathri_f32x4 mathri_impl_i0f_cr_x4(mathri_f32x4 x) {
   MATHRI_RM_ENTRY(mathri_impl_i0f_cr_x4, x);
   const mv_f32x4 xv = mv_in_f32x4(x);
@@ -410,7 +410,7 @@ MATHRI_IMPL mathri_f32x4 mathri_impl_i0f_cr_x4(mathri_f32x4 x) {
   return mv_out_f32x4(v41);
 }
 #else
-MATHRI_RM_DIRV(MATHRI_IMPL, mathri_f32x4, mathri_m32x4, mathri_impl_i0f_cr_x4, mathri_i0f_in_x4, mathri_f32x4_in)
+MATHRI_RM_DIRVA(MATHRI_IMPL, mathri_f32x4, mathri_m32x4, mathri_impl_i0f_cr_x4, mathri_i0f_in_x4, mathri_f32x4_in)
 MATHRI_IMPL mathri_f32x4 mathri_impl_i0f_cr_x4(mathri_f32x4 x) {
   MATHRI_RM_ENTRY(mathri_impl_i0f_cr_x4, x);
   const mv_f32x4 xv = mv_in_f32x4(x);
@@ -497,7 +497,7 @@ MATHRI_IMPL mathri_f32x4 mathri_impl_i0f_cr_x4(mathri_f32x4 x) {
 /* mathri_impl_i0f_cr, lane by lane on 8 lanes. */
 #ifdef MATHRI_VEC256
 #if MATHRI_FMA
-MATHRI_RM_DIRV(MATHRI_IMPL, mathri_f32x8, mathri_m32x8, mathri_impl_i0f_cr_x8, mathri_i0f_in_x8, mathri_f32x8_in)
+MATHRI_RM_DIRVA(MATHRI_IMPL, mathri_f32x8, mathri_m32x8, mathri_impl_i0f_cr_x8, mathri_i0f_in_x8, mathri_f32x8_in)
 MATHRI_IMPL mathri_f32x8 mathri_impl_i0f_cr_x8(mathri_f32x8 x) {
   MATHRI_RM_ENTRY(mathri_impl_i0f_cr_x8, x);
   const mv_f32x8 xv = mv_in_f32x8(x);
@@ -580,7 +580,7 @@ MATHRI_IMPL mathri_f32x8 mathri_impl_i0f_cr_x8(mathri_f32x8 x) {
   return mv_out_f32x8(v41);
 }
 #else
-MATHRI_RM_DIRV(MATHRI_IMPL, mathri_f32x8, mathri_m32x8, mathri_impl_i0f_cr_x8, mathri_i0f_in_x8, mathri_f32x8_in)
+MATHRI_RM_DIRVA(MATHRI_IMPL, mathri_f32x8, mathri_m32x8, mathri_impl_i0f_cr_x8, mathri_i0f_in_x8, mathri_f32x8_in)
 MATHRI_IMPL mathri_f32x8 mathri_impl_i0f_cr_x8(mathri_f32x8 x) {
   MATHRI_RM_ENTRY(mathri_impl_i0f_cr_x8, x);
   const mv_f32x8 xv = mv_in_f32x8(x);
@@ -668,7 +668,7 @@ MATHRI_IMPL mathri_f32x8 mathri_impl_i0f_cr_x8(mathri_f32x8 x) {
 /* mathri_impl_i0f_cr, lane by lane on 16 lanes. */
 #ifdef MATHRI_VEC512
 #if MATHRI_FMA
-MATHRI_RM_DIRV(MATHRI_IMPL, mathri_f32x16, mathri_m32x16, mathri_impl_i0f_cr_x16, mathri_i0f_in_x16, mathri_f32x16_in)
+MATHRI_RM_DIRVA(MATHRI_IMPL, mathri_f32x16, mathri_m32x16, mathri_impl_i0f_cr_x16, mathri_i0f_in_x16, mathri_f32x16_in)
 MATHRI_IMPL mathri_f32x16 mathri_impl_i0f_cr_x16(mathri_f32x16 x) {
   MATHRI_RM_ENTRY(mathri_impl_i0f_cr_x16, x);
   const mv_f32x16 xv = mv_in_f32x16(x);
@@ -751,7 +751,7 @@ MATHRI_IMPL mathri_f32x16 mathri_impl_i0f_cr_x16(mathri_f32x16 x) {
   return mv_out_f32x16(v41);
 }
 #else
-MATHRI_RM_DIRV(MATHRI_IMPL, mathri_f32x16, mathri_m32x16, mathri_impl_i0f_cr_x16, mathri_i0f_in_x16, mathri_f32x16_in)
+MATHRI_RM_DIRVA(MATHRI_IMPL, mathri_f32x16, mathri_m32x16, mathri_impl_i0f_cr_x16, mathri_i0f_in_x16, mathri_f32x16_in)
 MATHRI_IMPL mathri_f32x16 mathri_impl_i0f_cr_x16(mathri_f32x16 x) {
   MATHRI_RM_ENTRY(mathri_impl_i0f_cr_x16, x);
   const mv_f32x16 xv = mv_in_f32x16(x);

@@ -7,11 +7,11 @@
 #include "../../inline/log2_hl_nofma.h"
 #include "../../inline/log2_hl_nofma_x4.h"
 #include "../../inline/log2_hl_nofma_x8.h"
-#include "../inline/log2_hl_nofma_x16.h"
 #include "../../inline/sinf_cr_kernel.h"
 #include "../../inline/sinf_cr_kernel_x4.h"
 #include "../../inline/sinf_cr_kernel_x8.h"
 #include "../../inline/sinf_cr_kernel_x16.h"
+#include "../inline/log2_hl_nofma_x16.h"
 
 /* mathri_impl_invgdf_p0_any: mathri_invgdf_p0_any, within 2^0 ulp (work version).
    Lean: Mathri.Special.Invgd.F32.P0.Any.certified

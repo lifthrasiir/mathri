@@ -3,11 +3,11 @@
 #include "../../inline/log2_hl_nofma.h"
 #include "../../inline/log2_hl_nofma_x4.h"
 #include "../../inline/log2_hl_nofma_x8.h"
-#include "../inline/log2_hl_nofma_x16.h"
 #include "../../inline/sinf_cr_kernel.h"
 #include "../../inline/sinf_cr_kernel_x4.h"
 #include "../../inline/sinf_cr_kernel_x8.h"
 #include "../../inline/sinf_cr_kernel_x16.h"
+#include "../inline/log2_hl_nofma_x16.h"
 
 #if MATHRI_FMA
 struct mathri_log2_hl_any_r { double r0; double r1; };

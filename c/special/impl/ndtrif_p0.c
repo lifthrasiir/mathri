@@ -2,6 +2,48 @@
 #if MATHRI_IMPLS
 #include "../internal.h"
 
+static MATHRI_UNUSED double mathri_ndtrif_core(double x) {
+  MATHRI_FP_EXCEPT
+  static const double k_f64_tab[2] MATHRI_POOL_ALIGN(2 * sizeof(double)) = {-0x1.6a09e667f3bcdp0, 0x1.6a09e667f3bcdp0};
+  const double *k_f64 = k_f64_tab;
+  MATHRI_OPAQUE(k_f64);
+  const double kd0 = k_f64[0];
+  const double kd1 = k_f64[1];
+  const uint64_t v0 = mathri_bits64(x);
+  if (v0 < UINT64_C(0x3fd0000000000000)) {
+    if (v0 == 0) {
+      mathri_flag_divbyzero_d(x);
+      return mathri_double(UINT64_C(0xfff0000000000000));
+    } else {
+      const double v1 = mathri_erfinv_tail(0x1p1 * x);
+      return kd0 * v1;
+    }
+  } else {
+    if (v0 < UINT64_C(0x3fe8000000000001)) {
+      const double v2 = mathri_erfinv_center(0x1p1 * x - 0x1p0);
+      return kd1 * v2;
+    } else {
+      if (v0 < UINT64_C(0x3ff0000000000000)) {
+        const double v3 = mathri_erfinv_tail(0x1p1 - 0x1p1 * x);
+        return kd1 * v3;
+      } else {
+        if (v0 == UINT64_C(0x3ff0000000000000)) {
+          mathri_flag_divbyzero_d(x - x);
+          return mathri_double(UINT64_C(0x7ff0000000000000));
+        } else {
+          if (v0 == UINT64_C(0x8000000000000000)) {
+            mathri_flag_divbyzero_d(x);
+            return mathri_double(UINT64_C(0xfff0000000000000));
+          } else {
+            mathri_flag_invalid_d(x);
+            return mathri_double(UINT64_C(0x7ff8000000000000));
+          }
+        }
+      }
+    }
+  }
+}
+
 static MATHRI_UNUSED mv_f64x4 mathri_ndtrif_core_x4(mv_f64x4 x, mv_mx4 act) {
   static const mk_u64x4 mv_u64x4_k[8] MATHRI_POOL_ALIGN(8 * sizeof(mk_u64x4)) = {MK_K_u64x4(UINT64_C(0x3fd0000000000000)), MK_K_u64x4(0), MK_K_u64x4(UINT64_C(0xfff0000000000000)), MK_K_u64x4(UINT64_C(0x3fe8000000000001)), MK_K_u64x4(UINT64_C(0x3ff0000000000000)), MK_K_u64x4(UINT64_C(0x7ff0000000000000)), MK_K_u64x4(UINT64_C(0x8000000000000000)), MK_K_u64x4(UINT64_C(0x7ff8000000000000))};
   const mk_u64x4 *k_u64x4 = mv_u64x4_k;
