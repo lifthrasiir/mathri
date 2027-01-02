@@ -10,6 +10,7 @@ public import Mathri.Special.Rerf.Promise
 public import Mathri.Special.Rerf.F32.CR.Gen
 public import Mathri.Special.Rerf.F32.IN.Gen
 public import Mathri.Special.Rerf.F64.P0.Gen
+public import Mathri.Special.Rerf.F32.IN.AnyMode
 
 @[expose] public section
 
@@ -35,6 +36,9 @@ def rerfEntries : Entries where
   -- what `mathri_rerf_p0` with FMA runs outside round-to-nearest
   altModes64 := [Rerf.F64.P0.Gen.alt]
   inFams := [⟨Rerf.rerffIn, Rerf.ofRerffIn Rerf.F32.IN.Gen.certified⟩]
+  -- what the interval versions try in the caller's mode outside round-to-nearest
+  tryIns := [Rerf.F32.IN.AnyMode.rerffTryInFma]
+  tryInsNoFma := [Rerf.F32.IN.AnyMode.rerffTryIn]
   dirs32 := [⟨"rerff", .mk Rerf.rerf, fun v => v ≠ 0, Rerf.rerffIn, Rerf.ofRerffIn Rerf.F32.IN.Gen.certified,
     fun _ h x hx hd => by rw [Erased.out_mk]; exact h.1 x hx hd⟩]
 

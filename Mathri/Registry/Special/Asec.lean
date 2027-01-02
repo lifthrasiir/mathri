@@ -10,6 +10,7 @@ public import Mathri.Special.Asec.F32.CR.Gen
 public import Mathri.Special.Asec.F32.IN.Gen
 public import Mathri.Special.Asec.F64.P0.Gen
 public import Mathri.Special.Asec.F64.P3.Gen
+public import Mathri.Special.Asec.F32.IN.AnyMode
 
 @[expose] public section
 
@@ -29,6 +30,9 @@ def asecEntries : Entries where
       work := [prog Asec.ofAsec Asec.F64.P3.Gen.certified]
       workNoFma := [prog Asec.ofAsec Asec.F64.P3.Gen.certified] }]
   inFams := [⟨Asec.asecfIn, Asec.ofAsecfIn Asec.F32.IN.Gen.certified⟩]
+  -- what the interval versions try in the caller's mode outside round-to-nearest
+  tryIns := [Asec.F32.IN.AnyMode.asecfTryInFma]
+  tryInsNoFma := [Asec.F32.IN.AnyMode.asecfTryIn]
   dirs32 := [⟨"asecf", .mk Asec.asecR, fun v => 1 ≤ |v| ∧ v ≠ 1, Asec.asecfIn,
     Asec.ofAsecfIn Asec.F32.IN.Gen.certified,
     fun _ h x hx hd => by rw [Erased.out_mk]; exact h.1 x hx hd.1 hd.2⟩]

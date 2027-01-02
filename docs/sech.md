@@ -49,6 +49,12 @@ Measured as in [timings.md](timings.md). Black dots are the programs of Mathri, 
 
 ## binary32: `_cr` and `_in`
 
+In the directed modes `_in`, and `_cr` by its ends, try a shorter program [without a change of mode](../DEVELOPING.md#ends-cut-from-a-kernel-or-nan),
+with no axiom and no FMA (`Mathri/Special/Sech/F32/IN/AnyMode.lean`): `E ≈ e^a` in the caller's mode
+([`Mathri/Exp/F64/AnyMode/Sum.lean`](../Mathri/Exp/F64/AnyMode/Sum.lean)) and one division, a short polynomial near 0, and words where the
+function is next to 1. It leaves `±0`, infinities, `83 ≤ |x| < 103.9` (`sechf`, `cschf`) and `|x| < 2^-126` (`cschf`, `cothf`)
+to the program that follows.
+
 The programs (`Mathri/Special/Sech/F32/Fn.lean`) call the body of a proved binary64 `cosh`, `sinh` or `tanh`
 (the `_p0` programs of [`docs/sinh.md`](sinh.md), within an ulp with no axiom) and divide:
 

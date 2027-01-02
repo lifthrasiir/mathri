@@ -10,6 +10,7 @@ public import Mathri.Special.Sech.Promise
 public import Mathri.Special.Sech.F32.CR.Inst
 public import Mathri.Special.Sech.F32.IN.Inst
 public import Mathri.Special.Sech.F64.P0.Inst
+public import Mathri.Special.Sech.F32.IN.AnyMode
 
 @[expose] public section
 
@@ -53,6 +54,9 @@ def sechEntries : Entries where
     ⟨Sech.sechfIn, Sech.ofSechfIn Sech.F32.IN.Inst.sechf_in Sech.F32.IN.Inst.sechf_inNoFma⟩,
     ⟨Sech.cschfIn, Sech.ofCschfIn Sech.F32.IN.Inst.cschf_in Sech.F32.IN.Inst.cschf_inNoFma⟩,
     ⟨Sech.cothfIn, Sech.ofCothfIn Sech.F32.IN.Inst.cothf_in Sech.F32.IN.Inst.cothf_inNoFma⟩]
+  -- what the interval versions try in the caller's mode outside round-to-nearest
+  tryInsNoFma := [Sech.Try.sechfTryIn, Sech.Try.cschfTryIn, Sech.Try.cothfTryIn]
+  altInsFma := ["sechf_in", "cschf_in", "cothf_in"].map (·, .both [1, 4, 8, 16])
   dirs32 := [
     ⟨"sechf", .mk Sech.sechR, fun _ => True, Sech.sechfIn,
       Sech.ofSechfIn Sech.F32.IN.Inst.sechf_in Sech.F32.IN.Inst.sechf_inNoFma,

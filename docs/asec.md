@@ -55,6 +55,9 @@ it rounds like `asec x`:
   (501 s on 4 threads of a cloud machine), while `asec_p0` is within `2^-51·asec x`;
 - at `-1`, in the cell of `π`, and from `2^26` up, where `|asec x - π/2| < 1.5·10^-8`, in that of `π/2`: proved.
 
+In the directed modes `_in`, and `_cr` by its ends, try a shorter program [without a change of mode](../DEVELOPING.md#ends-cut-from-a-kernel-or-nan), with FMA or without
+(`Mathri/Special/Asec/F32/IN/AnyMode.lean`): an arctangent of `√(x² - 1)` or of its reciprocal.
+
 ## `mathri_asec_p3` and `mathri_asecf_p0`
 
 With `a = |x|`, the binary64 program (`Mathri/Special/Asec/F64/Fn.lean`) is

@@ -21,7 +21,9 @@ Measured as in [timings.md](timings.md). Black dots are the programs of Mathri, 
 ## The binary32 programs
 
 `mathri_rerff_cr` and `mathri_rerff_in` (`Mathri/Special/Rerf/F32/CR/Fn.lean`) are the correctly rounded function and
-its interval version, on one binary64 core; the directed rounding modes run the interval version. There is no `_p0`:
+its interval version, on one binary64 core; the directed rounding modes run the interval version, which there first tries
+`1/erf x` from a shorter kernel of the caller's mode [without a change of mode](../DEVELOPING.md#ends-cut-from-a-kernel-or-nan)
+(`Mathri/Special/Rerf/F32/IN/AnyMode.lean`). There is no `_p0`:
 the core of a faithful program would be the same quotient.
 
     1858553·2^-149 ≤ |x| < 31/8     N/K
